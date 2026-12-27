@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1a302e">
+<link rel="icon" href="data:,">
+<title>IIT Indore · Simrol 3D · V3</title>
+<link rel="stylesheet" href="style.css">
+<link rel="preload" href="media/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="media/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="3D campus. Drag to look around. Use W A S D to move."></canvas>
+<div id="shade"></div>
+<audio id="soundtrack" preload="none" loop src="media/campus.m4a"></audio>
+<div id="musicStatus" hidden role="status"></div>
+<header>
+ <button id="home" title="Return to the lake" aria-label="IIT Indore, return to the lake">
+ <svg viewBox="0 0 54 54" class="mark" aria-hidden="true"><circle cx="27" cy="27" r="25"/><path d="M10 33V22l8-4v13m26 2V22l-8-4v13M18 31V16q9-5 18 0v15M22 29V18m5 11V17m5 12V18M9 35q9-3 18 0t18 0M14 40q6-2 13 0t13 0"/></svg>
+ <span>IIT Indore<small>SIMROL CAMPUS</small></span></button>
+ <div class="actions">
+ <button id="music" class="circle" aria-pressed="false" aria-label="Background music" aria-keyshortcuts="B" title="Play background music (B)"><i data-i="musicOff"></i></button>
+ <button id="lighting" class="capsule" aria-expanded="false" title="Lighting"><i data-i="sun"></i><span>Golden hour</span><i data-i="down"></i></button>
+ <button id="graphics" class="circle" aria-controls="qualities" aria-expanded="false" title="Graphics and volume" aria-label="Graphics and volume"><i data-i="tune"></i></button>
+ <button id="guide" class="circle" title="Controls and sources" aria-label="Controls and sources"><i data-i="help"></i></button>
+ <button id="screen" class="circle" title="Full screen" aria-label="Full screen"><i data-i="expand"></i></button>
+ </div>
+</header>
+<div id="lights" hidden class="panel"></div>
+<div id="qualities" hidden class="panel">
+ <div class="qualityTitle">Graphics quality</div>
+ <div id="levels"></div>
+ <small id="renderer"></small>
+ <label for="volume">Music volume <span id="volumeValue">35%</span></label>
+ <input id="volume" type="range" min="0" max="100" value="35">
+</div>
+<div id="caption">
+ <div class="eyebrow"><i data-i="pin"></i><span id="region"></span></div>
+ <h1 id="name" aria-live="polite"></h1>
+ <div id="steps">
+  <button class="circle" aria-label="Previous location" title="Previous location" id="prev"><i data-i="prev"></i></button>
+  <button class="circle" aria-label="Next location" title="Next location" id="next"><i data-i="next"></i></button>
+  <button id="tour"><i data-i="play"></i><span>Start tour</span></button>
+ </div>
+</div>
+<nav aria-label="Explore campus">
+ <button id="fly" aria-pressed="true" title="Free flight"><i data-i="fly"></i>Fly</button>
+ <button id="walk" aria-pressed="false" title="Walk at eye level"><i data-i="walk"></i>Walk</button>
+ <div></div>
+ <button id="map" title="Campus map (M)"><i data-i="map"></i>Map</button>
+</nav>
+<button id="mini" aria-label="Expand campus map" title="Campus map"><canvas id="compass" width="400" height="400"></canvas><b>N</b></button>
+<a class="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
+<div id="touch"><div id="stick"><b></b></div><div id="lift"><button id="up" class="circle" aria-label="Ascend"><i data-i="plus"></i></button><button id="lower" class="circle" aria-label="Descend"><i data-i="minus"></i></button></div></div>
+<button id="restore" hidden class="circle" title="Show controls"><i data-i="eye"></i></button>
+<dialog id="atlas">
+ <div class="atlasgrid">
+ <section class="sidebar"><h2>Campus map</h2><label class="search"><i data-i="search"></i><input inputmode="search" id="filter" type="search" autocomplete="off" placeholder="Find a location" aria-label="Find a location"></label><div id="list"></div></section>
+ <section class="chart"><canvas id="bigmap" aria-label="Map with selectable destinations"></canvas>
+ <div class="tools"><button id="plus" class="circle" aria-label="Zoom map in"><i data-i="plus"></i></button><button id="minus" class="circle" aria-label="Zoom map out"><i data-i="minus"></i></button><button id="centre" class="circle" aria-label="Centre map on current location"><i data-i="centre"></i></button></div>
+ <a class="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
+ </section></div>
+ <button class="close circle" autofocus aria-label="Close map"><i data-i="close"></i></button>
+</dialog>
+<dialog id="help">
+ <button class="close circle" aria-label="Close guide"><i data-i="close"></i></button>
+ <div class="helpbody"><h2>Exploring Simrol</h2>
+ <p>Drag to look around. Scroll or pinch to change your field of view. On touchscreens, use the joystick to move. Music starts when you explore. Press B or use the music button to pause or resume. The sliders button changes graphics quality and music volume. Choose Low or Medium for faster movement. High and Ultra increase detail.</p>
+ <div class="rows">
+ <div><span>Move</span><b>W A S D</b></div><div><span>Look around</span><b>Arrow keys</b></div>
+ <div><span>Ascend / descend in flight</span><b>E / Q</b></div><div><span>Move faster</span><b>Shift</b></div>
+ <div><span>Background music</span><b>B</b></div>
+ <div><span>Campus map</span><b>M</b></div><div><span>Show or hide controls</span><b>H</b></div>
+ <div><span>Return to lake</span><b>Home</b></div></div>
+ <h3>About the reconstruction</h3>
+ <p>Exterior study of IIT Indore, December 2026. Roads and site positions follow community mapping. Hostel pins follow the supplied aerial annotations. The southern Bose label is retained from the earlier map. Heights, façades, planting and some paths are estimates. Terrain is smoothed and levelled in the built core. The model omits unverified expansion projects and some structures.</p>
+ <p>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> under ODbL. Contains modified Copernicus DEM data. Sky and ground textures from Poly Haven.</p>
+ <div class="downloads"><a href="references.html" target="_blank" rel="noopener">Reference inventory</a><a href="Simrol-3D.zip" download>Download source</a></div></div>
+</dialog>
+<div id="loading"><svg viewBox="0 0 54 54" class="mark"><circle cx="27" cy="27" r="25"/><path d="M10 33V22l8-4v13m26 2V22l-8-4v13M18 31V16q9-5 18 0v15M22 29V18m5 11V17m5 12V18M9 35q9-3 18 0t18 0M14 40q6-2 13 0t13 0"/></svg>
+<span>IIT Indore</span><small id="loadText">Preparing the 3D campus</small><div></div></div>
+<script type="module" src="app.js"></script>
+</body></html>

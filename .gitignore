@@ -1,0 +1,9 @@
+node_modules/
+__pycache__/
+*.pyc
+proofs/
+walks/
+Simrol-3D-V3.zip
+dist/Simrol-3D.zip
+.DS_Store
+Thumbs.db

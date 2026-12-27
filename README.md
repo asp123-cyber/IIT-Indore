@@ -1,0 +1,126 @@
+# IIT Indore · Simrol 3D V3
+
+Open **IIT-Indore.html** directly in a desktop browser. This single file contains the campus, fonts, textures, shaders, controls, background music and WebAssembly binary. It runs offline. The **screenshots** folder contains direct 1920 × 1080 captures. **baseline-v2.zip** preserves the original V2 project.
+
+## Explore
+
+- Music starts on the first campus interaction. Use the music button or B to pause and resume. The sliders panel controls volume. The track loops and pauses when the tab is hidden.
+
+- Drag to look around. The wheel or two-finger pinch changes the field of view.
+- Use W A S D to move and the arrow keys to look. Hold Shift for faster travel. Use E and Q for altitude in Fly.
+- Walk sets an eye-level view. Main building masses and water constrain movement. Foliage and smaller props are permeable.
+- The map and M open a searchable directory. Select a row or map point to travel. Drag or zoom the map. The compass button recentres it on the camera.
+- Use the forward and back buttons to change destinations. Start tour cycles through 29 presets. Movement stops the tour. Home returns to the lake. H hides the controls.
+- On a touchscreen, use the left joystick and the two altitude buttons. Tap the upper right sun for different lighting and the question mark for help.
+
+- The sliders button opens graphics settings. High is the default. Switch to Medium or Low on slower devices. The browser remembers the setting when storage is available.
+- The three lighting options are Daylight, Golden hour and Twilight. Reduced motion disables ambient movement, animated jumps and smooth zoom. Background tabs and open dialogs suspend rendering.
+- From the lake, press Previous for the east-bank sunset. Use the map to find BH07, DAH, PM-AJAY, APJ, VSB or JC Bose.
+
+## GitHub folder
+
+Use the local **Simrol-3D-V3** Git repository and its **main** branch. Push via Git or GitHub Desktop. The root index opens the modular app for a static host and the standalone page from disk. If using GitHub Pages, the entry point is the root of main. Git ignores installed packages, local proofs and the generated release ZIPs. Running the packaging command regenerates both archives.
+
+## Develop
+
+All runtime files are under `dist`. The modular page uses JavaScript modules, so serve it over HTTP. No runtime packages, API keys, external maps or CDNs are required.
+
+```sh
+python -m http.server 8033 --bind 127.0.0.1 --directory dist
+```
+
+Open [the local explorer](http://127.0.0.1:8033/). Use [the software renderer](http://127.0.0.1:8033/?renderer=wasm) to compare the fallback. The start parameters `place=0..28`, `light=0..2`, `mode=walk` and `quality=0..3` work in either edition.
+
+### V3 renderer
+
+The GPU path reads the same 20-word triangle records and procedural nursery as the C renderer. V3 builds 450,225 static triangles, 32,634 shared prototype triangles and 35,720 placements. All 35,657 V2 placements retain their original order and transforms. Expanding the highest-detail prototype for every placement would give **38,537,241 triangles** including the static environment after removing the software tree cards. Actual submissions depend on frustum, view distance, altitude, field of view, movement and preset. `window.simrol.info` reports the main pass separately from that estimate.
+
+| Preset | Render limit | Near / wide shadow sizes | Ground cover range | Still reflection scale |
+| --- | --- | --- | --- | --- |
+| Low | 1080 × 760 | 768 / 1024 | 13 m | 30% |
+| Medium | 1440 × 960 | 1280 / 1536 | 20 m | 41% |
+| High | 1920 × 1250 | 2048 / 2048 | 27 m | 58% |
+| Ultra | 2560 × 1600 | 3072 / 3072 | 37 m | 80% |
+
+WebGL2 uses instanced woody branches, palm fronds and folded leaf clusters near the viewer. Intermediate trees use simplified crowns. Distant plants use intersecting cutouts. Ground cover uses a conservative planting mask, seeded tiles and mesh blades, flowers and litter. Light comes from a directional sun, two filtered shadow cascades, diffuse sky and ground bounce, screen-space occlusion, twilight emission and lamp spill. Material maps derive from the supplied textures. Glass uses a sky approximation. Cloud layers move over the original panorama. High and Ultra sample shadows along the viewing ray for light shafts. These are real-time approximations of lighting, clouds and water.
+
+Amrit Sarovar uses a clipped mirrored view, Fresnel shading, animated wave normals, screen-space refraction and shallow caustics. Small ponds, the fountain basin and pool reflect the sky. The fountain jets, moving particles and lamp halos use depth-tested GPU points. Idle water, foliage and clouds animate at a preset-dependent rate. Shadow maps refresh as the camera travels or lighting changes.
+
+If WebGL2 is unavailable, the included V2 C/WebAssembly renderer draws the upgraded geometry with its CPU shading, foliage, lake and cached idle rendering. Quality controls on that path adjust resolution under the original 1920 × 1250 cap. GPU-only effects are absent. A lost WebGL context reloads the same destination, mode and lighting in software. To recompile the included binary, install ziglang 0.13.0 and run `sh tools/build.sh`.
+
+### Hostel key
+
+The colour-coded overlay follows the supplied 27 December aerial annotations. The later pink correction was used. Original way IDs and source names remain in the data. The photographs informed the roof returns, parapets, terrace equipment and red hardstanding west of PM-AJAY. Precise heights, entrance signs and rooftop details are estimates. The supplied screenshots remain separate from the distributable project.
+
+| Annotation | Display | Original way |
+| --- | --- | --- |
+| Yellow | BH07 · Visvesvaraya | 1595241771 |
+| Green | PM-AJAY | 1595241763 |
+| Pink | APJ | 1369517385 |
+| Red-orange | VSB | 1369523315 |
+| Light blue | DAH North and South | 1369517512 and 1369516802 |
+| Beside DAH | J. C. Bose | 1369518080 |
+
+The earlier south J. C. Bose label on way 1369519125 remains searchable as a separate destination pending confirmation.
+
+### Workspace guide
+
+| File | Responsibility |
+| --- | --- |
+| dist/campus.json | ODbL map derivative with way IDs, source dates for polygons, roads, boundary and point references |
+| dist/terrain.bin | Smoothed, resampled signed 16-bit decimetres relative to 585 m, 221 square samples, little endian |
+| dist/world.js | Engine geometry, terrain, roads, lake, planting, collision checks |
+| dist/architecture.js, dist/detail.js | Landmark meshes, local frames and architectural details |
+| dist/gpu.js, dist/shaders.js | WebGL2 batches, maps, targets, render passes and GLSL ES 3.00 |
+| dist/groves.js | Instanced plant LOD, ground cover tiles and planting mask |
+| dist/botany.js | Recursive branching, plant meshes and bark, leaf and stone atlases |
+| dist/music.js, dist/media/campus.m4a | Music playback and full-length stereo soundtrack |
+| dist/air.js | Depth-tested drifting leaves, petals and pollen |
+| dist/materials.js | Generated textures and botanical silhouettes |
+| dist/places.js | Tour targets with separate flying and pedestrian camera positions |
+| dist/scene.js | Resource loading, camera motion, transitions and adaptive quality |
+| dist/map.js, dist/app.js | Maps, input and interface |
+| tools/renderer.c | Software rasterizer, including memory layout |
+| tools/check.mjs | Runtime and mesh tests for Node 22 or later |
+| tools/proofs.mjs | Optional offscreen CPU renders using @napi-rs/canvas |
+| tools/browser.mjs | Chrome integration checks, screenshots and frame timing |
+| tools/package.py | Offline bundle, help-panel download, inventory and full archive |
+| CHANGELOG.md, PROJECT_TRACKER.md, INVENTORY.md | Release history, verification, limitations and file checksums |
+
+Coordinates are metres east, up and south from 75.920° E, 22.528° N. Horizontal projection uses 102878 metres per degree of longitude and 110740 per degree of latitude. The renderer consumes 20 32-bit words per triangle. The last 160 static faces belong to the animated lake pass. Mesh templates follow those faces in memory. Geometry is deterministic. No external map server is contacted during a visit.
+
+### Updating the site data
+
+Keep the supplied files for a repeatable build. New OSM and terrain exports may change the scene. In a separate data directory obtain osm.xml from https://api.openstreetmap.org/api/0.6/map?bbox=75.900,22.515,75.935,22.542 and the GLO-30 Copernicus tile N22 E075 from https://registry.opendata.aws/copernicus-dem/. Name the GeoTIFF dem.tif. Install GDAL, Shapely 2, NumPy and SciPy. Run these commands from the data directory after adjusting the code path.
+
+```sh
+gdal_translate -of XYZ -projwin 75.874 22.571 75.968 22.483 dem.tif near.xyz
+python /path/to/project/tools/layout.py
+```
+
+Review way IDs, renamed objects, camera positions and any manually shaped buildings before accepting the update. Maps are © OpenStreetMap contributors, ODbL 1.0. Keep attribution and licence terms with derivative data. Asset and terrain notices are in dist/references.html. Font licenses are in dist/media.
+
+### Build and verification
+
+Use Python 3.10+ for packaging, Node.js 22.12+ for tests and installed desktop Chrome for the browser suite. Run these from the project root.
+
+```sh
+npm ci
+npm test
+python tools/package.py
+npm run test:browser
+node tools/browser.mjs --bench
+node tools/browser.mjs --proofs
+node tools/browser.mjs --capture
+python tools/package.py
+```
+
+The first packaging step refreshes the offline HTML used by the browser suite. The last one includes refreshed screenshots. Set `SIMROL_URL` to the local server URL to test the served edition. Use `node tools/proofs.mjs walks` with the environment variable `WALK=1` for CPU-only walking renders. The modular help panel downloads `dist/Simrol-3D.zip`. The complete release is `Simrol-3D-V3.zip` at project root. The complete release includes screenshots and the generated inventory. Source assets and third-party notices stay with both editions.
+
+### Accuracy and scope
+
+The V3 photo and video review informed the POD bridges and canopy, LRC, administration tower, CITC, SIC, PM-AJAY, DAH, BH07 and fountain. The canopy alignment, approach fountain location and dimensions, façade depths and rooftop details are estimates. The map and terrain retain the V2 data. Private photos, videos and the original MP3 stay outside the project. The full soundtrack is included as AAC in the media folder and embedded in the offline HTML. Confirm permission to redistribute the music before making a public release.
+
+The first phase covers the main network and exterior landmarks. The model is incomplete. No surveyed heights, interior routes or as-built drawings were available. The 501.42-acre official area and the smaller mapped outline differ. Smaller facilities, paths, utilities, current construction and the full set of water bodies need a field check. The built core is level, gates and residences use repeated elements, and tight flight paths can clip buildings. Earthworks and foliage beyond the main core are illustrative. Use official guidance for actual navigation.
+
+For future updates, verify the entrance island, covered walkway, hostel heights and southern Bose label against dated site plans. Keep the source way IDs and attribution when updating the map. The reference inventory is in `dist/references.html`.

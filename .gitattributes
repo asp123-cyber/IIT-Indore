@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.json -text
+*.wasm binary
+*.bin binary
+*.jpg binary
+*.png binary
+*.woff2 binary
+*.zip binary
+*.m4a binary
+IIT-Indore.html binary
