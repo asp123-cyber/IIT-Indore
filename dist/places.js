@@ -47,6 +47,7 @@ export const anchors=places.map(([, ,pose],i)=>
 export const firstCafe=places.length
 for(const h of halls){
  places[h.index][3]=h.walk
+ if(h.index===23)places[h.index][2]=[...h.door.point(14,8,30),...h.door.point(0,6,1)]
  if(h.bh)places[h.index][2]=[...h.door.point(-14,22.5,41),...h.door.point(1,5,9)]
 }
 for(const cafe of cafes){

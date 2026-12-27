@@ -176,3 +176,55 @@ body.clean .osm{opacity:.68}
 .layers button{padding:7px 12px;border-radius:22px;border:var(--rule);font-size:.88rem}
 .layers button[aria-pressed=true]{color:#182e29;background:var(--gold)}
 @media(max-height:570px),(max-width:940px){.layers button{font-size:.8rem;padding:5px 9px}.layers{margin-bottom:5px}}
+
+/* The local actions share the campus controls' glass and warm accent. */
+#activities,#trip,#scorebar{display:flex;align-items:center;position:fixed;top:clamp(21px,4vh,46px);left:50%;transform:translateX(-50%);width:max-content;padding:4px;background:#102322d9;box-shadow:0 4px 26px #0c171537}
+#activities button,#park,#leave{font-size:.91rem;padding:0 14px;height:100%;border-radius:30px;gap:7px}
+#activities button:hover,#park:hover,#leave:hover{background:#ffffff21}
+#activities button i,#trip i{color:var(--gold)}
+#activities button+button{position:relative}
+body.clean :is(#activities,#cycling),body.riding :is(#caption,nav,#lift),body:has(#training[open]) :is(header,nav,#mini,#caption,#touch,#activities,#shade){display:none!important}
+#trip,#scorebar{gap:15px;padding-left:18px;max-width:97vw;font-size:.92rem;font-variant-numeric:tabular-nums}
+#trip output,#scorebar output{white-space:nowrap}
+#trip i,#scorebar strong{color:var(--gold)}
+#park,#leave{color:#162d26;background:#ffe1a3;font-weight:700}
+#park:hover,#leave:hover{background:#fff3d6}
+#bars{position:fixed;bottom:-2px;width:min(52vw,680px);left:50%;pointer-events:none;transform:translateX(-50%) rotate(var(--lean,0deg));transform-origin:50% 100%;filter:drop-shadow(0 4px 5px #0006)}
+#bars svg{display:block}
+.hint,#cue{font-size:.92rem;text-align:center;line-height:1.5;color:#fff;background:#0d211fe0;border-radius:28px;padding:7px 16px;margin:0 auto 9px;width:fit-content;pointer-events:none}
+.hint{position:fixed;bottom:var(--bottom);left:var(--edge)}
+#training{max-width:none;max-height:none;width:100%;height:100%;background:linear-gradient(#03161661,transparent 30%,transparent 70%,#0316168a);border:none;border-radius:0;overflow:hidden;touch-action:none}
+#training::backdrop{background:none;backdrop-filter:none}
+#playfield{width:100%;height:100%;position:absolute;inset:0;touch-action:none;cursor:crosshair}
+#session{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom));width:100%;text-align:center;pointer-events:none}
+#session>div{display:flex;gap:12px;align-items:center;justify-content:center}
+#session button{pointer-events:auto;min-width:46px;background:#102322ea}
+#session #begin{background:#ffdf9c;color:#132626;padding:0 25px;font-weight:750}
+#session button:hover{filter:brightness(1.12)}
+#cue:empty{display:none}
+#training.running #playfield{cursor:default}
+@media(max-width:1250px){
+ #activities,#trip{top:calc(4vh + 62px + env(safe-area-inset-top));height:41px}
+ #activities button{font-size:.86rem}
+ .hint{bottom:calc(min(52vw,680px)*.2);left:50%;transform:translateX(-50%);white-space:nowrap}
+}
+@media(pointer:coarse){.hint{display:none}}
+@media(max-width:795px){
+ #activities,#trip{top:calc(75px + env(safe-area-inset-top));max-width:97vw;height:40px}
+ #scorebar,#trip{gap:8px;font-size:.8rem;padding-left:11px}
+ #activities button,#park,#leave{font-size:.81rem;padding:0 10px}
+ #activities i,#trip i{width:16px;height:16px}
+ #bars{width:90vw}
+ .hint{bottom:22vw}
+ body.riding #mini{bottom:calc(21vw + 12px)}
+ #cue{font-size:.84rem;max-width:95%}
+}
+@media(max-height:540px){
+ #activities,#trip{top:61px;height:36px}
+ #bars{width:min(64vw,415px)}
+ #scorebar{top:8px;height:37px}
+ #session{bottom:7px}
+ #cue{margin-bottom:4px;padding:3px 10px}
+ #session button{height:36px}
+}
+@media(max-width:390px){#scorebar strong,#trip i{display:none}}

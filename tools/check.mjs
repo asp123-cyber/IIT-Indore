@@ -17,12 +17,12 @@ const hash=x=>createHash('sha256').update(x).digest('hex')
 const rounded=x=>hash(JSON.stringify(x,(k,n)=>typeof n==='number'?Math.round(n*1e6)/1e6:n))
 assert.equal(hash(file('campus.json')),'da7a7d363c59610cd0503485cb1f43f4af80b26419f4789b3c869433a923679c')
 assert.equal(hash(file('terrain.bin')),'581c1b9c7594c15d98a8532bb8e88e2e950ed2cd24040bd271d7c512d6b26117')
-assert.equal(hash(file('places.js').toString().replaceAll('\r','')),'f3790a7affd2b2954b238e5b9f4003f64b61482a7a426d7ee6bc578dcefd9252')
+assert.equal(hash(file('places.js').toString().replaceAll('\r','')),'6c9a163bff43f66265afd4c4cdb439bce952e904b8c0ea0fa493264be8ca399e')
 assert.equal(world.meshes.length,30)
 assert.equal(world.instances.length,world.plants)
 assert.ok(!world.clear(47,-33),'Fountain collision')
-assert.equal(rounded(world.instances),'aad900d10e1d6d78e70b09dcf0e4bb660355f438be4409cf70a86e8574312dd9')
-assert.equal(rounded(world.solids),'4880f454a19730250c143efaae6a2c02773ce3732a22b12bd10165b2f1ad0628')
+assert.equal(rounded(world.instances),'b68734881447ed4a8b94104a13b4a1f489dba4bb916b19e9031f7ce8625a9341')
+assert.equal(rounded(world.solids),'32bda6d8ccb80dce868b39cc24f6b38ee27f78179b2a8ccfab0746b12dd8b2a2')
 const grove=groves(world,api)
 for(const m of grove.models){
  assert.equal(m.vertices.length%30,0)
@@ -33,7 +33,7 @@ for(let q=0;q<4;q++){
  assert.ok(models.some(m=>m.vertices.length>30000),'Missing 3D trees')
  for(const m of models)assert.ok(m.instances.subarray(0,m.count*8).every(Number.isFinite))
 }
-import {halls,cafes,areaPose,shade,parking} from '../dist/layout.js'
+import {halls,cafes,areaPose,shade,parking,walks,residenceAt} from '../dist/layout.js'
 import {places,hostelPins,anchors,firstCafe} from '../dist/places.js'
 assert(world.count<487366&&world.count>365023)
 assert.equal(geo.lots.length,47)
@@ -60,9 +60,32 @@ for(const {site,i,name} of cafes){
  const u=i===5?-2:0
  for(let v=3;v<=9;v+=.1)assert(world.clear(...site.at(u,v)),name+' counter approach')
 }
+import {shot} from '../dist/activities.js'
+const bh=residenceAt(8),apj=residenceAt(23)
+const [lateral,forward]=bh.door.inverse(apj.door.x,apj.door.z)
+assert(Math.abs(lateral)<1.5&&forward>45&&forward<70,'APJ must face the BH07 forecourt')
+assert(Math.cos(bh.site.a-apj.site.a)<-.99)
+assert.equal(halls.filter(h=>h.court).length,7)
+for(const {court,door,index} of halls){
+ if(!court)continue
+ assert(!world.clear(...court.at(0,0)),'Net collision')
+ assert(world.clear(...court.at(0,index===22?8.35:10.4)),'Court view')
+ for(let v=-11;v>=-14.2;v-=.1)assert(world.clear(...door.at(0,v)),'Rear exit '+index)
+}
+assert(walks.reduce((sum,s)=>sum+s.w,0)>410)
+for(const {site,w} of walks)for(let x=-w/2+.01;x<w/2;x+=.5){
+ const p=site.at(x,0)
+ assert(world.clear(...p)&&world.ceiling(...p)>3,'Covered walk route')
+}
+for(const duration of [.61,.99])for(const dir of [-1,1]){
+ const ball=shot(-.62,.62,dir,duration)
+ assert(ball(duration*.5).height>.18,'Ball must clear net')
+ assert(Math.abs(ball(duration*.765).height-.029)<.001,'Table bounce')
+ assert(ball(duration).height>.14&&Math.abs(ball(duration).z-.62)<.001)
+}
 assert(world.clear(...shade.at(0,0))&&world.ceiling(...shade.at(0,0))>3)
 assert(world.clear(...parking.at(0,0))&&world.ceiling(...parking.at(5.42,0))>3)
-assert.equal(world.solids.length,487)
+assert.equal(world.solids.length,550)
 assert(world.count+world.templates<520000&&world.templates>30000&&world.plants<40000)
 for(const [i,[id]] of Object.entries(hostelPins)){
  const p=geo.lots.find(row=>row[0]===id)[2]
@@ -96,4 +119,4 @@ for(let mode of [0,1,2]){
  api.ripple(0)
  assert(actual.every((v,i)=>v===snapshot[i]),'Animation left stale pixels')
 }
-console.log('All 38 camera pairs, 8 walk-through hostels, 9 food stops, collision, water, lighting and animation replay checks passed.')
+console.log('All 38 camera pairs, 8 walk-through hostels, 9 food stops, covered walk, courts, table tennis, collision, water, lighting and animation replay checks passed.')

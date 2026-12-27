@@ -124,10 +124,17 @@ export function commonRoom(lib,h){
  const K=kit(lib,h.door),{B,C,Q,at,solid,face,sub,floor,plant}=K
  const width=17.8
  court(lib,h)
+ if(h.court)badminton(lib,h)
  lib.roofs.push({frame:frame(...at(0,-6),h.site.a),w:width,d:12,h:h.bh?25:h.index===10?31:22},
                 {frame:frame(...at(0,1.5),h.site.a),w:6.65,d:3.3,h:5.25})
  lib.lod(480)
  porch(lib,h,K)
+ if(h.index===23)kalam(K)
+ if(h.court)for(let i=0;i<4;i++){
+  const y=.52-i*.12
+  B(0,.09,-12.2-.4*i,3.11,y-.09,.41,0xd7d1c3)
+  B(0,y,-12.36-.4*i,3.11,.014,.044,0xe4b53e)
+ }
  lib.interior(true)
  B(0,.04,-6,width,.598,12,0xe3ddd1)
  B(0,3.91,-6,width,.34,12,0xf4f2ea)
@@ -248,8 +255,8 @@ function furniture(K,h){
  }
  table.floor(0,0,2.74,.014,1.44,chalk)
  table.B(0,1.44,0,.023,.158,1.79,iron);table.B(0,1.59,0,.024,.02,1.8,chalk)
- table.C(-1.04,1.45,.39,.087,.015,0xd34136)
- table.B(-1.18,1.45,.39,.16,.02,.044,oak)
+ table.C(.16,1.45,.681,.07,.015,0xd34136)
+ table.B(.28,1.45,.681,.155,.02,.044,oak)
  const gym=sub(5.52,-9.27,.24)
  gym.B(0,.69,0,.9,.18,2,black);gym.B(0,.85,0,.69,.047,1.85,slate)
  for(let s of pair){
@@ -275,4 +282,87 @@ function furniture(K,h){
   for(let a of pair)for(let b of pair)k.B(.42*a,1.71,.42*b,.013,.92,.013,0xbdd5d2)
   k.solid(0,0,.88,.88,2.4)
  }
+}
+
+// A projecting centre bay faces BH07. The common room windows stay on the recessed wall.
+function kalam(k){
+ const {B,face,solid,plant}=k
+ B(0,3.75,1.15,8.52,16.91,3.4,0xeeeadd)
+ B(0,20.66,1.17,8.96,.38,3.86)
+ B(0,3.72,1.55,8.97,.29,3.56)
+ B(0,4,2.95,8.52,2.65,.51)
+ face(0,4.58,3.218,7.92,1.55,chalk,37,[0,128,512,192])
+ for(const s of pair){
+  B(3.97*s,.13,1.39,.58,3.66,2.94)
+  solid(3.97*s,1.39,.58,2.94,21)
+  B(s*4.05,6.64,2.87,.32,14.06,.26,0xdbd5c6)
+  B(s*1.6,.63,.18,.14,2.66,.16,0x937b54)
+  plant(s*3.42,.16,3.46,1.08)
+  for(let j=0;j<4;j++){
+   const y=7.22+j*3.26,x=s*1.79
+   B(x,y,2.87,1.68,2.02,.13,0xada897)
+   B(x,y+.11,2.95,1.48,1.81,.08,0xc3d1d6,2,0,.19,.17)
+   B(x,y+.08,3.01,.065,1.86,.055)
+   for(let i=1;i<5;i++)B(x,y+.39*i,3.015,1.49,.04,.046)
+   B(x,y-.09,3.11,1.91,.13,.56)
+  }
+ }
+ // A matching vestibule, with an illuminated threshold and brass-framed transom.
+ B(0,3.17,.12,3.35,.1,.19,0x9d8c6f)
+ for(let i=-1;i<=1;i++)B(i*1.03,3.61,1.8,.62,.06,.13,0xfff4dd,31)
+}
+
+function badminton(lib,h){
+ const K=kit(lib,h.court),{B,floor,solid,sub,lamp,at,face}=K
+ const pm=h.index===22,narrow=h.index===10
+ lib.obstacles.push([...at(0,0),23,23])
+ lib.lod(390)
+ // Full doubles and singles markings, with alternating green service boxes.
+ floor(0,0,8.6,16.8,.148,0x315964)
+ floor(0,0,6.1,13.4,.16,0x237963)
+ for(const s of pair){
+  for(const x of [2.59,3.05])floor(x*s,0,.056,13.42,.18,chalk)
+  for(const z of [1.98,5.94,6.7])floor(0,s*z,6.12,.056,.181,chalk)
+  floor(0,s*4.34,.055,4.71,.181,chalk)
+  floor(s*1.29,s*3.96,2.54,3.92,.169,0x30856c)
+  B(s*3.13,.15,0,.079,1.56,.087,0xf2b33d)
+  B(s*3.13,.15,0,.32,.17,.46,iron)
+ }
+ B(0,1.651,0,6.26,.061,.047,chalk)
+ solid(0,0,6.5,.11,1.72)
+ lib.lod(106)
+ for(let i=0;i<10;i++)face(0, .91+i*.078,0,6.25,.017,iron)
+ for(let i=-38;i<=38;i++)face(i*.081,.91,0,.016,.75,iron)
+ // Benches look inwards, with picnic tables at the sides and room behind the baseline.
+ const x=narrow?4.82:pm?5:6.25
+ for(const s of pair){
+  lamp(s*(x+.45),s*6.8)
+  lib.lod(170)
+  for(const end of pair){
+   const k=sub(s*x,end*4.27,s*Math.PI/2)
+   for(let i=-1;i<=1;i++)k.B(0,.572,i*.174,2.35,.082,.159,oak)
+   for(let i of pair){
+    k.B(i*.89,.14,0,.118,.45,.53,iron)
+    k.B(i*.89,.61,-.24,.07,.59,.074,iron)
+   }
+   for(let i=0;i<2;i++)k.B(0,.839+i*.195,-.255,2.35,.15,.072,oak)
+   k.solid(0,0,2.4,.61,1.2)
+  }
+  const k=sub(x*s,0,s*Math.PI/2)
+  if(!pm){
+   // Leave a gap for the centre path to the common room.
+   for(const e of pair){
+    const t=k.sub(e*1.98,0,0)
+    t.B(0,.856,0,1.1,.09,.72,oak)
+    t.B(0,.14,0,.13,.72,.13,iron)
+    t.B(0,.14,0,.56,.07,.52,iron)
+    t.solid(0,0,1.1,.72,.96)
+   }
+  }else{
+   k.B(0,.85,0,1.8,.1,.81,oak)
+   for(let i of pair)k.B(i*.6,.14,0,.12,.72,.66,iron)
+   k.solid(0,0,1.8,.81,.96)
+  }
+ }
+ lib.lod()
 }

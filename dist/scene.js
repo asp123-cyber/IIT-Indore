@@ -1,4 +1,4 @@
-import {halls,residenceAt,walkLevel,inRoom,areaPose} from './layout.js'
+import {halls,residenceAt,walkLevel,inRoom,areaPose,shadePose,cafes,row} from './layout.js'
 import {accelerate} from './gpu.js'
 import {drift} from './air.js'
 import {build,clamp,smooth} from './world.js'
@@ -32,7 +32,65 @@ export async function boot(){
  let update=()=>{}
  let keys=new Set(),stick={x:0,y:0}
  const bake=()=>{nearCenter=origin=[cam.x,cam.z];if(!gpu)api.bake(world.count,...origin,light)}
- let area=false
+ let area=false,feature=''
+ const bike={active:false,speed:0,metres:0,steer:0}
+ function dismount(){
+  if(!bike.active)return
+  bike.active=false;bike.speed=bike.steer=0
+  cam.y=world.floor(cam.x,cam.z)+1.68
+  fov=targetFov=60;keys.clear();disturb();update()
+ }
+ function ride(){
+  if(bike.active)return dismount()
+  const h=residenceAt(idx),shop=cafes[idx-firstCafe]
+  if(tour||inRoom(h,cam))return
+  if(transition){Object.assign(cam,transition.b);transition=null;bake();disturb();update()}
+  if(mode==='fly'){
+   if(!h&&!shop&&idx!==9)return
+   const [x,z]=feature==='shade'||idx===9?row.at(45,22.7):
+    h?h.door.at(3.8,h.bh?34:Math.max(5,(h.road-h.front)*.55)):shop.site.at(2.5,shop.i<5?11.55:10.8)
+   if(!world.clear(x,z))return
+   Object.assign(cam,{x,z,yaw:feature==='shade'||idx===9?row.a:h?h.door.a+PI/2:shop.site.a+PI/2})
+  }
+  if(walkLevel(cam.x,cam.z)>.2||!world.clear(cam.x,cam.z))return
+  area=false;feature='';mode='walk';keys.clear()
+  bike.active=true;bike.metres=0
+  cam.y=world.floor(cam.x,cam.z)+1.58;cam.pitch=-.12
+  fov=targetFov=67;bake();disturb();update()
+ }
+ function frameView([x,y,z,X,Y,Z],angle){
+  transition=null;area=false;tour=false;keys.clear()
+  Object.assign(cam,{x,y,z,yaw:atan2(Z-z,X-x),pitch:atan2(Y-y,hypot(Z-z,X-x))})
+  fov=targetFov=angle;bake();disturb();update()
+ }
+ function showFeature(type){
+  const court=residenceAt(idx)?.court
+  if(type==='court'&&!court)return
+  dismount()
+  if(feature===type){jump(idx,false);return}
+  feature=type;mode='fly'
+  if(type==='court'){
+   const small=idx===22,short=idx===10
+   frameView([...court.point(small?4.4:short?4.9:6.1,small?10:8,small?8.8:11.6),...court.point(0,0,0)],innerWidth<innerHeight?82:68)
+  }else frameView(shadePose,innerWidth<innerHeight?85:54)
+ }
+ // Pin the camera to the actual table or running deck while the game overlay is open.
+ function station(table){
+  const h=residenceAt(idx)
+  if(!inRoom(h,cam))return
+  const before={...cam},angle=fov,oldFeature=feature
+  const local=table?[-5.4-2.49*cos(.1),-8.12-2.49*sin(.1)]:[5.52-.46*sin(.24),-9.27+.46*cos(.24)]
+  const [x,z]=h.door.at(...local)
+  const y=table?2.35:2.55,a=h.door.a+(table?.1:.24-PI/2)
+  feature=''
+  frameView([x,y,z,x+cos(a),y+Math.tan(table?-.384:-.36),z+sin(a)],table?60:68)
+  const redraw=()=>{paint(false);wake=0;detail=1}
+  redraw()
+  return {redraw,restore(){
+   feature=oldFeature;Object.assign(cam,before);fov=targetFov=angle
+   bake();disturb();update()
+  }}
+ }
  function pose(i){
   let p=area?areaPose(i-firstCafe):places[i][2],x,y,z,X,Y,Z
   if(i===0&&innerWidth<innerHeight*.85)p=[31,18,-133,228,3,-102]
@@ -63,6 +121,7 @@ export async function boot(){
   update()
  }
  function jump(i,animate=true,automatic=false,overview=false){
+   dismount();feature=''
    if(inRoom(residenceAt(idx),cam))animate=false
    area=overview&&i>=firstCafe
    if(area)mode='fly'
@@ -79,6 +138,19 @@ export async function boot(){
    wait=performance.now()+4600;disturb();update()
  }
  function control(m){
+  dismount()
+  const court=residenceAt(idx)?.court
+  if(feature==='court'&&m==='walk'&&court){
+   mode='walk';feature=''
+   const z=idx===22?8.35:10.4
+   frameView([...court.point(0,1.81,z),...court.point(0,1,0)],63)
+   return
+  }
+  if(feature==='shade'&&m==='walk'){
+   mode=m;feature=''
+   frameView([...row.point(45,1.82,22.7),...row.point(65,1.65,22.7)],65)
+   return
+  }
   if(m===mode&&!transition)return
   stop()
   if(m==='fly'){
@@ -105,7 +177,7 @@ export async function boot(){
  function visitRoom(){
   const h=residenceAt(idx)
   if(!h)return
-  stop();keys.clear();mode='walk'
+  dismount();feature='';stop();keys.clear();mode='walk'
   if(inRoom(h,cam))jump(idx,false)
   else{
    const [x,z]=h.door.at(-1.1,-10.3)
@@ -117,10 +189,16 @@ export async function boot(){
   if(mode==='walk'){
    const n=Math.ceil(hypot(dx,dz)/.23)||1
    for(let j=0;j<n;j++){
+    if(bike.active){
+     const x=cam.x+dx/n,z=cam.z+dz/n
+     if(!world.clear(x,z)||walkLevel(x,z)>.2){bike.speed=0;break}
+     cam.x=x;cam.z=z;bike.metres+=hypot(dx/n,dz/n)
+     continue
+    }
     if(world.clear(cam.x+dx/n,cam.z))cam.x+=dx/n
     if(world.clear(cam.x,cam.z+dz/n))cam.z+=dz/n
    }
-   cam.y=world.floor(cam.x,cam.z)+1.68
+   cam.y=world.floor(cam.x,cam.z)+(bike.active?1.58:1.68)
   }else {
    let x=cam.x+dx,z=cam.z+dz
    if(world.ceiling(x,z)<cam.y-1.3){cam.x=x;cam.z=z}
@@ -142,20 +220,30 @@ export async function boot(){
    fov=reduced.matches?targetFov:fov+(targetFov-fov)*(1-Math.exp(-14*dt))
    disturb()
   }
-  if(keys.size||stick.x||stick.y){
+  if(keys.size||stick.x||stick.y||bike.speed||bike.steer){
    manual()
    const k=(a,b)=>(keys.has(a)?1:0)-(keys.has(b)?1:0)
+   if(bike.active){
+    const push=clamp(k('KeyW','KeyS')+k('ArrowUp','ArrowDown')-stick.y,-1,1)
+    const turn=clamp(k('KeyD','KeyA')+k('ArrowRight','ArrowLeft')+stick.x,-1,1)
+    bike.steer+=(turn-bike.steer)*min(1,11*dt)
+    if(abs(bike.steer)<.002)bike.steer=0
+    bike.speed=clamp(bike.speed+dt*(push>0?push*4.6:push<0?push*8:-1.7),0,9)
+    cam.yaw+=bike.steer*dt*(1.3+.09*bike.speed)
+    travel(dt*bike.speed*cos(cam.yaw),dt*bike.speed*sin(cam.yaw),0)
+   }else{
    cam.yaw+=k('ArrowRight','ArrowLeft')*dt*1.48;cam.pitch=clamp(cam.pitch+k('ArrowUp','ArrowDown')*dt*1.3,-1.53,1.51)
    let step=dt*(mode==='walk'?(walkLevel(cam.x,cam.z)===.64?2.1:4.6):19+cam.y*.33)*(keys.has('ShiftLeft')||keys.has('ShiftRight')?2.5:1)
    let f=k('KeyW','KeyS')-stick.y,r=k('KeyD','KeyA')+stick.x
    travel(step*(f*cos(cam.yaw)-r*sin(cam.yaw)),step*(f*sin(cam.yaw)+r*cos(cam.yaw)),step*k('KeyE','KeyQ'))
+   }
    const hall=mode==='walk'&&halls.find(h=>inRoom(h,cam))
    if(hall){
     if(idx!==hall.index){idx=hall.index;update()}
    }else if(hypot(cam.x-anchors[idx][0],cam.z-anchors[idx][1])>65){
     let nearest=idx,best=105
     places.forEach((p,i)=>{if(i===21)return;let d=hypot(anchors[i][0]-cam.x,anchors[i][1]-cam.z);if(d<best){nearest=i;best=d}})
-    if(nearest!==idx){area=false;idx=nearest;update()}
+    if(nearest!==idx){area=false;feature='';idx=nearest;update()}
    }
   }
  }
@@ -238,7 +326,7 @@ export async function boot(){
   }
   requestAnimationFrame(tick)
  }
- const state={geo,cam,world,keys,stick,control,jump,disturb,manual,stop,travel,visitRoom,
+ const state={geo,cam,world,bike,ride,dismount,station,showFeature,get feature(){return feature},keys,stick,control,jump,disturb,manual,stop,travel,visitRoom,
   get area(){return area},
   toggleArea(){jump(idx,true,false,!area)},
   get info(){return info},get quality(){return quality},
@@ -259,7 +347,10 @@ export async function boot(){
  if(query.get('mode')==='walk'||query.get('mode')==='room')mode='walk'
  if(/^[0-2]$/.test(query.get('light')))light=Number(query.get('light'))
  jump(Number.isInteger(start)&&start>=0&&start<places.length?start:0,false,false,query.get('mode')==='area')
- if(query.get('mode')==='room')visitRoom()
+ const sceneMode=query.get('mode')
+ if(sceneMode==='room')visitRoom()
+ if(sceneMode==='court'||(sceneMode==='shade'&&(idx===9||idx===29)))showFeature(sceneMode)
+ if(sceneMode==='ride')ride()
  time=performance.now()*.001;paint(false)
  if(gpu){
   canvas.addEventListener('webglcontextlost',recover,{once:true})

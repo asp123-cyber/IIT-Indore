@@ -366,7 +366,7 @@ export function architecture(lib,geo){
     B(0,3.45,D*.5,16,.63,8)
     for(let s of [-1,1])column(7*s,0,D*.5+3,.28,3.52)
    }
-   if(!pm&&!long)for(let side of [-1,1]){
+   if(!hall&&!pm&&!long)for(let side of [-1,1]){
     tree(...at(side*13,0),6+r()*2)
    }
    plane(x,z,W+6,D+7,.094,0xfff3dc,4,theta);obstacles.push([x,z,w,d])

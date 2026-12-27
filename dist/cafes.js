@@ -1,4 +1,4 @@
-import {cafes,parking,shade,row} from './layout.js'
+import {cafes,parking,walks,row} from './layout.js'
 import {kit,rack,cycle,iron,chalk,oak,aluminium,slate} from './fittings.js'
 const pair=[-1,1],red=0xb82931,blue=0x095586,cream=0xffebc7,navy=0x163449
 const {PI,sin,cos}=Math
@@ -232,21 +232,26 @@ function pizzaCourt(k){
 }
 export function dining(lib){
  // Maintain the same palette and module spacing as the original POD walkway.
- const canopy=kit(lib,shade)
- lib.lod(450)
- for(let i=-10;i<=10;i++){
-  const x=i*3.78,col=[0x316dac,0x357f87,0xd4a837,0xe18132,0xbf4345][(i+10)%5]
-  canopy.B(x,.075,0,3.79,.089,2.84,0xddc9ae)
-  canopy.B(x,3.31,0,3.73,.156,3.02,col)
-  for(let s of pair){
-   canopy.B(x,2.69,1.47*s,3.73,.683,.098,col)
-   canopy.B(x-1.89,.135,1.18*s,.14,3.18,.15,aluminium)
-   if(i===10)canopy.B(x+1.89,.135,1.18*s,.14,3.18,.15,aluminium)
+ let phase=0
+ lib.lod(470)
+ for(const {site,w,n} of walks){
+  const canopy=kit(lib,site),step=w/n
+  for(let i=0;i<n;i++,phase++){
+   const x=(i+.5)*step-w/2,col=[0x316dac,0x357f87,0xd4a837,0xe18132,0xbf4345][phase%5]
+   const [X,Z]=site.at(x,0),[u,v]=row.inverse(X,Z)
+   const crossing=v<31&&[83,175,257].some(p=>Math.abs(u-p)<5)
+   const level=3.31
+   if(!crossing)canopy.floor(x,0,step+.02,2.84,.164,0xddc9ae)
+   canopy.B(x,level,0,step-.035,.156,3.02,col)
+   for(const s of pair){
+    canopy.B(x,level-.62,1.47*s,step-.035,.68,.098,col)
+    if(!crossing)canopy.B(x,.135,1.18*s,.14,3.18,.15,aluminium)
+   }
+   lib.obstacles.push([X,Z,5,6])
+   if(phase%3===0)canopy.B(x,level-.08,0,1.21,.078,.155,cream,31)
   }
-  lib.obstacles.push([...canopy.at(x,0),5,6])
-  if(i%3===0)canopy.B(x,3.23,0,1.21,.078,.155,cream,31)
+  lib.roofs.push({frame:site,w,d:3.04,h:3.48})
  }
- lib.roofs.push({frame:shade,w:79.4,d:3.04,h:3.48})
  const path=kit(lib,row)
  path.floor(31.2,4.76,78.1,16.92,.142,0xf3dcbf,4)
  for(let s of pair)path.floor(31.2,4.76+s*8,78,.36,.15,0xbb7755)

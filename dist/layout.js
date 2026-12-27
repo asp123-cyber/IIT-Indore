@@ -19,10 +19,11 @@ export const halls=[
  [27,1369518080,428.215,-257.69,74,52,34,'J. C. Bose Hostel','जे सी बोस छात्रावास'],
  [10,1369519125,579.02,26.45,87,38,31,'J. C. Bose · South','जे सी बोस दक्षिण']
 ].map(([index,id,x,z,w,d,road,name,hi],slot)=>{
- const site=frame(x,z,index===10?.053:.374),bh=index===8
+ const site=frame(x,z,index===10?.053:.374+(index===23?Math.PI:0)),bh=index===8
  const front=bh?-11:d/2,door=frame(...site.at(0,front),site.a)
- const distance=bh?24:11
- return {index,id,site,door,w,d,road,front,bh,name,hi,slot,
+ const distance=bh?24:index===23?15:11
+ const court=bh?null:frame(x,z,site.a+(index===22?0:Math.PI/2))
+ return {index,id,site,door,court,w,d,road,front,bh,name,hi,slot,
          walk:[...door.at(0,distance),...door.point(0,1.92,0)]}
 })
 export const residenceAt=i=>halls.find(h=>h.index===i)
@@ -47,6 +48,14 @@ export const cafes=[
 })
 export const parking=frame(487,-16,.048)
 export const shade=frame(...row.at(31.2,22.7),row.a)
+// Trace the hostel-side footpath in the same coordinate system as the food stalls.
+// Continue round VSB at the north end, and turn toward the PODs at the south end.
+const bends=[[13.03,79.94],[1,48],[-8.49,22.7],[70.89,22.7],[175,23.8],[252,25.4],[316,24.2],[322,26],[331,35],[335,42],[337,67]]
+export const walks=bends.slice(1).map(([x,z],i)=>{
+ const [a,b]=bends[i],w=Math.hypot(x-a,z-b)
+ return {site:frame(...row.at((x+a)/2,(z+b)/2),row.a+Math.atan2(z-b,x-a)),w,n:Math.round(w/3.78)}
+})
+export const shadePose=[...row.point(155,167,-94),...row.point(161,0,47)]
 export function inRoom(h,cam){
  if(!h||cam.y>=4)return false
  const [u,v]=h.door.inverse(cam.x,cam.z)
@@ -64,6 +73,7 @@ export function walkLevel(x,z){
   if(Math.abs(x-door.x)>20||Math.abs(z-door.z)>20)continue
   const [u,v]=door.inverse(x,z)
   if(Math.abs(u)<8.9&&v>=-12&&v<=.2)return .64
+  if(Math.abs(u)<1.57&&v< -12&&v> -13.6)return .64+.32*(v+12)
   if(Math.abs(u)<3.13&&v>=0&&v<4.4)return .64-Math.max(0,v-2.8)*.3
  }
  const [u,v]=cafes[5].site.inverse(x,z)

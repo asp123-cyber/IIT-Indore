@@ -1,3 +1,4 @@
+import {activities} from './activities.js'
 import {residenceAt,inRoom} from './layout.js'
 import {music} from './music.js'
 import {boot} from './scene.js'
@@ -5,6 +6,9 @@ import {places,firstCafe} from './places.js'
 import {atlas} from './map.js'
 const $=id=>document.getElementById(id)
 const shapes={
+ cycle:'M5 20a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM19 20a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM5 16l4-8h7l-5 8H5Zm6 0L8 5H6m13 11L15 4h3',
+ court:'M2 5h20v14H2z M12 5v14M8 6v12M16 6v12M2 12h6m8 0h6',
+ bat:'M14 14c3-3 5-8 2-11S8 2 5 5s-4 7-1 10 6 2 7 2l5 5 3-3-5-5ZM5 8l9 8M20 15a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z',
  musicOn:'M9 18V5l12-2v13M9 9l12-2M9 18a3.5 2.7 0 1 1-7 0 3.5 2.7 0 1 1 7 0ZM21 16a3.5 2.7 0 1 1-7 0 3.5 2.7 0 1 1 7 0Z',
  musicOff:'M9 18v-6M9 6V5l12-2v13M14 8l7-1M9 18a3.5 2.7 0 1 1-7 0 3.5 2.7 0 1 1 7 0ZM14 16q0-1 1-1.8M2 2l20 20',
  tune:'M3 6h3m5 0h10M3 12h10m5 0h3M3 18h5m5 0h8M11 6a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0ZM18 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0ZM13 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Z',
@@ -43,7 +47,7 @@ function setup(s){
  function quiet(){let on=document.body.classList.toggle('clean');$('restore').hidden=!on;hide()}
  function clear(){s.keys.clear();active.clear();s.stick.x=s.stick.y=0;$('stick').firstElementChild.style.transform=''}
  function panel(which){
-  hide();clear();s.stop();which.showModal()
+  hide();clear();s.dismount();s.stop();which.showModal()
   if(which===map)charts.open()
  }
  for(let modal of [map,help]){
@@ -89,7 +93,8 @@ function setup(s){
    if(e.code==='Home')$('home').click()
    if(e.code==='KeyM')panel(map)
    if(e.code==='KeyH')quiet()
-   if(e.code==='Escape'){hide();s.stop();if(document.body.classList.contains('clean'))quiet()}
+   if(e.code==='KeyC')$('ride').click()
+   if(e.code==='Escape'){s.dismount();hide();s.stop();if(document.body.classList.contains('clean'))quiet()}
   }
   if(/^(Key[WASDQE]|ShiftLeft|ShiftRight|Arrow.*)$/.test(e.code)){e.preventDefault();s.keys.add(e.code)}
  })
@@ -121,10 +126,12 @@ function setup(s){
   $(id).onpointerdown=e=>{$(id).setPointerCapture(e.pointerId);s.keys.add(k)}
   $(id).onlostpointercapture=()=>s.keys.delete(k)
  }
+ const renderActivities=activities(s,clear)
  const lounge=$('lounge')
  lounge.onclick=()=>{clear();if(s.idx>=firstCafe)s.toggleArea();else s.visitRoom()}
  s.listen(cameraOnly=>{
   const hall=residenceAt(s.idx),cafe=s.idx>=firstCafe
+  renderActivities(hall,cafe)
   lounge.hidden=!(hall||cafe)||s.tour
   if(hall||cafe){
    const label=cafe?(s.area?'Shop view':'Area view'):inRoom(hall,s.cam)?'Entrance':'Common room'
@@ -134,6 +141,8 @@ function setup(s){
   if(cameraOnly)return
   ;[...levels.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(s.quality===i)))
   let [name,region]=places[s.idx]
+  if(s.feature==='court'){region=name;name='Badminton court'}
+  if(s.feature==='shade'){region='PODs · DAH · VSB';name='Covered walk'}
   $('name').textContent=name;$('name').classList.toggle('long',name.length>18);$('region').textContent=region
   for(let id of ['fly','walk'])$(id).setAttribute('aria-pressed',String(s.mode===id))
   $('lift').hidden=s.mode==='walk'

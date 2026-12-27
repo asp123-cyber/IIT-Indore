@@ -4,6 +4,10 @@
 
 Use **Map → Hostels** to select a residence. **Walk** faces the entrance. Follow the central path or select **Common room** to go inside. Use **Entrance** to return outside. The [BH07 courtyard](https://asp123-cyber.github.io/IIT-Indore/?place=8) and [APJ common room](https://asp123-cyber.github.io/IIT-Indore/?place=23&mode=room) interpret the supplied photographs. All eight hostel locations share an approximate ground-floor layout.
 
+APJ now faces BH07 across the road. The [covered walk](https://asp123-cyber.github.io/IIT-Indore/?place=9&mode=shade) follows the hostel road from the PODs around VSB. Select **Walk** to stand under the canopy or [ride a cycle](https://asp123-cyber.github.io/IIT-Indore/?place=9&mode=ride). Pedal with W, steer with A and D, brake with S and dismount with C. On mobile use the joystick.
+
+Seven enclosed courtyards have [badminton courts](https://asp123-cyber.github.io/IIT-Indore/?place=26&mode=court). Choose **Walk** to start at the baseline. These are proposed layouts with seating. All eight common rooms have two playable activities. In **Table tennis**, serve and move your bat with a mouse, touch or arrow keys. The first to five points wins. In **Treadmill**, start or pause, change speed with + and −, and track your distance. Exit returns you to the same spot in the room.
+
 Pages loads the modules in `dist`. The checked-in standalone page and screenshots are from the earlier V3 release. Run `npm run build` to export a fresh offline copy before opening **IIT-Indore.html** directly in a desktop browser. This single file contains the campus, fonts, textures, shaders, controls, background music and WebAssembly binary. It runs offline. The **screenshots** folder contains direct 1920 × 1080 captures. **baseline-v2.zip** preserves the original V2 project.
 
 ## Explore
@@ -33,7 +37,7 @@ All runtime files are under `dist`. The modular page uses JavaScript modules, so
 python -m http.server 8033 --bind 127.0.0.1 --directory dist
 ```
 
-Open [the local explorer](http://127.0.0.1:8033/). Use [the software renderer](http://127.0.0.1:8033/?renderer=wasm) to compare the fallback. The modular app accepts `place=0..37`, `light=0..2`, `mode=walk` and `quality=0..3`. Use `mode=room` for hostels or `mode=area` for food stops.
+Open [the local explorer](http://127.0.0.1:8033/). Use [the software renderer](http://127.0.0.1:8033/?renderer=wasm) to compare the fallback. The modular app accepts `place=0..37`, `light=0..2`, `mode=walk` and `quality=0..3`. Use `mode=room` for hostels or `mode=area` for food stops. Other views include `mode=court` for enclosed courtyards, `mode=shade` at place 9 and `mode=ride` at hostels and food stops.
 
 ### V3 renderer
 
@@ -82,6 +86,7 @@ The earlier south J. C. Bose label on way 1369519125 remains searchable as a sep
 | dist/air.js | Depth-tested drifting leaves, petals and pollen |
 | dist/materials.js | Generated textures and botanical silhouettes |
 | dist/layout.js | Positions, walking levels and overview cameras for the hostels and food stops |
+| dist/activities.js | Cycle controls, table tennis and treadmill sessions |
 | dist/halls.js, dist/cafes.js | Residence courtyards, interiors, canteens and parking |
 | dist/fittings.js, dist/graphics.js | Shared props and texture sheets |
 | dist/places.js | Tour targets with separate flying and pedestrian camera positions |

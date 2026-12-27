@@ -1,4 +1,4 @@
-import {cafes,halls,parking,shade,residenceAt} from './layout.js'
+import {cafes,halls,parking,walks,residenceAt} from './layout.js'
 import {places,hostelPins,anchors,firstCafe} from './places.js'
 import {clamp} from './world.js'
 const $=id=>document.getElementById(id)
@@ -30,7 +30,12 @@ export function atlas(s,icon){
   poly(p,mark?mark[1]+'c9':color,'#233528',1.5)
  }
  for(const {site,i} of cafes)poly(site.rect(0,0,i===5?15.7:6,i===5?11.4:4),'#f1b974','#4b4029',1)
- for(let i=-10;i<=10;i++)poly(shade.rect(i*3.78,0,3.78,3.03),['#538dc4','#3eaaa4','#ffdc63','#f79c47','#c75855'][(i+10)%5])
+ for(const {court} of halls)if(court){
+  poly(court.rect(0,0,7,14),'#188278','#f1edd8',.85)
+  poly([court.at(-3.5,0),court.at(3.5,0)],null,'#fff9d2',.8)
+ }
+ let panel=0
+ for(const {site,w,n} of walks)for(let i=0;i<n;i++)poly(site.rect((i+.5)*w/n-w/2,0,w/n,3.03),['#538dc4','#3eaaa4','#ffdc63','#f79c47','#c75855'][panel++%5])
  for(let s of [-1,1])poly(parking.rect(5.42*s,0,5.9,37),'#94b0ba')
  poly(cafes[5].site.rect(17,.26,6,17),'#94b0ba')
  g.beginPath();g.arc(115,-113,51,0,Math.PI*2);g.strokeStyle='#e1c59e';g.lineWidth=5;g.stroke()
@@ -117,7 +122,7 @@ export function atlas(s,icon){
   const aliases=['lake water','lrc library','admin','research','lhc','auditorium','','mess cdf','bh 07 hostel','hostels','hostels']
   const results=places.map(([name,tag],i)=>[name,tag,i]).filter(([n,t,i])=>{
    const food=cafes[i-firstCafe],hall=residenceAt(i)
-   const words=[n,t,hostelPins[i]?.[2],aliases[i],food&&('food cafe '+food.alias),hall&&('hostel common room '+hall.name)].join(' ')
+   const words=[n,t,hostelPins[i]?.[2],aliases[i],food&&('food cafe '+food.alias),hall&&('hostel common room '+hall.name+(hall.court?' badminton court':''))].join(' ')
    return (q||matches(i,layer))&&normalize(words).includes(q)
   })
   if(q)results.sort((a,b)=>Number(a[2]===10)-Number(b[2]===10))
