@@ -12,17 +12,17 @@ for(let d of [480,720,1200,1800]){
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {groves} from '../dist/groves.js'
-// Fixed V2 reference values. Round trig outputs to avoid last-bit CPU differences.
+// Campus data and scene regression checks. Round trig outputs to avoid last-bit CPU differences.
 const hash=x=>createHash('sha256').update(x).digest('hex')
 const rounded=x=>hash(JSON.stringify(x,(k,n)=>typeof n==='number'?Math.round(n*1e6)/1e6:n))
 assert.equal(hash(file('campus.json')),'da7a7d363c59610cd0503485cb1f43f4af80b26419f4789b3c869433a923679c')
 assert.equal(hash(file('terrain.bin')),'581c1b9c7594c15d98a8532bb8e88e2e950ed2cd24040bd271d7c512d6b26117')
-assert.equal(hash(file('places.js').toString().replaceAll('\r','')),'e128973f223f133f5a9762eba15ddf79b1057506433ba0835725f2621f622045')
+assert.equal(hash(file('places.js').toString().replaceAll('\r','')),'f3790a7affd2b2954b238e5b9f4003f64b61482a7a426d7ee6bc578dcefd9252')
 assert.equal(world.meshes.length,30)
 assert.equal(world.instances.length,world.plants)
 assert.ok(!world.clear(47,-33),'Fountain collision')
-assert.equal(rounded(world.instances.slice(0,35657)),'345e5565b1443ed20c4573a7c486b78696af0e459f5d0270f159ee256424768d')
-assert.equal(rounded(world.solids),'4ac6b8dba8ced9ed4e5cc8367d131ba493dc51ee4501f64d6ef4edd616616640')
+assert.equal(rounded(world.instances),'aad900d10e1d6d78e70b09dcf0e4bb660355f438be4409cf70a86e8574312dd9')
+assert.equal(rounded(world.solids),'4880f454a19730250c143efaae6a2c02773ce3732a22b12bd10165b2f1ad0628')
 const grove=groves(world,api)
 for(const m of grove.models){
  assert.equal(m.vertices.length%30,0)
@@ -33,12 +33,36 @@ for(let q=0;q<4;q++){
  assert.ok(models.some(m=>m.vertices.length>30000),'Missing 3D trees')
  for(const m of models)assert.ok(m.instances.subarray(0,m.count*8).every(Number.isFinite))
 }
-import {places,hostelPins,anchors} from '../dist/places.js'
+import {halls,cafes,areaPose,shade,parking} from '../dist/layout.js'
+import {places,hostelPins,anchors,firstCafe} from '../dist/places.js'
 assert(world.count<487366&&world.count>365023)
 assert.equal(geo.lots.length,47)
 assert.equal(geo.roads.length,86)
-assert.equal(places.length,29)
-assert.equal(world.solids.length,145)
+assert.equal(places.length,38)
+assert.equal(halls.length,8)
+assert.equal(cafes.length,9)
+for(const {name,index,door,road,front} of halls){
+ // Simulate the centre line from the road through the porch and both sides of the doorway.
+ for(const x of [-.75,0,.75])for(let z=Math.max(11,road-front);z>=-11;z-=.15)
+  assert(world.clear(...door.at(x,z)),name+' obstructed approach at '+x+', '+z)
+ assert(world.clear(...door.at(-1.1,-10.3)),name+' room view obstructed')
+ assert.equal(world.floor(...door.at(0,-6)),.64)
+ assert(world.ceiling(...door.at(0,-6))>18)
+ for(const pos of [[8.8,-6],[2.92,-3.91],[-5.4,-8.12],[-5.85,-1.07],[8.14,-5.6]])
+  assert(!world.clear(...door.at(...pos)),name+' missing room collision '+pos)
+ assert.deepEqual(places[index][3].slice(2),door.point(0,1.92,0))
+}
+for(const {site,i,name} of cafes){
+ assert.deepEqual(anchors[firstCafe+i],site.at(0,0))
+ assert(!world.clear(site.x,site.z),name+' kiosk collision')
+ const [x,y,z]=areaPose(i)
+ assert(y>world.ceiling(x,z),name+' area view')
+ const u=i===5?-2:0
+ for(let v=3;v<=9;v+=.1)assert(world.clear(...site.at(u,v)),name+' counter approach')
+}
+assert(world.clear(...shade.at(0,0))&&world.ceiling(...shade.at(0,0))>3)
+assert(world.clear(...parking.at(0,0))&&world.ceiling(...parking.at(5.42,0))>3)
+assert.equal(world.solids.length,487)
 assert(world.count+world.templates<520000&&world.templates>30000&&world.plants<40000)
 for(const [i,[id]] of Object.entries(hostelPins)){
  const p=geo.lots.find(row=>row[0]===id)[2]
@@ -72,4 +96,4 @@ for(let mode of [0,1,2]){
  api.ripple(0)
  assert(actual.every((v,i)=>v===snapshot[i]),'Animation left stale pixels')
 }
-console.log('All 29 camera pairs, 7 marked hostels, collision, water, lighting and animation replay checks passed.')
+console.log('All 38 camera pairs, 8 walk-through hostels, 9 food stops, collision, water, lighting and animation replay checks passed.')

@@ -1,9 +1,12 @@
-import {places,hostelPins,anchors} from './places.js'
+import {cafes,halls,parking,shade,residenceAt} from './layout.js'
+import {places,hostelPins,anchors,firstCafe} from './places.js'
 import {clamp} from './world.js'
 const $=id=>document.getElementById(id)
 export function atlas(s,icon){
  const {geo,cam}=s,canvas=$('bigmap'),mini=$('compass'),pins=[],map=$('atlas')
- let focus={x:179,z:126},zoom=1,scale=1,drag=null,high=-1
+ const layers=Array.from(map.querySelectorAll('[data-layer]'))
+ const matches=(i,layer)=>layer==='all'||(layer==='food'?i>=firstCafe:!!residenceAt(i))
+ let layer='all',focus={x:179,z:126},zoom=1,scale=1,drag=null,high=-1
  const base=document.createElement('canvas')
  base.width=3300;base.height=2880
  const g=base.getContext('2d')
@@ -22,8 +25,14 @@ export function atlas(s,icon){
  for(let [id,name,p] of geo.lots){
   let color=/pond|Lake|Pool/.test(name)?'#549da8':/Ground|ground/.test(name)?'#719561':name.includes('Parking')?'#718277':'#dcdac4'
   let mark=Object.values(hostelPins).find(entry=>entry[0]===id)
+  const bh=halls.find(h=>h.bh&&h.id===id)
+  if(bh)p=[[-34,-23],[34,-23],[34,24],[22,24],[22,-11],[-22,-11],[-22,24],[-34,24],[-34,-23]].map(v=>bh.site.at(...v))
   poly(p,mark?mark[1]+'c9':color,'#233528',1.5)
  }
+ for(const {site,i} of cafes)poly(site.rect(0,0,i===5?15.7:6,i===5?11.4:4),'#f1b974','#4b4029',1)
+ for(let i=-10;i<=10;i++)poly(shade.rect(i*3.78,0,3.78,3.03),['#538dc4','#3eaaa4','#ffdc63','#f79c47','#c75855'][(i+10)%5])
+ for(let s of [-1,1])poly(parking.rect(5.42*s,0,5.9,37),'#94b0ba')
+ poly(cafes[5].site.rect(17,.26,6,17),'#94b0ba')
  g.beginPath();g.arc(115,-113,51,0,Math.PI*2);g.strokeStyle='#e1c59e';g.lineWidth=5;g.stroke()
  function paint(c,x,z,m,small){
   let w=c.width,h=c.height,g=c.getContext('2d')
@@ -37,25 +46,51 @@ export function atlas(s,icon){
   return g
  }
  function minimap(){paint(mini,cam.x,cam.z,Math.max(.38,1.26-cam.y*.0025),true)}
+ // Fan the five adjacent labels out at touch-friendly intervals.
+ function foodLabels(g,w,h){
+  const small=w<960||h<760,step=small?50:64,span=small?160:220
+  const offset=Math.max(0,step-14.46*scale)
+  const top=h/2+(-266-focus.z)*scale
+  const lift=clamp(2*offset,0,Math.max(0,top-step*1.15))
+  g.font='600 '+(small?23:27)+'px DM,sans-serif'
+  for(const {i,name,number,site} of cafes){
+   const id=i+firstCafe,x=w/2+(site.x-focus.x)*scale,y=h/2+(site.z-focus.z)*scale
+   if(x<0||y<0||x>w||y>h)continue
+   const hot=high===id||id===s.idx,fg=hot?'#ffe6ac':'#ffbc71'
+   const left=number||i===6||i===8
+   const label=number?number+'  '+['Yevle','A-S Canteen','Juice','Rolls','Sandwich'][i]:name
+   const d=Math.min(span,g.measureText(label).width+28),r=step*.42
+   const X=clamp(x+(left?-d-26:26),6,w-d-6)
+   const Y=clamp(y+(number?(4-i)*offset-lift:(left?-1:1)*step*.54),r+5,h-r-5)
+   g.strokeStyle=fg;g.lineWidth=3
+   g.beginPath();g.moveTo(x,y);g.lineTo(left?X+d:X,Y);g.stroke()
+   g.beginPath();g.arc(x,y,hot?13:9,0,7);g.fillStyle=fg;g.fill();g.strokeStyle='#203527';g.stroke()
+   g.beginPath();g.roundRect(X,Y-r,d,2*r,11);g.fillStyle=hot?fg:'#102823f2';g.fill()
+   g.fillStyle=hot?'#142c28':'#ffedcb';g.textBaseline='middle';g.fillText(label,X+14,Y+1,d-28)
+   pins.push([id,X,Y-r,d,2*r],[id,x-12,y-12,24,24])
+  }
+  g.textBaseline='alphabetic'
+ }
  function draw(){
   if(!map.open)return
   const w=canvas.width=canvas.clientWidth*2,h=canvas.height=canvas.clientHeight*2
-  scale=Math.min(w/1350,h/1370)*zoom
+  scale=zoom*(layer==='food'?Math.min(w/660,h/444):layer==='halls'?Math.min(w/680,h/710):Math.min(w/1350,h/1370))
   const g=paint(canvas,focus.x,focus.z,scale,false)
   pins.length=0
+  if(layer==='food')foodLabels(g,w,h)
   const used=[]
-  let ids=places.map((_,i)=>i).filter(i=>i!==21).sort((i,j)=>(i!==high)-(j!==high)||(i!==s.idx)-(j!==s.idx))
+  let ids=places.map((_,i)=>i).filter(i=>i!==21&&layer!=='food'&&matches(i,layer)&&(i<firstCafe||[2,5,7].includes(i-firstCafe))).sort((i,j)=>(i!==high)-(j!==high)||(i!==s.idx)-(j!==s.idx))
   for(let i of ids){
    let [name,,pose]=places[i],x=w/2+(anchors[i][0]-focus.x)*scale,y=h/2+(anchors[i][1]-focus.z)*scale
    if(x<0||y<0||x>w||y>h)continue
-   let selected=i===s.idx||i===high
-   g.beginPath();g.arc(x,y,selected?16:10,0,7);g.fillStyle=selected?'#ffcb77':hostelPins[i]?.[1]||'#fffce8';g.fill();g.lineWidth=4;g.strokeStyle='#1c3931';g.stroke()
+   let food=i>=firstCafe,selected=i===s.idx||i===high
+   g.beginPath();g.arc(x,y,selected?16:10,0,7);g.fillStyle=selected?'#ffcb77':food?'#ffaf61':hostelPins[i]?.[1]||'#fffce8';g.fill();g.lineWidth=4;g.strokeStyle='#1c3931';g.stroke()
    pins.push([i,x-22,y-22,44,44])
-   if(i%2===1&&i!==1&&!selected&&scale<1.3)continue
-   let text=({1:'Library',2:'Administration',5:'Nalanda',8:'BH07',7:'Dining',9:'Hostels',10:'Bose · South',11:'Sports',13:'Athletics',15:'Guest house',16:'Residences',17:'Workshop',22:'PM-AJAY',23:'APJ',24:'VSB',27:'JC Bose',28:'Sunset'})[i]||name
-   g.font='550 27px DM, sans-serif';let d=g.measureText(text).width+24,X=clamp(x-d/2,1,w-d-1),Y=y-68
+   if(!food&&i%2===1&&i!==1&&!selected&&scale<1.3)continue
+   let text=food?({2:'Food street',5:'POD cafés',7:'Dining cafés'})[i-firstCafe]:({1:'Library',2:'Administration',5:'Nalanda',8:'BH07',7:'Dining',9:'Hostels',10:'Bose · South',11:'Sports',13:'Athletics',15:'Guest house',16:'Residences',17:'Workshop',22:'PM-AJAY',23:'APJ',24:'VSB',27:'JC Bose',28:'Sunset'})[i]||name
+   g.font='600 27px DM, sans-serif';let d=g.measureText(text).width+24,X=clamp(x-d/2,1,w-d-1),Y=y-68
    if(used.some(([a,b,c])=>Math.abs(b-Y)<51&&a<X+d&&a+c>X))continue
-   if(i!==high&&places.some((row,j)=>{
+   if(i!==high&&ids.some(j=>{
     let A=w/2+(anchors[j][0]-focus.x)*scale,B=h/2+(anchors[j][1]-focus.z)*scale
     return j!==21&&j!==i&&A>X-10&&A<X+d+10&&B>Y-12&&B<Y+58
    }))continue
@@ -69,9 +104,22 @@ export function atlas(s,icon){
   g.fillText('N',32,46)
  }
  function select(i){map.close();s.jump(i)}
+ function category(key){
+  layer=key;zoom=1;high=-1
+  focus=key==='food'?{x:354,z:-130}:key==='halls'?{x:510,z:-230}:{x:176,z:110}
+  layers.forEach(b=>b.setAttribute('aria-pressed',String(key===b.dataset.layer)))
+  $('filter').value='';populate();$('list').scrollTop=0;draw()
+ }
+ layers.forEach(b=>b.onclick=()=>category(b.dataset.layer))
+ const normalize=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f’']/g,'').replace(/[.\s-]+/g,' ').trim()
  function populate(){
-  let q=$('filter').value.toLowerCase().trim()
-  let results=places.map(([name,tag],i)=>[name,tag,i]).filter(([n,t,i])=>(n+' '+t+' '+(hostelPins[i]?.[2]||'')+' '+(['lake water','lrc library','admin','research','lhc','auditorium','','mess cdf','bh 07 hostel','hostels','hostels'][i]||'')).toLowerCase().includes(q))
+  const q=normalize($('filter').value)
+  const aliases=['lake water','lrc library','admin','research','lhc','auditorium','','mess cdf','bh 07 hostel','hostels','hostels']
+  const results=places.map(([name,tag],i)=>[name,tag,i]).filter(([n,t,i])=>{
+   const food=cafes[i-firstCafe],hall=residenceAt(i)
+   const words=[n,t,hostelPins[i]?.[2],aliases[i],food&&('food cafe '+food.alias),hall&&('hostel common room '+hall.name)].join(' ')
+   return (q||matches(i,layer))&&normalize(words).includes(q)
+  })
   if(q)results.sort((a,b)=>Number(a[2]===10)-Number(b[2]===10))
   $('list').innerHTML=''
   for(let [name,tag,i] of results){
@@ -82,7 +130,7 @@ export function atlas(s,icon){
   if(!results.length)$('list').textContent='No matching locations.'
  }
  function open(){
-  zoom=1;high=s.idx;focus={x:176,z:110};$('filter').value='';populate();draw()
+  category(s.idx>=firstCafe?'food':'all')
   let current=$('list').querySelector('[aria-current=true]');if(current)current.scrollIntoView({block:'nearest'})
  }
  $('filter').oninput=populate;$('filter').onkeydown=e=>{if(e.key==='Enter')$('list').querySelector('button')?.click()}
@@ -98,7 +146,7 @@ export function atlas(s,icon){
   if(drag&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<6){
    let b=canvas.getBoundingClientRect(),x=(e.clientX-b.x)*2,y=(e.clientY-b.y)*2
    let pin=pins.find(([i,a,b,w,h])=>x>=a&&x<=a+w&&y>=b&&y<=b+h)
-   if(pin)select(pin[0])
+   if(pin){if(layer==='all'&&pin[0]>=firstCafe)category('food');else select(pin[0])}
   }drag=null
  }
  canvas.onpointercancel=()=>drag=null

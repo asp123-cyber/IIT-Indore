@@ -1,8 +1,9 @@
+import {halls,residenceAt,walkLevel,inRoom,areaPose} from './layout.js'
 import {accelerate} from './gpu.js'
 import {drift} from './air.js'
 import {build,clamp,smooth} from './world.js'
 import {textures} from './materials.js'
-import {places,anchors} from './places.js'
+import {places,anchors,firstCafe} from './places.js'
 const $=id=>document.getElementById(id)
 const {sin,cos,hypot,atan2,abs,max,min,PI}=Math
 export async function boot(){
@@ -31,8 +32,9 @@ export async function boot(){
  let update=()=>{}
  let keys=new Set(),stick={x:0,y:0}
  const bake=()=>{nearCenter=origin=[cam.x,cam.z];if(!gpu)api.bake(world.count,...origin,light)}
+ let area=false
  function pose(i){
-  let p=places[i][2],x,y,z,X,Y,Z
+  let p=area?areaPose(i-firstCafe):places[i][2],x,y,z,X,Y,Z
   if(i===0&&innerWidth<innerHeight*.85)p=[31,18,-133,228,3,-102]
   if(mode==='fly'){
    ;[x,y,z,X,Y,Z]=p
@@ -60,7 +62,10 @@ export async function boot(){
   }
   update()
  }
- function jump(i,animate=true,automatic=false){
+ function jump(i,animate=true,automatic=false,overview=false){
+   if(inRoom(residenceAt(idx),cam))animate=false
+   area=overview&&i>=firstCafe
+   if(area)mode='fly'
    if(!automatic)tour=false
    keys.clear()
    idx=(i+places.length)%places.length
@@ -78,13 +83,14 @@ export async function boot(){
   stop()
   if(m==='fly'){
    mode=m
+   if(inRoom(residenceAt(idx),cam))return jump(idx,false)
    const b={...cam,y:max(cam.y+14,world.ceiling(cam.x,cam.z)+4),pitch:-.21}
    if(reduced.matches)Object.assign(cam,b)
    else transition={a:{...cam},b,t:performance.now(),duration:700,lift:0}
   }else{
    mode=m
    let x=cam.x,z=cam.z
-   if(!world.clear(x,z)||cam.y>125||hypot(x-114.9,z+112.8)<58||(idx===0&&cam.y>10))jump(idx)
+   if(idx>=firstCafe||residenceAt(idx)||!world.clear(x,z)||cam.y>125||hypot(x-114.9,z+112.8)<58||(idx===0&&cam.y>10))jump(idx)
    else{
     const b={...cam,y:world.floor(x,z)+1.68,pitch:clamp(cam.pitch,-.1,.24)}
     if(reduced.matches)Object.assign(cam,b)
@@ -95,6 +101,17 @@ export async function boot(){
  function manual(){
   if(transition||tour)stop()
   disturb()
+ }
+ function visitRoom(){
+  const h=residenceAt(idx)
+  if(!h)return
+  stop();keys.clear();mode='walk'
+  if(inRoom(h,cam))jump(idx,false)
+  else{
+   const [x,z]=h.door.at(-1.1,-10.3)
+   Object.assign(cam,{x,z,y:world.floor(x,z)+1.68,yaw:h.door.a+atan2(6.8,2.1),pitch:-.115})
+   fov=targetFov=73;bake();disturb();update()
+  }
  }
  function travel(dx,dz,dh){
   if(mode==='walk'){
@@ -129,13 +146,16 @@ export async function boot(){
    manual()
    const k=(a,b)=>(keys.has(a)?1:0)-(keys.has(b)?1:0)
    cam.yaw+=k('ArrowRight','ArrowLeft')*dt*1.48;cam.pitch=clamp(cam.pitch+k('ArrowUp','ArrowDown')*dt*1.3,-1.53,1.51)
-   let step=dt*(mode==='walk'?4.6:19+cam.y*.33)*(keys.has('ShiftLeft')||keys.has('ShiftRight')?2.5:1)
+   let step=dt*(mode==='walk'?(walkLevel(cam.x,cam.z)===.64?2.1:4.6):19+cam.y*.33)*(keys.has('ShiftLeft')||keys.has('ShiftRight')?2.5:1)
    let f=k('KeyW','KeyS')-stick.y,r=k('KeyD','KeyA')+stick.x
    travel(step*(f*cos(cam.yaw)-r*sin(cam.yaw)),step*(f*sin(cam.yaw)+r*cos(cam.yaw)),step*k('KeyE','KeyQ'))
-   if(hypot(cam.x-anchors[idx][0],cam.z-anchors[idx][1])>65){
+   const hall=mode==='walk'&&halls.find(h=>inRoom(h,cam))
+   if(hall){
+    if(idx!==hall.index){idx=hall.index;update()}
+   }else if(hypot(cam.x-anchors[idx][0],cam.z-anchors[idx][1])>65){
     let nearest=idx,best=105
     places.forEach((p,i)=>{if(i===21)return;let d=hypot(anchors[i][0]-cam.x,anchors[i][1]-cam.z);if(d<best){nearest=i;best=d}})
-    if(nearest!==idx){idx=nearest;update()}
+    if(nearest!==idx){area=false;idx=nearest;update()}
    }
   }
  }
@@ -147,7 +167,7 @@ export async function boot(){
   recovering=true
   const url=new URL(location.href)
   url.searchParams.set('renderer','wasm');url.searchParams.set('place',idx)
-  url.searchParams.set('mode',mode);url.searchParams.set('light',light)
+  url.searchParams.set('mode',area?'area':inRoom(residenceAt(idx),cam)?'room':mode);url.searchParams.set('light',light)
   location.replace(url)
  }
  let samples=[],movingLimit=732,lastRipple=0,buffer,stillMotion=false,focal=1,idleInterval=100
@@ -218,7 +238,9 @@ export async function boot(){
   }
   requestAnimationFrame(tick)
  }
- const state={geo,cam,world,keys,stick,control,jump,disturb,manual,stop,travel,
+ const state={geo,cam,world,keys,stick,control,jump,disturb,manual,stop,travel,visitRoom,
+  get area(){return area},
+  toggleArea(){jump(idx,true,false,!area)},
   get info(){return info},get quality(){return quality},
   setQuality(q){
    if(!Number.isInteger(q)||q<0||q>3)return
@@ -234,9 +256,10 @@ export async function boot(){
   listen(fn){update=fn;fn()},
  }
  const start=Number(query.get('place'))
- if(query.get('mode')==='walk')mode='walk'
+ if(query.get('mode')==='walk'||query.get('mode')==='room')mode='walk'
  if(/^[0-2]$/.test(query.get('light')))light=Number(query.get('light'))
- jump(Number.isInteger(start)&&start>=0&&start<places.length?start:0,false)
+ jump(Number.isInteger(start)&&start>=0&&start<places.length?start:0,false,false,query.get('mode')==='area')
+ if(query.get('mode')==='room')visitRoom()
  time=performance.now()*.001;paint(false)
  if(gpu){
   canvas.addEventListener('webglcontextlost',recover,{once:true})

@@ -1,3 +1,5 @@
+import {halls} from './layout.js'
+import {commonRoom,visvesvaraya} from './halls.js'
 import {library,tower,residence,pod,bridge,precinct} from './detail.js'
 import {random} from './materials.js'
 const {PI,sin,cos,hypot,atan2,round,max,min,abs}=Math,tau=PI*2
@@ -245,18 +247,36 @@ export function architecture(lib,geo){
    }continue
   }
   if(/Hostel|hostel|Hall of Residence|Narmada|Kshipra/.test(name)){
-   let staff=/Narmada|Kshipra/.test(name),long=name.startsWith('Jagdish'),newest=name.startsWith('Visves'),pm=name.startsWith('PM')
-   let W=staff?82:long?87:pm?37:74,D=staff?44:long?38:pm?53:61,theta=long?.053:staff?.34:a
+   let staff=/Narmada|Kshipra/.test(name),long=name.startsWith('Jagdish'),pm=name.startsWith('PM')
+   const hall=halls.find(row=>row.id===id)
+   if(hall?.bh){
+    visvesvaraya(lib,hall)
+    commonRoom(lib,hall)
+    obstacles.push([x,z,w,d])
+    continue
+   }
+   const W=staff?82:hall.w,D=staff?44:hall.d,theta=staff?.34:hall.site.a
    let {block:B,column,at,solid,sign}=local(x,z,theta)
    let floors=staff?7:long?9:6,h=floors*3.31
    for(let j of [-1,1]){
     let zz=j*(D-12)*.5
-    B(0,.14,zz,W,h,12,white,staff?17:18,round(W/17),floors/4)
-    solid(0,zz,W,12,h+1)
+    if(hall&&j>0){
+     // Keep the upper floors above a real opening in the street-facing slab.
+     B(0,4.23,zz,W,h-4.23,12,white,18,round(W/17),(floors-1)/4)
+     const span=(W-17.8)/2
+     for(let m of [-1,1]){
+      const center=m*(W-span)/2
+      B(center,.14,zz,span,4.1,12,white,18,span/17,.25)
+      solid(center,zz,span,12,h+1)
+     }
+    }else{
+     B(0,.14,zz,W,h,12,white,staff?17:18,round(W/17),floors/4)
+     solid(0,zz,W,12,h+1)
+    }
     B(0,h,zz,W+.54,.93,12.64)
     for(let s of [-1,1]){
      let xi=s*(W*.29)
-     B(xi,0,zz+j*6,5.54,h+2.12,3.76,white,19,.36,floors*.25)
+     B(xi,0,zz+j*6,pm?3.32:5.54,h+2.12,3.76,white,19,.36,floors*.25)
      B(xi,h+1.9,zz,5.8,.44,14.5)
      for(let n=1;n<floors;n++)B(s*W*.131,n*3.31,zz+j*6.28,W*.237,.23,1.44)
     }
@@ -277,9 +297,9 @@ export function architecture(lib,geo){
    // The annotated aerials show shallow setbacks, projecting end bays,
    // services on the terraces and narrow caps around the courts.
    if(!staff&&!long){
-    residence(lib,local(x,z,theta),W,D,floors,pm,newest,id===1369517512||id===1369516802)
+    residence(lib,local(x,z,theta),W,D,floors,pm,id===1369517512||id===1369516802)
     lod(480)
-    const deck=pm?0x646e78:newest?0xbebcb4:0xaaa9a3
+    const deck=pm?0x646e78:0xaaa9a3
     for(let j of [-1,1]){
      let z0=j*(D-12)*.5
      B(0,h+.928,z0,W-.4,.085,11.86,deck)
@@ -312,10 +332,10 @@ export function architecture(lib,geo){
      let bays=pm?10:20
      for(let k=0;k<=bays;k++){
       let x=(k/bays-.5)*W
-      B(x,.32,j*(D*.5+.26),.19,h-.2,.89,0xf6f4f2)
+      B(x,j>0&&abs(x)<9?4.25:.32,j*(D*.5+.26),.19,j>0&&abs(x)<9?h-4.14:h-.2,.89,0xf6f4f2)
      }
      for(let k=1;k<=floors;k++){
-      B(0,k*3.31-.1,j*(D*.5+.1),W+.86,.23,.77)
+      if(j<0||k>1)B(0,k*3.31-.1,j*(D*.5+.1),W+.86,.23,.77)
       B(j*(W*.5+.19),k*3.31,0,.68,.2,D-20)
      }
      lod(480)
@@ -339,25 +359,16 @@ export function architecture(lib,geo){
       B(m*W*.44,h+2.29,b,8.63,.21,6.71)
      }
     }
-    lod(480)
-    if(newest){
-     for(let m of [-1,1])B(0,h+1.04,m*5.14,W-19,.42,.46,0xe7e4d9)
-     B(0,h+.82,0,W-20,.36,10,0xa09b94)
-     for(let i=-3;i<4;i++)B(i*2.28,h+1.31,0,1.97,.15,6.24,0x4d5f68)
-    }
     lod()
    }
-   B(0,3.45,D*.5,16,.63,8)
-   for(let s of [-1,1])column(7*s,0,D*.5+3,.28,3.52)
-   if(newest){B(0,3.94,D*.5+3.91,15.6,1.8,.25);sign(0,4,D*.5+4.052,15,27)}
-   const entrance=({1595241763:37,1369517385:38,1369523315:39,1369517512:40,1369516802:40,1369518080:41})[id]
-   if(entrance){
-    // Small entrance identifiers use the supplied map key.
-    lod(148);B(0,3.88,D*.5+3.91,10.3,1.26,.25,steel)
-    sign(0,3.96,D*.5+4.048,10,entrance)
-    lod()
+   if(hall)commonRoom(lib,hall)
+   else{
+    B(0,3.45,D*.5,16,.63,8)
+    for(let s of [-1,1])column(7*s,0,D*.5+3,.28,3.52)
    }
-   for(let j=0;j<4;j++)tree(...at((r()-.5)*(W-24),(r()-.5)*(D-23)),6+r()*4)
+   if(!pm&&!long)for(let side of [-1,1]){
+    tree(...at(side*13,0),6+r()*2)
+   }
    plane(x,z,W+6,D+7,.094,0xfff3dc,4,theta);obstacles.push([x,z,w,d])
   }
   if(name.startsWith('Central Dinn')){

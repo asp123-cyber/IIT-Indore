@@ -168,3 +168,11 @@ body.clean .osm{opacity:.68}
 }
 @media(max-width:374px){#home .mark{display:none}.actions{gap:3px}.actions button{width:34px;height:34px}}
 @media(max-width:320px){:root{--edge:9px}#home span{font-size:16px}}
+#lounge{order:3;font-size:.88rem;line-height:1.2;height:38px;padding:0 13px;color:var(--gold)}
+@media(max-width:1150px){#steps:has(#lounge:not([hidden])) #tour{display:none}}
+@media(max-width:420px){#lounge{font-size:.8rem;height:36px;padding:0 10px}}
+
+.layers{display:flex;gap:6px;margin:0 9px 11px}
+.layers button{padding:7px 12px;border-radius:22px;border:var(--rule);font-size:.88rem}
+.layers button[aria-pressed=true]{color:#182e29;background:var(--gold)}
+@media(max-height:570px),(max-width:940px){.layers button{font-size:.8rem;padding:5px 9px}.layers{margin-bottom:5px}}

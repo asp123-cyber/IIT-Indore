@@ -38,6 +38,7 @@
  <div class="eyebrow"><i data-i="pin"></i><span id="region"></span></div>
  <h1 id="name" aria-live="polite"></h1>
  <div id="steps">
+ <button id="lounge" class="capsule" hidden>Common room</button>
   <button class="circle" aria-label="Previous location" title="Previous location" id="prev"><i data-i="prev"></i></button>
   <button class="circle" aria-label="Next location" title="Next location" id="next"><i data-i="next"></i></button>
   <button id="tour"><i data-i="play"></i><span>Start tour</span></button>
@@ -55,7 +56,13 @@
 <button id="restore" hidden class="circle" title="Show controls"><i data-i="eye"></i></button>
 <dialog id="atlas">
  <div class="atlasgrid">
- <section class="sidebar"><h2>Campus map</h2><label class="search"><i data-i="search"></i><input inputmode="search" id="filter" type="search" autocomplete="off" placeholder="Find a location" aria-label="Find a location"></label><div id="list"></div></section>
+ <section class="sidebar"><h2>Campus map</h2><label class="search"><i data-i="search"></i><input inputmode="search" id="filter" type="search" autocomplete="off" placeholder="Find a location" aria-label="Find a location"></label>
+ <div class="layers" aria-label="Map categories" role="group">
+  <button data-layer="all" aria-pressed="true">All</button>
+  <button data-layer="food" aria-pressed="false">Food</button>
+  <button data-layer="halls" aria-pressed="false">Hostels</button>
+ </div>
+ <div id="list"></div></section>
  <section class="chart"><canvas id="bigmap" aria-label="Map with selectable destinations"></canvas>
  <div class="tools"><button id="plus" class="circle" aria-label="Zoom map in"><i data-i="plus"></i></button><button id="minus" class="circle" aria-label="Zoom map out"><i data-i="minus"></i></button><button id="centre" class="circle" aria-label="Centre map on current location"><i data-i="centre"></i></button></div>
  <a class="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
@@ -65,7 +72,7 @@
 <dialog id="help">
  <button class="close circle" aria-label="Close guide"><i data-i="close"></i></button>
  <div class="helpbody"><h2>Exploring Simrol</h2>
- <p>Drag to look around. Scroll or pinch to change your field of view. On touchscreens, use the joystick to move. Music starts when you explore. Press B or use the music button to pause or resume. The sliders button changes graphics quality and music volume. Choose Low or Medium for faster movement. High and Ultra increase detail.</p>
+ <p>Choose a hostel and select Walk to approach its entrance, or choose Common room to step inside. Choose Food on the map to visit the stalls. Area view shows the surrounding roads and parking. Drag to look around. Scroll or pinch to change your field of view. On touchscreens, use the joystick to move. Music starts when you explore. Press B or use the music button to pause or resume. The sliders button changes graphics quality and music volume. Choose Low or Medium for faster movement. High and Ultra increase detail.</p>
  <div class="rows">
  <div><span>Move</span><b>W A S D</b></div><div><span>Look around</span><b>Arrow keys</b></div>
  <div><span>Ascend / descend in flight</span><b>E / Q</b></div><div><span>Move faster</span><b>Shift</b></div>
@@ -73,7 +80,7 @@
  <div><span>Campus map</span><b>M</b></div><div><span>Show or hide controls</span><b>H</b></div>
  <div><span>Return to lake</span><b>Home</b></div></div>
  <h3>About the reconstruction</h3>
- <p>Exterior study of IIT Indore, December 2026. Roads and site positions follow community mapping. Hostel pins follow the supplied aerial annotations. The southern Bose label is retained from the earlier map. Heights, façades, planting and some paths are estimates. Terrain is smoothed and levelled in the built core. The model omits unverified expansion projects and some structures.</p>
+ <p>Interactive study of IIT Indore, December 2026. Roads and site positions follow community mapping. Hostel pins follow the supplied aerial annotations. The southern Bose label is retained from the earlier map. The canteens, parking and hostel entrances follow annotated views. The three smaller food stalls are illustrative. Room layouts, heights, façades and paths are estimates. Terrain is smoothed and levelled in the built core. The model omits unverified expansion projects and some structures.</p>
  <p>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> under ODbL. Contains modified Copernicus DEM data. Sky and ground textures from Poly Haven.</p>
  <div class="downloads"><a href="references.html" target="_blank" rel="noopener">Reference inventory</a><a href="Simrol-3D.zip" download>Download source</a></div></div>
 </dialog>

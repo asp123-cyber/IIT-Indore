@@ -155,7 +155,7 @@ void main(){
  bool leaf=cutout(k),blade=k>=42,wood=k==32,grass=k==1,glass=k==2;
  bool stone=k==0&&color.r>.56;
  vec2 st=stone?vec2(pos.x*.23+pos.z*.21,pos.y*.33+pos.z*.064):uv;
- bool signboard=(k>=20&&k<=30)||(k>=37&&k<=41);
+ bool signboard=(k>=20&&k<=30&&k!=27)||(k>=37&&k<=40);
  vec4 paint=texture(atlas,vec3(st,float(stone?36:clamp(k,0,41))),signboard?-3.2:leaf?-.46:-.31);
  if(mirror&&pos.y<.294)discard;
  if(leaf&&paint.a<.395)discard;
@@ -222,7 +222,7 @@ void main(){
  if(signboard)radiance=albedo*albedo*(.81+.14*lit);
  if(light==2){
   radiance*=vec3(.178,.225,.398);
-  bool pane=glass||(k>=16&&k<=19&&paint.g<.395);
+  bool pane=glass||(k==41&&paint.g<.395)||(k>=16&&k<=19&&paint.g<.395);
   if(pane){
    vec2 grid=uv*(glass?vec2(8.):vec2(6.,4.));
    vec2 section=floor(grid);
@@ -238,7 +238,14 @@ void main(){
    float pool=texture(pools,uvPool).r*(1.-smoothstep(1.,5.,pos.y));
    radiance+=vec3(.89,.51,.17)*(albedo*albedo+.027)*pool;
   }
+  if(k==38||k==39)radiance+=albedo*albedo*1.12;
+  if(k==37)radiance+=albedo*albedo*.29;
   if(k==31)radiance=vec3(2.4,1.63,.75);
+ }
+ // Diffuse light from the ceiling panels. A reserved tone range marks indoor surfaces.
+ if(!leaf&&!blade&&tone>1.10&&k!=31){
+  float fill=(.47+.14*loft)*(.8+.2*smoothstep(.66,1.28,pos.y));
+  radiance+=albedo*albedo*vec3(1.,.92,.83)*fill*(night>.5?.98:.76);
  }
  float density=mix(.00133,.00185,gold)/(1.+max(0.,abs(eye.y)-43.)*.0097);
  float fog=1.-exp(-distanceToEye*density);

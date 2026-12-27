@@ -97,15 +97,16 @@ export function tower(lib,L){
  stairs(lib,L,0,22,10.18,6)
  lib.lod()
 }
-export function residence(lib,L,W,D,floors,pm,bh,dah){
+export function residence(lib,L,W,D,floors,pm,dah){
  const {block:B,column}=L,h=floors*3.31
- const accent=pm?0xa94e3e:dah?0x9b6157:bh?0xbd8950:0x91614b
+ const accent=pm?0xa94e3e:dah?0x9b6157:0x91614b
  lib.lod(263)
  for(const s of [-1,1]){
   const front=s*D*.5
   for(const end of [-1,1]){
    const w=W*.211,x=end*W*.13
    for(let j=1;j<floors;j++){
+    if(s>0&&j===1)continue
     const y=.1+j*3.31
     B(x,y,front+s*.66,w,.177,1.17,pearl)
     B(x,y+.17,front+s*1.17,w,.38,.135,accent)
@@ -142,23 +143,15 @@ export function residence(lib,L,W,D,floors,pm,bh,dah){
   // Courtyard staircase landings and slim sunshades.
   for(let i=0;i<floors;i++){
    const y=.1+i*3.31,Z=s*(D*.5-12.51)
+   if(s===1&&i===0)continue
    B(0,y,Z,8.32,.16,1.31,ivory)
    balustrade(lib,L,0,y+.16,Z-s*.6,8.32,.92,.85)
-   if(bh)for(let a of [-1,1])for(let j=0;j<4;j++){
-    const x=a*(6.2+j*4.33)
-    B(x,y+.81,Z,2.18,1.87,.29,0xe6edf0,2,.217,.18)
-    for(let side of [-1,1])B(x+side*1.15,y+.72,Z, .19,2.13,.77,metal)
-    B(x,y+2.74,Z,2.47,.18,.8,metal)
-   }
   }
   for(let j of [-1,1]){
-   B(j*4.12,.11,s*(D*.5-12.56),.244,h,1.14,bh?0xf0be62:ivory)
+   B(j*4.12,.11,s*(D*.5-12.56),.244,h,1.14,ivory)
    B(j*(W*.5-2),h+.96,s*(D*.5-6),.12,2.23,.12,metal)
   }
-  column(s*4.62,.1,D*.5+2.63,.18,3.43,ivory,8)
-  B(s*4.23,.18,D*.5+.29,7.45,3.12,.44,ivory,2,.61,.25)
  }
- stairs(lib,L,0,D*.5+5.83,8.49,4)
  lib.lod()
 }
 export function pod(lib,L,w,d,h){

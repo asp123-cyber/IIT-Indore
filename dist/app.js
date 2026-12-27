@@ -1,6 +1,7 @@
+import {residenceAt,inRoom} from './layout.js'
 import {music} from './music.js'
 import {boot} from './scene.js'
-import {places} from './places.js'
+import {places,firstCafe} from './places.js'
 import {atlas} from './map.js'
 const $=id=>document.getElementById(id)
 const shapes={
@@ -120,7 +121,15 @@ function setup(s){
   $(id).onpointerdown=e=>{$(id).setPointerCapture(e.pointerId);s.keys.add(k)}
   $(id).onlostpointercapture=()=>s.keys.delete(k)
  }
+ const lounge=$('lounge')
+ lounge.onclick=()=>{clear();if(s.idx>=firstCafe)s.toggleArea();else s.visitRoom()}
  s.listen(cameraOnly=>{
+  const hall=residenceAt(s.idx),cafe=s.idx>=firstCafe
+  lounge.hidden=!(hall||cafe)||s.tour
+  if(hall||cafe){
+   const label=cafe?(s.area?'Shop view':'Area view'):inRoom(hall,s.cam)?'Entrance':'Common room'
+   if(lounge.textContent!==label)lounge.textContent=label
+  }
   charts.minimap()
   if(cameraOnly)return
   ;[...levels.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(s.quality===i)))

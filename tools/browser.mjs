@@ -98,13 +98,23 @@ async function controls(p){
  await p.click('#lighting');await p.locator('#lights button').last().click()
  assert.equal(await p.evaluate(()=>simrol.light),2)
  await p.keyboard.press('m');await p.click('#plus');await p.click('#minus');await p.click('#centre')
- for(const [term,wanted] of [['bh07',1],['dah',3],['pmajay',1],['jc bose',1],['apj',1],['vsb',1]]){
+ await p.click('[data-layer=food]')
+ assert.equal(await p.locator('#list button').count(),9)
+ await p.click('[data-layer=halls]')
+ assert.equal(await p.locator('#list button').count(),8)
+ await p.click('[data-layer=all]')
+ for(const [term,wanted] of [['dominos',1],['nescafe',1],['as canteen',1],['bh07',1],['dah',3],['pmajay',1],['jc bose',1],['apj',1],['vsb',1]]){
   await p.fill('#filter',term)
   assert.equal(await p.locator('#list button').count(),wanted,term)
   if(term==='dah')assert.deepEqual(await p.locator('#list button span').evaluateAll(rows=>rows.slice(0,2).map(r=>r.firstChild.textContent)),['DAH North','DAH South'])
  }
  await p.press('#filter','Enter')
  assert.equal(await p.evaluate(()=>simrol.idx),24)
+ await p.click('#lounge')
+ assert.equal(await p.textContent('#lounge'),'Entrance')
+ assert.equal(await p.evaluate(()=>simrol.mode),'walk')
+ await p.click('#lounge')
+ assert.equal(await p.textContent('#lounge'),'Common room')
  await p.click('#prev');await p.click('#next')
  await p.click('#walk');await p.click('#home');await settle(p)
  assert.deepEqual(await p.evaluate(()=>[simrol.idx,simrol.mode]),[0,'fly'])
@@ -172,7 +182,7 @@ try{
     await pose(p,i,1,mode)
     if(proofs)await p.screenshot({path:'proofs/'+mode+'-'+String(i).padStart(2,'0')+'.jpg',quality:88})
    }
-   console.log('Rendered all 29 '+mode+' views')
+   console.log('Rendered all '+places.length+' '+mode+' views')
   }
   if(!proofs){
    await p.setViewportSize({width:390,height:844})

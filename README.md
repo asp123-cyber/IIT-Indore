@@ -1,6 +1,10 @@
 # IIT Indore · Simrol 3D V3
 
-Open **IIT-Indore.html** directly in a desktop browser. This single file contains the campus, fonts, textures, shaders, controls, background music and WebAssembly binary. It runs offline. The **screenshots** folder contains direct 1920 × 1080 captures. **baseline-v2.zip** preserves the original V2 project.
+[Explore the latest campus on GitHub Pages](https://asp123-cyber.github.io/IIT-Indore/). Use **Map → Food** for the nine food stops. **Area view** shows the [numbered stalls and shade](https://asp123-cyber.github.io/IIT-Indore/?place=29&mode=area) or [Domino’s parking](https://asp123-cyber.github.io/IIT-Indore/?place=34&mode=area). The juice, rolls and sandwich stalls are illustrative. Shop positions and parking dimensions are estimated from the annotated views.
+
+Use **Map → Hostels** to select a residence. **Walk** faces the entrance. Follow the central path or select **Common room** to go inside. Use **Entrance** to return outside. The [BH07 courtyard](https://asp123-cyber.github.io/IIT-Indore/?place=8) and [APJ common room](https://asp123-cyber.github.io/IIT-Indore/?place=23&mode=room) interpret the supplied photographs. All eight hostel locations share an approximate ground-floor layout.
+
+Pages loads the modules in `dist`. The checked-in standalone page and screenshots are from the earlier V3 release. Run `npm run build` to export a fresh offline copy before opening **IIT-Indore.html** directly in a desktop browser. This single file contains the campus, fonts, textures, shaders, controls, background music and WebAssembly binary. It runs offline. The **screenshots** folder contains direct 1920 × 1080 captures. **baseline-v2.zip** preserves the original V2 project.
 
 ## Explore
 
@@ -10,12 +14,12 @@ Open **IIT-Indore.html** directly in a desktop browser. This single file contain
 - Use W A S D to move and the arrow keys to look. Hold Shift for faster travel. Use E and Q for altitude in Fly.
 - Walk sets an eye-level view. Main building masses and water constrain movement. Foliage and smaller props are permeable.
 - The map and M open a searchable directory. Select a row or map point to travel. Drag or zoom the map. The compass button recentres it on the camera.
-- Use the forward and back buttons to change destinations. Start tour cycles through 29 presets. Movement stops the tour. Home returns to the lake. H hides the controls.
+- Use the forward and back buttons to change destinations. Start tour cycles through 38 presets. Movement stops the tour. Home returns to the lake. H hides the controls.
 - On a touchscreen, use the left joystick and the two altitude buttons. Tap the upper right sun for different lighting and the question mark for help.
 
 - The sliders button opens graphics settings. High is the default. Switch to Medium or Low on slower devices. The browser remembers the setting when storage is available.
 - The three lighting options are Daylight, Golden hour and Twilight. Reduced motion disables ambient movement, animated jumps and smooth zoom. Background tabs and open dialogs suspend rendering.
-- From the lake, press Previous for the east-bank sunset. Use the map to find BH07, DAH, PM-AJAY, APJ, VSB or JC Bose.
+- Search for Sunset to see the east-bank promenade. Use the map to find BH07, DAH, PM-AJAY, APJ, VSB or JC Bose.
 
 ## GitHub folder
 
@@ -29,11 +33,11 @@ All runtime files are under `dist`. The modular page uses JavaScript modules, so
 python -m http.server 8033 --bind 127.0.0.1 --directory dist
 ```
 
-Open [the local explorer](http://127.0.0.1:8033/). Use [the software renderer](http://127.0.0.1:8033/?renderer=wasm) to compare the fallback. The start parameters `place=0..28`, `light=0..2`, `mode=walk` and `quality=0..3` work in either edition.
+Open [the local explorer](http://127.0.0.1:8033/). Use [the software renderer](http://127.0.0.1:8033/?renderer=wasm) to compare the fallback. The modular app accepts `place=0..37`, `light=0..2`, `mode=walk` and `quality=0..3`. Use `mode=room` for hostels or `mode=area` for food stops.
 
 ### V3 renderer
 
-The GPU path reads the same 20-word triangle records and procedural nursery as the C renderer. V3 builds 450,225 static triangles, 32,634 shared prototype triangles and 35,720 placements. All 35,657 V2 placements retain their original order and transforms. Expanding the highest-detail prototype for every placement would give **38,537,241 triangles** including the static environment after removing the software tree cards. Actual submissions depend on frustum, view distance, altitude, field of view, movement and preset. `window.simrol.info` reports the main pass separately from that estimate.
+The GPU path reads the same 20-word triangle records and procedural nursery as the C renderer. The updated scene uses 455,907 static triangles, 32,634 shared prototype triangles and 35,934 plant placements. Trees are regenerated deterministically around the updated courtyards and paths. Actual submissions depend on frustum, view distance, altitude, field of view, movement and preset. `window.simrol.info` reports the main pass separately from that estimate.
 
 | Preset | Render limit | Near / wide shadow sizes | Ground cover range | Still reflection scale |
 | --- | --- | --- | --- | --- |
@@ -77,6 +81,9 @@ The earlier south J. C. Bose label on way 1369519125 remains searchable as a sep
 | dist/music.js, dist/media/campus.m4a | Music playback and full-length stereo soundtrack |
 | dist/air.js | Depth-tested drifting leaves, petals and pollen |
 | dist/materials.js | Generated textures and botanical silhouettes |
+| dist/layout.js | Positions, walking levels and overview cameras for the hostels and food stops |
+| dist/halls.js, dist/cafes.js | Residence courtyards, interiors, canteens and parking |
+| dist/fittings.js, dist/graphics.js | Shared props and texture sheets |
 | dist/places.js | Tour targets with separate flying and pedestrian camera positions |
 | dist/scene.js | Resource loading, camera motion, transitions and adaptive quality |
 | dist/map.js, dist/app.js | Maps, input and interface |

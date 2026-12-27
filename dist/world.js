@@ -1,3 +1,5 @@
+import {dining} from './cafes.js'
+import {walkLevel} from './layout.js'
 import {nursery} from './botany.js'
 import {random} from './materials.js'
 import {architecture} from './architecture.js'
@@ -14,7 +16,7 @@ export function inside(x,z,p){
 export function build(api,geo,dem){
  const r=random(),offset=api.address(-1),F=new Float32Array(api.memory.buffer,offset,520000*20),I=new Uint32Array(F.buffer,offset,F.length)
  let plants=0,cursor=0,limit=2600,start=0
- const solids=[],obstacles=[],routes=[],instances=[],meshes=[],lights=[]
+ const roofs=[],solids=[],obstacles=[],routes=[],instances=[],meshes=[],lights=[]
  function ground(x,z){
   let u=clamp(x/40+110,0,219.99),v=clamp(z/40+110,0,219.99),i=Math.floor(u)+Math.floor(v)*221
   u%=1;v%=1
@@ -22,10 +24,12 @@ export function build(api,geo,dem){
   let s=smooth((max(abs(x-245)-490,abs(z-160)-743))/300)
   return h*s
  }
+ let room=false
  function tri(a,b,c,col,k,L){
+  if(cursor>=F.length)throw Error('Geometry budget exceeded')
   let i=cursor;cursor+=20
   for(let p of [a,b,c]){F[i++]=p[0];F[i++]=p[1];F[i++]=p[2];F[i++]=p[3]||0;F[i++]=p[4]||0}
-  I[i++]=col>>16|col&65280|(col&255)<<16;I[i++]=k;F[i++]=L;F[i++]=limit**2;F[i]=start**2
+  I[i++]=col>>16|col&65280|(col&255)<<16;I[i++]=k;F[i++]=room?1.12+abs(L)*.18:L;F[i++]=limit**2;F[i]=start**2
  }
  function quad(a,b,c,d,col=0xffffff,k=0,L=.84,u=1,v=1){
   a=[...a,0,0];b=[...b,u,0];c=[...c,u,v];d=[...d,0,v]
@@ -86,13 +90,13 @@ export function build(api,geo,dem){
   let s=sin(a),c=cos(a)
   quad(...[[-1,-1],[1,-1],[1,1],[-1,1]].map(([A,B])=>[x+c*w*A/2-s*d*B/2,y,z+s*w*A/2+c*d*B/2]),col,k,-.9,u,v)
  }
- function strip(x,z,X,Z,w,y,col,k=0,off=0,extension=0){
+ function strip(x,z,X,Z,w,y,col,k=0,off=0,extension=0,repeat=7){
   let l=hypot(X-x,Z-z)||1,s=(Z-z)/l,c=(X-x)/l
   const p=(t,m)=>{
    let a=x+c*t-s*(off+w*m/2),b=z+s*t+c*(off+w*m/2)
    return [a,ground(a,b)+y,b]
   }
-  quad(p(-extension,-1),p(l+extension,-1),p(l+extension,1),p(-extension,1),col,k,-.94,(l+extension*2)/7,w/7)
+  quad(p(-extension,-1),p(l+extension,-1),p(l+extension,1),p(-extension,1),col,k,-.94,(l+extension*2)/repeat,w/7)
  }
  // Relief is retained outside the levelled building platforms.
  lod(6100)
@@ -150,9 +154,10 @@ export function build(api,geo,dem){
    }
    if(!small){
     lod(290)
-    for(let m of [-1,1])for(let j=0;j<d;j+=1.45){
-     let l=min(j+1.45,d)
-     strip(x+c*j,z+s*j,x+c*l,z+s*l,.31,.14,Math.round(j/1.45)%2?0x393a39:0xfff9eb,0,m*(w*.5+.16))
+    // Tile the original 1.45 m kerb pattern along each road segment.
+    for(let m of [-1,1])for(let j=0;j<d;j+=17.4){
+     const l=min(j+17.4,d)
+     strip(x+c*j,z+s*j,x+c*l,z+s*l,.31,.14,0xffffff,27,m*(w*.5+.16),0,2.9)
     }
     if(w>7&&id!==987953067&&id!==987953068)for(let j=0;j<d-3;j+=8)strip(x+c*j,z+s*j,x+c*(j+3),z+s*(j+3),.11,.141,0xe3dfcf)
     lod()
@@ -160,8 +165,9 @@ export function build(api,geo,dem){
    off+=d
   }
  }
- const places={tri,quad,box,cyl,beam,plane,wall,strip,lamp,lod,tree,collider,band,ground,obstacles}
+ const places={tri,quad,box,cyl,beam,plane,wall,strip,lamp,lod,tree,collider,band,ground,obstacles,roofs,interior:v=>room=v}
  architecture(places,geo)
+ dining(places)
  function onLot(x,z,pad=0){
   for(let o of solids){
    let a=x-o.x,b=z-o.z
@@ -295,11 +301,16 @@ export function build(api,geo,dem){
  if(cursor>F.length)throw Error('Geometry budget exceeded')
  const floor=(x,z)=>{
   let d=hypot(x-X,z-Z)
+  if(x>190&&x<735&&z<79&&z>-580)return walkLevel(x,z)??ground(x,z)+.115
   return ground(x,z)+(d<44?.3:d<50.45?.39+.73*(d-44)/6.45:d<55.7?1.12-.91*(d-50.45)/5.25:.115)
  }
  const clear=(x,z)=>hypot(x-X,z-Z)>44.56&&hypot(x-fx,z-fz)>fr+.32&&!onLot(x,z,.42)&&!geo.lots.some(([id,name,p])=>(name==='pond'||name==='Swimming Pool')&&inside(x,z,p))
  function ceiling(x,z){
   let height=0
+  for(let o of roofs){
+   const [a,b]=o.frame.inverse(x,z)
+   if(abs(a)<o.w/2&&abs(b)<o.d/2)height=max(height,o.h)
+  }
   for(let o of solids){
    let a=x-o.x,b=z-o.z
    if(abs(a*o.c+b*o.s)<o.w+1.5&&abs(b*o.c-a*o.s)<o.d+1.5)height=max(height,o.h)

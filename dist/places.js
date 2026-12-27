@@ -1,3 +1,4 @@
+import {halls,cafes} from './layout.js'
 // East, height, south, look-at east, height, south. Walking views are independent.
 export const places=[
  ['Amrit Sarovar','Campus heart',[38,15.8,-152,206,3.1,-72],[63,-137,232,9,-110]],
@@ -43,3 +44,12 @@ export const hostelPins={
 // A view can be composed off-centre. Anchor the pin to the landmark instead.
 export const anchors=places.map(([, ,pose],i)=>
  ({0:[114.9,-112.8],8:[518.495,-488.2],28:[164,-139]})[i]||[pose[3],pose[5]])
+export const firstCafe=places.length
+for(const h of halls){
+ places[h.index][3]=h.walk
+ if(h.bh)places[h.index][2]=[...h.door.point(-14,22.5,41),...h.door.point(1,5,9)]
+}
+for(const cafe of cafes){
+ places.push(cafe.place)
+ anchors.push(cafe.site.at(0,0))
+}

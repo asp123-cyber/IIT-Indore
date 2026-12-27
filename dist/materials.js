@@ -1,3 +1,4 @@
+import {graphics} from './graphics.js'
 import {plantAtlas} from './botany.js'
 // Surface atlas, generated botanical cutouts and façades. All textures have mip chains.
 export function random(seed=39014){
@@ -113,8 +114,7 @@ export async function textures(api) {
  }
  sign(20,'LEARNING RESOURCE CENTER');sign(21,'ABHINANDAN BHAWAN');sign(22,'IIT INDORE','#213347','#f7f5e7');sign(23,'NALANDA AUDITORIUM')
  sign(24,'CENTRAL DINING HALL');sign(25,'POD 1');sign(26,'LECTURE HALL COMPLEX')
- sign(27,'VISVESVARAYA HALL OF RESIDENCE');sign(28,'VINDHYACHAL GUEST HOUSE')
+ sign(28,'VINDHYACHAL GUEST HOUSE')
  sign(29,'HEALTH CENTRE');sign(30,'SPORTS COMPLEX')
- const names=['PM-AJAY HOSTEL','APJ HOSTEL','VSB HOSTEL','DAH','J. C. BOSE']
- names.forEach((name,i)=>sign(37+i,name,'#20364a','#fff5db'))
+ graphics(g,save)
 }

@@ -1,0 +1,73 @@
+// Metres east and south. A positive local z points towards a front door's approach.
+export function frame(x,z,a=0){
+ const c=Math.cos(a),s=Math.sin(a)
+ const at=(u,v)=>[x+c*u-s*v,z+s*u+c*v]
+ const inverse=(X,Z)=>[c*(X-x)+s*(Z-z),-s*(X-x)+c*(Z-z)]
+ const point=(u,y,v)=>{const [X,Z]=at(u,v);return [X,y,Z]}
+ const rect=(l,t,w,d)=>[[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].map(([i,j])=>at(l+i*w/2,t+j*d/2))
+ return {x,z,a,at,inverse,point,rect}
+}
+// The seven colour-coded pins use the student map key, plus the older southern Bose footprint.
+// Columns: place, way, centre, width/depth, distance to road, name in both scripts.
+export const halls=[
+ [8,1595241771,518.495,-488.2,68,54,34,'Visvesvaraya Hall','विश्वेश्वरैया छात्रावास'],
+ [22,1595241763,681.085,-398.74,37,43,26,'PM-AJAY Hostel','पी एम अजय छात्रावास'],
+ [23,1369517385,488.48,-413.195,74,54,40,'A P J Abdul Kalam Hostel','ए पी जे अब्दुल कलाम छात्रावास'],
+ [24,1369523315,409.915,-450.235,74,50,32,'VSB Hostel','वी एस बी छात्रावास'],
+ [25,1369517512,378.92,-380.23,74,54,38,'DAH North','डी ए एच उत्तर'],
+ [26,1369516802,345.53,-304.41,74,54,47,'DAH South','डी ए एच दक्षिण'],
+ [27,1369518080,428.215,-257.69,74,52,34,'J. C. Bose Hostel','जे सी बोस छात्रावास'],
+ [10,1369519125,579.02,26.45,87,38,31,'J. C. Bose · South','जे सी बोस दक्षिण']
+].map(([index,id,x,z,w,d,road,name,hi],slot)=>{
+ const site=frame(x,z,index===10?.053:.374),bh=index===8
+ const front=bh?-11:d/2,door=frame(...site.at(0,front),site.a)
+ const distance=bh?24:11
+ return {index,id,site,door,w,d,road,front,bh,name,hi,slot,
+         walk:[...door.at(0,distance),...door.point(0,1.92,0)]}
+})
+export const residenceAt=i=>halls.find(h=>h.index===i)
+export const row=frame(226,-208,-1.187)
+const stall=(i)=>frame(...row.at(i*15.6,0),row.a)
+export const cafes=[
+ ['Yevle Amruttulya','01 · Chai',stall(0),'yevle yevale yewale yevle tea'],
+ ['A-S Canteen','02 · Snacks',stall(1),'as canteen a s canteen'],
+ ['Juice stall','03 · Fresh juice',stall(2),'drinks'],
+ ['Rolls stall','04 · Kathi rolls',stall(3),'wraps'],
+ ['Sandwich stall','05 · Grilled sandwiches',stall(4),'toast'],
+ ["Domino’s",'POD 1E · Pizza',frame(478,-69,.048),'dominos domino pizza parking'],
+ ['Nescafé','POD 1E · Coffee',frame(427,-74,.048),'nescafe coffee kitkat'],
+ ['Amul','Near Central Dining Hall',frame(545,-185,1.97),'milk ice cream'],
+ ['Juicilicious Café','Near the dining hall bend',frame(501,-190,-1.23),'juicilicious cafe juice']
+].map(([name,tag,site,alias],i)=>{
+ const pizza=i===5
+ const fly=site.point(pizza?9:i<5?-3.65:5,pizza?5.1:i<5?4.3:3.6,pizza?18:i<5?13.6:10.7)
+ const look=site.point(0,pizza?2.25:1.75,1.5)
+ return {name,tag,site,alias,i,number:i<5?i+1:null,
+   place:[name,tag,[...fly,...look],[...site.at(0,pizza?10:7.3),...look]]}
+})
+export const parking=frame(487,-16,.048)
+export const shade=frame(...row.at(31.2,22.7),row.a)
+export function inRoom(h,cam){
+ if(!h||cam.y>=4)return false
+ const [u,v]=h.door.inverse(cam.x,cam.z)
+ return Math.abs(u)<8.9&&v<=.15&&v>=-12
+}
+// High views share the same frame as the ground-level destinations.
+export function areaPose(i){
+ if(i<5)return [294,43,-210,245,0,-233]
+ if(i===5)return [446,34,-6,478,1,-49]
+ if(i===6)return [450,36,-19,454,1,-64]
+ return [507,31,-226,523,1,-189]
+}
+export function walkLevel(x,z){
+ for(const {door} of halls){
+  if(Math.abs(x-door.x)>20||Math.abs(z-door.z)>20)continue
+  const [u,v]=door.inverse(x,z)
+  if(Math.abs(u)<8.9&&v>=-12&&v<=.2)return .64
+  if(Math.abs(u)<3.13&&v>=0&&v<4.4)return .64-Math.max(0,v-2.8)*.3
+ }
+ const [u,v]=cafes[5].site.inverse(x,z)
+ if(Math.abs(u)<7.3&&v>=-4.5&&v<5.6)return .57
+ if(Math.abs(u+2)<1.75&&v>=5.6&&v<6.8)return .57-(v-5.6)*.33
+ return undefined
+}
