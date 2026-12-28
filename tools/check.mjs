@@ -22,7 +22,7 @@ assert.equal(world.meshes.length,30)
 assert.equal(world.instances.length,world.plants)
 assert.ok(!world.clear(47,-33),'Fountain collision')
 assert.equal(rounded(world.instances),'42a3d0cef851ca2af401ae924d7d4826839001e7953b664c39fbb484837d23f5')
-assert.equal(rounded(world.solids),'5a0305ebf98be5b6fdeb715a3b39f3f0381fe1aa5da6818b50eb02c1ec9bf389')
+assert.equal(rounded(world.solids),'e6409531d8b30b2dc521098ae1b040500c257ff331e7fc23609f9e8c1d0feaa0')
 const grove=groves(world,api)
 for(const m of grove.models){
  assert.equal(m.vertices.length%30,0)
@@ -35,7 +35,7 @@ for(let q=0;q<4;q++){
 }
 import {messSite,arcadeLevel,deckHeight,halls,cafes,areaPose,shade,parking,walks,residenceAt} from '../dist/layout.js'
 import {places,hostelPins,anchors,firstCafe} from '../dist/places.js'
-assert(world.count>600000&&world.count<650000)
+assert(world.count>700000&&world.count<800000)
 import {sportsViews} from '../dist/sports.js'
 for(const {name,p:[x,z]} of sportsViews)assert(world.clear(x,z),name+' arrival')
 function route(x,z,X,Z){
@@ -230,8 +230,56 @@ for(const duration of [.61,.99])for(const dir of [-1,1]){
 }
 assert(world.clear(...shade.at(0,0))&&world.ceiling(...shade.at(0,0))>3)
 assert(world.clear(...parking.at(0,0))&&world.ceiling(...parking.at(5.42,0))>3)
-assert.equal(world.solids.length,5008)
+assert.equal(world.solids.length,7138)
 assert(world.count+world.templates<api.triangleCapacity()&&world.templates>30000&&world.plants<40000)
+import {suiteFloors,suiteY,suiteUnits,suiteLifts,suiteStairs,suiteStairHeight,suitePose} from '../dist/suites.js'
+const apj=residenceAt(27),apjFloors=suiteFloors(apj)
+assert.deepEqual([apjFloors,suiteLifts.length,suiteStairs.length,suiteUnits.length],[6,4,4,6])
+for(let n=0;n<apjFloors;n++){
+ const free=(x,z)=>world.clear(...apj.site.at(x,z),n)
+ for(const key of ['common','left','right','rear','L1','L2','L3','L4','S1','S2','S3','S4','U1','U2','U3','U4','U5','U6'])
+  assert(free(...suitePose(n,key)),'APJ pose '+[n,key])
+ for(let x=-21.2;x<=21.2;x+=.25){
+  assert(free(x,14.8),'APJ gallery '+[n,x])
+  if(n>0)assert(free(x,-19.3),'APJ rear bridge '+[n,x])
+ }
+ for(let z=-20.5;z<=21.5;z+=.25)for(const s of [-1,1])assert(free(s*21.2,z),'APJ spine '+[n,s,z])
+ for(const [slot,s,z0] of suiteUnits){
+  const a=s>0?Math.PI/2:-Math.PI/2,c=Math.cos(a),sn=Math.sin(a)
+  const uf=(u,v)=>free(s*22.4+c*u-sn*v,z0+sn*u+c*v)
+  for(let v=1.0;v>=-10.8;v-=.2)if(v<-8.5||v>-6.3)assert(uf(0,v),'APJ hall '+[n,slot,v])
+  for(const u of [-.84,.84])for(let v=-5.5;v>=-9.3;v-=.2)assert(uf(u,v),'APJ sofa aisle '+[n,slot,u,v])
+  for(let u=-1.2;u>=-4.2;u-=.2)assert(uf(u,-2.55),'APJ almirah room '+[n,slot,u])
+  for(let u=1.2;u<=4.6;u+=.2){
+   assert(uf(u,-.9),'APJ washroom 1 '+[n,slot,u])
+   assert(uf(u,-2.7),'APJ washroom 2 '+[n,slot,u])
+  }
+  for(const side of [-1,1])for(const v of [-5.0,-9.8])
+   for(let d=1.2;d<=3.8;d+=.2)assert(uf(side*d,v),'APJ bedroom '+[n,slot,side,v,d])
+  assert(!uf(0,-11.7)&&!uf(-5.6,-1.8)&&!uf(0,-7.4),'APJ barriers '+[n,slot])
+ }
+}
+for(const [x,z] of suiteStairs){
+ assert(!world.clear(...apj.site.at(x-.95,z+.4),apjFloors-1),'APJ top-floor guard')
+ assert(world.clear(...apj.site.at(x+.95,z+.4),apjFloors-1),'APJ top-floor descent')
+ for(let n=0;n<apjFloors-1;n++)for(const up of [true,false]){
+  const path=[[-.95,.4],[-.95,4.8],[.95,4.8],[.95,.4]]
+  if(!up)path.reverse()
+  let y=suiteY(n+(up?0:1))
+  for(let j=1;j<path.length;j++)for(let i=1;i<=48;i++){
+   const [u,v]=path[j-1].map((p,m)=>p+(path[j][m]-p)*i/48)
+   let next=suiteStairHeight(x+u,z+v,y,apj)
+   if(next===undefined){
+    const lv=Math.round(y<4.25?(y-.64)/3.61:1+(y-4.25)/3.26)
+    assert(world.clear(...apj.site.at(x+u,z+v),lv),'APJ stair threshold')
+    next=suiteY(lv)
+   }
+   assert(next!==null&&Math.abs(next-y)<.12,'APJ broken stair '+[x,z,n,up,u,v])
+   y=next
+  }
+  assert(Math.abs(y-suiteY(n+(up?1:0)))<.001)
+ }
+}
 for(const [i,[id]] of Object.entries(hostelPins)){
  const p=geo.lots.find(row=>row[0]===id)[2]
  for(const j of [0,1]){

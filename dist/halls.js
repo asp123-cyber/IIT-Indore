@@ -105,7 +105,7 @@ function porch(lib,h,K){
 }
 // Real openings run through the slab. Glass is represented by the frame,
 // grilles and curtain folds so that the sight line to the courtyard stays open.
-export function commonRoom(lib,h){
+export function commonRoom(lib,h,openSides=false){
  const K=kit(lib,h.door),{B,C,Q,at,solid,face,sub,floor,plant}=K
  const width=17.8
  court(lib,h)
@@ -121,16 +121,17 @@ export function commonRoom(lib,h){
   B(0,.09,-12.2-.4*i,3.11,y-.09,.41,0xd7d1c3)
   B(0,y,-12.36-.4*i,3.11,.014,.044,0xe4b53e)
  }
- loungeInterior(lib,h,K)
+ loungeInterior(lib,h,K,openSides)
 }
-export function loungeInterior(lib,h,K){
+export function loungeInterior(lib,h,K,openSides=false){
  const {B,C,Q,at,solid,face,sub,floor,plant}=K,width=17.8
  lib.interior(true)
  B(0,.04,-6,width,.598,12,0xe3ddd1)
  B(0,3.91,-6,width,.34,12,0xf4f2ea)
  for(let s of pair){
-  B(8.83*s,.6,-6,.17,3.37,12);solid(8.83*s,-6,.17,12,4)
-  B(8.72*s,.63,-6,.08,1,11.96,0xd7ccc6)
+  const len=openSides?9.4:12,mid=openSides?-4.7:-6
+  B(8.83*s,.6,mid,.17,3.37,len);solid(8.83*s,mid,.17,len,4)
+  B(8.72*s,.63,mid,.08,1,len-.04,0xd7ccc6)
   for(let z of [-11.92,0]){
    const x=s*5.28
    B(x,.6,z,7.31,.96,.17,0xe5ded4)
@@ -363,11 +364,11 @@ function badminton(lib,h){
 }
 
 // Small projecting wings on two gallery spines, leaving a court and cross passages.
-function balcony(k,y,w=3.5){
+export function balcony(k,y,w=3.5,openBack=false){
  const red=0xa81925
- k.face(0,y,0,w*.82,2.4,0xa5b1b5,2,[0,0,145,110])
+ if(!openBack)k.face(0,y,0,w*.82,2.4,0xa5b1b5,2,[0,0,145,110])
  k.B(0,y-.19,.64,w,.23,1.48,red)
- k.B(0,y+2.53,.36,w+.12,.13,.92)
+ k.B(0,y+(openBack?2.68:2.53),.36,w+.12,.13,.92)
  k.face(0,y+.97,1.34,w,.075,iron)
  k.face(0,y+.14,1.34,w,.062,red)
  for(let i=0;i<=14;i++)k.face(w*(i/14-.5),y,1.34,.041,1,i%3?iron:red)

@@ -10,7 +10,7 @@ typedef unsigned char B;
 #define MAP 3072
 #define FINE 1536
 #define DENSITY 13.f
-#define MAXTRI 700000
+#define MAXTRI 1200000
 #define GLAZING 54
 API int triangleCapacity(void){return MAXTRI;}
 typedef struct {float x,y,z,u,v;} Point;

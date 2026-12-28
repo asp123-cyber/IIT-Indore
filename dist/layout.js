@@ -104,6 +104,12 @@ export function inRoom(h,cam){
   const [u,v]=vsbLounge.inverse(cam.x,cam.z)
   return cam.y>rise+.6&&cam.y<rise+3.91&&Math.abs(u)<8.9&&v<=.12&&v>=-12
  }
+ if(h?.index===27){
+  const [u,v]=h.door.inverse(cam.x,cam.z)
+  if(Math.abs(u)>=8.9||v>.15||v<-12)return false
+  if(cam.y<4)return true
+  return cam.y>=4.25&&cam.y<20.55
+ }
  if(!h||cam.y>=4)return false
  const [u,v]=h.door.inverse(cam.x,cam.z)
  return Math.abs(u)<8.9&&v<=.15&&v>=-12
@@ -140,8 +146,19 @@ export function walkLevel(x,z){
   if(Math.abs(i)<3.4&&j>10&&j<14)return .64-Math.max(0,j-12)*.25
   if(i>=3&&i<=11&&j>=10&&j<=12)return .64-(i-3)*.062
  }
- for(const {door,index} of halls){
+ for(const {site,door,index} of halls){
   if(index===24)continue
+  if(index===27){
+   const [a,b]=site.inverse(x,z)
+   if(Math.abs(a)<=34.2&&Math.abs(b)<=26.2){
+    const inWing=(Math.abs(a)>=22.4&&(Math.abs(b)<=6||Math.abs(b-19)<=6||Math.abs(b+19)<=6))
+    const inSpine=Math.abs(a)>=20&&Math.abs(a)<=22.4&&Math.abs(b)<=22.4
+    const inFront=Math.abs(a)<=20&&b>=13.8&&b<=22.5
+    const inRear=Math.abs(a)>=4.6&&Math.abs(a)<=20&&b>=-21.2&&b<=-17.4
+    const inRearStair=Math.abs(a)>=5.6&&Math.abs(a)<=9.6&&b>=-17.4&&b<=-11.8
+    if(inWing||inSpine||inFront||inRear||inRearStair)return .64
+   }
+  }
   if(Math.abs(x-door.x)>20||Math.abs(z-door.z)>20)continue
   const [u,v]=door.inverse(x,z)
   if(Math.abs(u)<8.9&&v>=-12&&v<=.2)return .64

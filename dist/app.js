@@ -141,10 +141,12 @@ function setup(s){
   }
   charts.minimap()
   if(s.idx===24&&s.mode==='walk')$('region').textContent=s.vsbLevel?'VSB · Floor '+s.vsbLevel:'VSB · Ground floor'
+  if(s.idx===27&&s.mode==='walk')$('region').textContent=s.suiteLevel?'APJ · Floor '+s.suiteLevel:'APJ · Ground floor'
   if(cameraOnly)return
   ;[...levels.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(s.quality===i)))
   let [name,region]=places[s.idx]
   if(s.idx===24&&s.mode==='walk')region=s.vsbLevel?'VSB · Floor '+s.vsbLevel:'VSB · Ground floor'
+  if(s.idx===27&&s.mode==='walk')region=s.suiteLevel?'APJ · Floor '+s.suiteLevel:'APJ · Ground floor'
   if(s.sport>0){name=sportsViews[s.sport].name;region='Sports Complex'}
   if(s.deck)region=s.deck===1?'First floor · Dining':'Second floor · Dining'
   if(s.feature==='court'){region=name;name='Badminton court'}
