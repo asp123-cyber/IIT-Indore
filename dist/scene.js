@@ -1,5 +1,5 @@
 import {vsb,vsbLounge,rise} from './layout.js'
-import {vsbPose,vsbFloor,stairHeight,lifts,stairs} from './vsb.js'
+import {vsbPose,vsbFloor,stairHeight,lifts,stairs,inOpenView} from './vsb.js'
 import {sportsViews} from './sports.js'
 import {messSite,deckHeight,arcadeLevel,halls,residenceAt,walkLevel,inRoom,areaPose,shadePose,cafes,row} from './layout.js'
 import {accelerate} from './gpu.js'
@@ -73,7 +73,7 @@ export async function boot(){
    const [a,b]=vsb.site.inverse(cam.x,cam.z)
    const near=(items,r)=>items.findIndex(([x,z])=>hypot(x-a,z-b)<r)
    const l=near(lifts,2.4),t=near(stairs,2.7)
-   where=l>=0?'L'+(l+1):t>=0?'S'+(t+1):'middle'
+   where=inOpenView(a,b)?'view':l>=0?'L'+(l+1):t>=0?'S'+(t+1):'middle'
   }
   if(where==='entry'||where==='mess')level=0
   if(where==='common')level=1

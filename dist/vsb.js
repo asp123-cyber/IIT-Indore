@@ -7,13 +7,24 @@ const pair=[-1,1],red=0xa5313a,cream=0xf4eee1,pi=Math.PI
 export const lifts=[[-3.1,-3.35,-pi/2],[-3.1,-5.52,-pi/2],
  [21.1,-3.86,0],[23.25,-3.86,0],[-21.1,-3.86,0],[-23.25,-3.86,0]]
 export const stairs=[[-26,-22,0],[26,-22,0],[-26,22,0],[26,22,0],[2.82,-2.25,-pi/2]]
-export const rooms=[]
+// Keep the original door numbers and sign atlas slots, including across the gap.
+export const rooms=new Map()
+let number=0
 // Keep the middle nine metres clear from the front doors through to the mess.
 for(const a of pair)for(const b of pair)for(let j=0;j<5;j++)
- rooms.push([b*(4.5+2.9*(j+.5)),a*1.35,a>0?pi:0,2.9,4.65])
+ rooms.set(++number,[b*(4.5+2.9*(j+.5)),a*1.35,a>0?pi:0,2.9,4.65])
 for(const s of pair)for(const side of pair)for(const end of pair){
  const n=side===s&&end<0?3:2
- for(let j=0;j<n;j++)rooms.push([s*26+side*1.6,end*(6+13*(j+.5)/n),side*pi/2,13/n,5.4])
+ for(let j=0;j<n;j++)rooms.set(++number,[s*26+side*1.6,end*(6+13*(j+.5)/n),side*pi/2,13/n,5.4])
+}
+// Two adjacent front rooms now form one open bay next to the right landing.
+const [x19,threshold,,,depth]=rooms.get(19)
+const [x20,,,width]=rooms.get(20)
+const sideView={x:(x19+x20)/2,z:threshold+depth,width:2*width,depth}
+rooms.delete(19)
+rooms.delete(20)
+export function inOpenView(x,z){
+ return Math.abs(x-sideView.x)<sideView.width/2&&z>=threshold&&z<=sideView.z
 }
 function lift(k,id){
  // Continuous wall returns run to the room partitions behind each pair.
@@ -71,9 +82,9 @@ function stairwell(k,n){
  floor(5.78,0,.22,1.26,mid+2.66,0xfff9e8,31)
 }
 // The open end faces -z. Side rails leave a clear approach from the landing.
-function overlook(k,w,depth,centre=0){
- const {face,solid,floor,sub}=k
- const steel=0x334451,height=3.31,span=3.36
+const steel=0x334451
+function safetyGrille(k,w){
+ const {face,solid,sub}=k,height=3.31
  solid(0,0,w,.12,4)
  face(0,3.98,0,w,.31,cream)
  face(0,.64,0,w,.036,steel)
@@ -86,7 +97,10 @@ function overlook(k,w,depth,centre=0){
   face(x-.009,.67,.006,.009,height,0x869498)
   sub(x,0,pi/2).face(0,.67,0,.044,height,0x25313a)
  }
- const bay=sub(centre,0,0)
+}
+function overlook(k,w,depth,centre=0,span=3.36){
+ safetyGrille(k,w)
+ const bay=k.sub(centre,0,0)
  bay.floor(0,depth/2,span,depth,.65,0xa3a8a7,46,span/1.8,depth/1.8)
  for(const s of pair){
   const x=s*span/2
@@ -115,7 +129,9 @@ function overlook(k,w,depth,centre=0){
 function wing(k,s){
  const {sub,solid,floor}=k
  // Lounge-sized landings at the lift and at the end of each wing.
- overlook(sub(33*s,0,s*pi/2),12,3.85)
+ const outer=sub(33*s,0,s*pi/2)
+ if(s>0)safetyGrille(outer,12)
+ else overlook(outer,12,3.85)
  for(const end of pair){
   const a=sub(26*s,22*end,0)
   for(const t of pair){
@@ -204,16 +220,25 @@ export function buildVSB(lib){
    dado(side,0,0,4)
    side.solid(0,0,4,.08,4)
    for(const dir of pair){
-    floor(s*11.75,1.21*dir,14.5,.13,.654,iron)
+    const length=s>0&&dir>0?14.5-sideView.width:14.5
+    floor(s*(4.5+length/2),1.21*dir,length,.13,.654,iron)
    }
    sub(4.48*s,3.65,s*pi/2).face(0,.65,0,4.6,1.23,0xe1dbce,51)
   }
-  floor(0,0,58,.36,.655,0xffffff,47,42,1)
+  const bay=sub(sideView.x,sideView.z,pi),span=sideView.width-.24
+  overlook(bay,sideView.width,sideView.depth,0,span)
+  // Cap each tiled return at the corridor and tie the grille into the ceiling.
+  for(const s of pair){
+   bay.B(s*span/2,.64,sideView.depth-.05,.1,3.61,.1,steel)
+   bay.B(s*span/2,.64,sideView.depth-.05,.23,.91,.11,0x574d44)
+  }
+  floor(-1.5,0,55,.36,.655,0xffffff,47,40,1)
+  floor(sideView.x,threshold/2,.36,threshold,.656,0xffffff,47,1,1)
   floor(0,n>1?-3.5:-5,.36,n>1?7:10,.656,0xffffff,47,1,n>1?5:8)
-  for(const x of [-26,-22.18,0,22.18,26])floor(x,0,.69,.69,.66,0xeeba55)
+  for(const x of [-26,-22.18,0,sideView.x,22.18,26])floor(x,0,.69,.69,.66,0xeeba55)
   for(let i=-18;i<=18;i+=4)floor(i,0,1.68,.19,4.19,chalk,31)
   floor(0,-5,.24,2.35,4.19,chalk,31)
-  rooms.forEach(([x,z,a,w,d],i)=>bedroom(sub(x,z,a),w,d,38*n+i))
+  for(const [id,[x,z,a,w,d]] of rooms)bedroom(sub(x,z,a),w,d,38*n+id-1)
   lifts.forEach(([x,z,a],i)=>lift(sub(x,z,a),i))
   for(const [x,z,a] of stairs)stairwell(sub(x,z,a),n)
   if(!n)mess(kit(lib,vsbLounge))
@@ -252,7 +277,7 @@ export function vsbPose(n,where){
  let [x,z,X,Z]=[0,0,16,0]
  if(where==='entry')return [0,18,0,0]
  if(where==='lobby')return [0,5.3,0,-5]
- if(where==='view')return [29.34,0,33,0]
+ if(where==='view'||where==='R19'||where==='R20')return [sideView.x,threshold+.2,sideView.x,sideView.z]
  if(where==='mess')return [0,-11,0,-21]
  if(where==='common')return [-1.1,-20.3,1,-13.5]
  if(where==='left'||where==='right')return [where==='left'?-26:26,16,where==='left'?-26:26,-17]
@@ -269,7 +294,7 @@ export function vsbPose(n,where){
   }
  }
  if(where.startsWith('R')){
-  const r=rooms[Number(where.slice(1))-1]
+  const r=rooms.get(Number(where.slice(1)))
   if(r){
    const [a,b,angle]=r,s=Math.sin(angle),c=Math.cos(angle)
    return [a-1.46*s,b+1.46*c,a,b]
