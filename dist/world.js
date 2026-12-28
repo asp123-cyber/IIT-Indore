@@ -1,5 +1,5 @@
 import {dining} from './cafes.js'
-import {walkLevel} from './layout.js'
+import {walkLevel,lrc} from './layout.js'
 import {nursery} from './botany.js'
 import {random} from './materials.js'
 import {architecture} from './architecture.js'
@@ -72,6 +72,12 @@ export function build(api,geo,dem){
   let R=H*.5*width,shade=r()>.55?0xf4f2ea:0xffffff,a=r()*PI
   if(x> -71&&x< -39&&z> -192&&z< -166)return
   if(H>2.1&&((x>83&&x<125&&z>-30&&z<-12)||(x>658&&x<686&&z>252&&z<290)||(x>550&&x<579&&z>51&&z<80)||(x>334&&x<370&&z>32&&z<60)))return
+  // Roadside rows used to put a tree in front of the gate and shrubs
+  // across the steps. Keep the rest of the deterministic planting intact.
+  if(x>251&&x<270&&abs(z+113)<22){
+   const [u,v]=lrc.inverse(x,z)
+   if(abs(u)<19&&v>15&&v<31.5&&(v<27.8||abs(u)<8.7||H>2))return
+  }
   const variant=Math.abs(Math.floor(143*x+47*z))%3
   if(++plants>40000)throw Error('Plant budget exceeded')
   const instance=[3*(k-5)+variant,x,y,z,H,width,cos(a),sin(a),limit]

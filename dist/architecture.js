@@ -29,7 +29,13 @@ export function architecture(lib,geo){
  {
   const {at,block:B,front,sign,column,solid}=local(237.1,-113.4,1.608)
   library(lib,local(237.1,-113.4,1.608))
-  solid(0,-5,65,35,25);solid(0,15.8,35,17,25);solid(-35,4,15,26,13);solid(35,4,15,27,9)
+  // Keep a recessed entrance between the two street-facing wings.
+  solid(0,-1.5,64,28,25);solid(0,15.8,35,17,25);solid(-35,4,15,26,13)
+  for(const s of [-1,1]){
+   solid(s*11.25,-17.75,12.5,4.5,18)
+   solid(s*25.75,-18.75,16.5,7.5,23)
+  }
+  lib.obstacles.push([237.1,-113.4,52,65])
   B(0,0,-2,64,21,27,white);B(0,1,7.6,61.7,15,13,glass,2)
   B(0,16.1,6,63,4.65,9,white,18,3.3,.25);B(0,16.1,11.59,61,2.05,1.2,white,2); B(0,19,11.47,28,1.94,1.65)
   B(0,20.4,-1,61,1,25,stone)
@@ -43,11 +49,12 @@ export function architecture(lib,geo){
    B(x*19.9,0,15,5.5,7,3)
    column(x*19.9,0,16.3,2.7,7,white,16)
   }
-  B(0,0,-16,35,17,8,0xffffff,2)
+  for(const s of [-1,1])B(s*11.25,0,-16,12.5,7.3,8,glass,2)
+  B(0,7.3,-16,35,9.7,8,glass,2)
   for(let i=0;i<2;i++)B(0,7.3+4.53*i,-18.5,36,4.6-i*.45,9.6-i*2,glass,2)
   for(let i=0;i<3;i++)B(0,7.2+4.43*i,-18.7,36,.73,10.4-i*1.7)
   B(0,19.44,-15.8,37,.64,9.1,0xaf6946)
-  for(let j=-2;j<=2;j++)column(j*7,0,-22,.47,7.3)
+  for(const j of [-2,-1,1,2])column(j*7,0,-22,.47,7.3)
   sign(0,6.8,-24.13,19,20,true)
   // Elliptical, faceted glass. UVs are continuous across the mullions.
   function arc(rx,rz,y,h,col,k=0,segments=32,offset=0,z0=12,start=0,span=PI){
@@ -67,15 +74,17 @@ export function architecture(lib,geo){
   B(0,0,23.96,18,3.74,1.85,glass,2);B(0,3.73,24,19,.6,4.24,0xb18465)
   for(let j=-2;j<=2;j++)column(j*4.2,0,25.72,.28,3.86)
   for(let x of [-33.8,33.8]){
-   let h=x<0?10.8:6.4
-   B(x,0,2.8,15.1,h,21,white,2)
+   // Slightly broaden the lower annex, keeping its junction with the LRC fixed.
+   const lower=x>0,h=lower?6.95:10.8,w=lower?16.3:15.1,d=lower?22.2:21
+   if(lower){x+=.6;solid(x,2.8,w,d,h+.23)}
+   B(x,0,2.8,w,h,d,white,2)
    if(x<0){
     arc(7.55,6.92,0,h,white,2,20,x,13.22)
     for(let y of [0,4.03,h-1.65])arc(7.78,7.16,y,1.56,white,0,20,x,13.22)
    }
-   B(x,h-1,3,15.92,1.23,21.36)
-   B(x,3.82,3,15.68,.64,21.4)
-   for(let j=-1;j<=1;j++)B(x+j*6.7,0,13.36,.6,h,1)
+   B(x,h-1,3,w+.82,1.23,d+.36)
+   B(x,3.82,3,w+.58,.64,d+.4)
+   for(let j=-1;j<=1;j++)B(x+j*(w/2-.85),0,2.86+d/2,.6,h,1)
   }
   plane(235,-113,58,91,.052,0xfff5eb,4,.036)
   for(let i=0;i<5;i++)B(0,.101+i*.094,28-i*.46,17.7,.105,.51,0xcfc3ad)

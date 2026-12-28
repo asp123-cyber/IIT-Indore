@@ -17,12 +17,12 @@ const hash=x=>createHash('sha256').update(x).digest('hex')
 const rounded=x=>hash(JSON.stringify(x,(k,n)=>typeof n==='number'?Math.round(n*1e6)/1e6:n))
 assert.equal(hash(file('campus.json')),'da7a7d363c59610cd0503485cb1f43f4af80b26419f4789b3c869433a923679c')
 assert.equal(hash(file('terrain.bin')),'581c1b9c7594c15d98a8532bb8e88e2e950ed2cd24040bd271d7c512d6b26117')
-assert.equal(hash(file('places.js').toString().replaceAll('\r','')),'6e7e385dd967665895f035ce38348b9fc406ba53fc98c3a8a6ecf86546f8fd24')
+assert.equal(hash(file('places.js').toString().replaceAll('\r','')),'db29a7010be56fbd6bac7c1b678d09b6537544f05dd72c9daed747de4b95c16e')
 assert.equal(world.meshes.length,30)
 assert.equal(world.instances.length,world.plants)
 assert.ok(!world.clear(47,-33),'Fountain collision')
-assert.equal(rounded(world.instances),'42a3d0cef851ca2af401ae924d7d4826839001e7953b664c39fbb484837d23f5')
-assert.equal(rounded(world.solids),'b968a82e9692019fb116c4951229e832ef5580891b33aa5ef507e8832d9236a9')
+assert.equal(rounded(world.instances),'2f9a433622f47ccd2bd5960003866d30405ee695e3c7257c2cb7e2339355a5f2')
+assert.equal(rounded(world.solids),'3090b846c0cba256794b1d61b7349ddb38c037aacff0afdafc5b7ecd0232a20e')
 const grove=groves(world,api)
 for(const m of grove.models){
  assert.equal(m.vertices.length%30,0)
@@ -33,7 +33,7 @@ for(let q=0;q<4;q++){
  assert.ok(models.some(m=>m.vertices.length>30000),'Missing 3D trees')
  for(const m of models)assert.ok(m.instances.subarray(0,m.count*8).every(Number.isFinite))
 }
-import {messSite,arcadeLevel,deckHeight,halls,cafes,areaPose,shade,parking,walks,residenceAt} from '../dist/layout.js'
+import {lrc,lrcDeck,messSite,arcadeLevel,deckHeight,halls,cafes,areaPose,shade,parking,walks,residenceAt} from '../dist/layout.js'
 import {places,hostelPins,anchors,firstCafe} from '../dist/places.js'
 assert(world.count>1100000&&world.count<1250000)
 import {sportsViews} from '../dist/sports.js'
@@ -230,7 +230,7 @@ for(const duration of [.61,.99])for(const dir of [-1,1]){
 }
 assert(world.clear(...shade.at(0,0))&&world.ceiling(...shade.at(0,0))>3)
 assert(world.clear(...parking.at(0,0))&&world.ceiling(...parking.at(5.42,0))>3)
-assert.equal(world.solids.length,17219)
+assert.equal(world.solids.length,17245)
 assert(world.count+world.templates<api.triangleCapacity()&&world.templates>30000&&world.plants<40000)
 import {suiteFloors,suiteY,suiteStairHeight,suitePose} from '../dist/suites.js'
 import {suiteFloor} from '../dist/layout.js'
@@ -293,6 +293,33 @@ for(const [i,[id]] of Object.entries(hostelPins)){
  for(const j of [0,1]){
   const dim=p.map(v=>v[j]),centre=(Math.min(...dim)+Math.max(...dim))/2
   assert(Math.abs(anchors[i][j]-centre)<.02)
+ }
+}
+// The east gate and both waiting areas are reachable from the street.
+{
+ const free=(x,z)=>world.clear(...lrc.at(x,z))
+ for(const x of [-1.6,0,1.6]){
+  let y=world.floor(...lrc.at(x,41))
+  for(let z=41;z>=16.2;z-=.1){
+   const next=world.floor(...lrc.at(x,z))
+   assert(free(x,z)&&Math.abs(next-y)<.05,'LRC approach '+[x,z])
+   y=next
+  }
+  assert.equal(y,lrcDeck)
+ }
+ for(const s of [-1,1]){
+  for(let x=0;x<=14.8;x+=.1){
+   assert(free(s*x,23.35),'LRC side landing '+[s,x])
+   assert.equal(world.floor(...lrc.at(s*x,23.35)),lrcDeck)
+  }
+  for(const [x,z] of [[10.6,26],[13.3,25],[10.55,20.5],[2.42,20],[7,22]])
+   assert(!free(s*x,z),'LRC fixture '+[s,x,z])
+  for(let z=21.5;z<=25.1;z+=.1)assert(free(s*10.5,z),'LRC bag access')
+ }
+ assert(!free(16.04,22.52)&&free(15.64,24.1),'LRC vending access')
+ for(const [,x,,z] of world.instances){
+  const [u,v]=lrc.inverse(x,z)
+  assert(Math.abs(u)>8||v<16||v>31,'Plant blocks LRC stairs')
  }
 }
 assert(!world.clear(115,-113)&&!world.clear(233,-112)&&world.clear(64,-113))

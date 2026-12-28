@@ -1,8 +1,8 @@
-import {halls,cafes} from './layout.js'
+import {halls,cafes,lrc} from './layout.js'
 // East, height, south, look-at east, height, south. Walking views are independent.
 export const places=[
  ['Amrit Sarovar','Campus heart',[38,15.8,-152,206,3.1,-72],[63,-137,232,9,-110]],
- ['Learning Resource Center','Library',[158,8,-105,225,10.8,-114],[177,-109,215,9,-112]],
+ ['Learning Resource Center','Library',[158,8,-105,225,10.8,-114],[...lrc.at(0,41),...lrc.point(0,3.8,21)]],
  ['Abhinandan Bhawan','Administration',[70,17,10,156,17,-23],[87,-17,157,16,-20]],
  ['Academic PODs','Research',[277,54,-24,387,12,-115],[337,-125,412,6,-119]],
  ['Lecture Hall Complex','Teaching',[339,22,12,390,7,79],[347,38,391,6,80]],

@@ -82,6 +82,17 @@ export const halls=[
 export const residenceAt=i=>halls.find(h=>h.index===i)
 export const row=frame(226,-208,-1.187)
 const stall=(i)=>frame(...row.at(i*15.6,0),row.a)
+// Facing the road-side LRC gate, +x is right and +z points out to the street.
+export const lrc=frame(237.1,-113.4,1.608-Math.PI)
+export const lrcSteps={back:24.65,depth:.39,count:6,rise:.11,base:.12,half:8,edge:18.5}
+export const lrcDeck=lrcSteps.base+lrcSteps.count*lrcSteps.rise
+export function lrcLevel(u,v){
+ const {back,depth,count,rise,base,half,edge}=lrcSteps
+ const x=Math.abs(u),front=back+depth*count
+ if(x>edge||v>front||v<(x<5?15.5:20))return
+ if(x>half||v<=back)return lrcDeck
+ return base+rise*(front-v)/depth
+}
 export const messSite=frame(574,-148,Math.PI/2)
 export const deckHeight=4.4
 export const cafes=[
@@ -190,6 +201,10 @@ export function arcadeLevel(x,z,previous){
  return previous>.92?null:undefined
 }
 export function walkLevel(x,z){
+ if(x>251&&x<266&&Math.abs(z+113)<21){
+  const level=lrcLevel(...lrc.inverse(x,z))
+  if(level!==undefined)return level
+ }
  const [i,j]=vsb.site.inverse(x,z)
  if(Math.abs(i)<=34&&Math.abs(j)<=wingEnd+1){
   if(outsideLink(i,j))return

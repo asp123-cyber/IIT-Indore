@@ -1,5 +1,7 @@
 // V3 fittings use the same building-local frames, in metres, as the V2 solids.
 // These are additive, deterministic meshes. No further calls to the tree RNG.
+import {kit} from './fittings.js'
+import {lrc,lrcSteps,lrcDeck} from './layout.js'
 const ivory=0xfffcf2,pearl=0xe2e2d9,metal=0x445567,bronze=0x936348,ink=0x1e3443
 const {PI,sin,cos,round}=Math
 function balustrade(lib,L,x,y,z,w,h=1,spacing=.9){
@@ -63,9 +65,129 @@ export function library(lib,L){
  B(0,3.62,25.76,18.97,.13,.92,0xb47f4f)
  for(let j=-11;j<=11;j++)B(j*.79,3.54,25.67,.1,.15,1.13,bronze)
  B(0,6.71,-24,19.35,2.29,.19,ivory)
- stairs(lib,L,0,-26.79,16,6,-1)
+ libraryForecourt(kit(lib,lrc))
  lib.lod()
 }
+// Road-side portico. The shelves sit against the glazing so people can
+// pass between the benches and the racks without crossing the main stairs.
+function libraryForecourt(k){
+ const {B,C,face,rod,solid,sub,floor,lib}=k
+ const {back,depth,count,rise,base,half,edge}=lrcSteps
+ const y=lrcDeck,front=back+depth*count,sides=[-1,1]
+ const stone=0xded9cc,brass=0xc29652
+ B(0,.07,(back+20)/2,2*edge,y-.075,back-20,stone)
+ floor(0,(back+20)/2,2*edge,back-20,y,0xeee9df,46,18,2.3)
+ floor(0,28.87,16.2,3.78,.137,0xdad2be,4,8,2)
+ for(let j=0;j<count;j++){
+  const z=front-(j+.5)*depth,top=base+(j+1)*rise
+  B(0,.075,z,2*half,top-.075,depth,j%2?0xd7cebd:stone)
+  B(0,top-.02,z+depth/2,2*half,.019,.028,bronze)
+ }
+ for(const s of sides){
+  const mid=s*(edge+half)/2
+  B(mid,.07,(front+back)/2,edge-half,y-.075,front-back,stone)
+  floor(mid,(front+back)/2,edge-half,front-back,y,0xeee9df,46,5,1.2)
+  for(const x of [3.24,7.87]){
+   const X=x*s
+   rod([X,base+1.02,front+.03],[X,y+1.02,back-.03],.062,metal)
+   for(let j=0;j<=count;j+=2)B(X,base+j*rise,front-j*depth,.054,1.05,.054,metal)
+   solid(X,(front+back)/2,.075,front-back,1.89)
+  }
+  for(const x of [7,14]){
+   solid(s*x,22,.91,.91,7.3)
+   C(s*x,y,22,.52,.17,metal,16)
+   C(s*x,y+.17,22,.49,.035,brass,16)
+  }
+  // Low stone edging along the drop at each outer corner.
+  B(mid,y,front-.12,edge-half,.21,.24,stone)
+  B(s*(edge-.12),y,23.4,.24,.21,6.7,stone)
+  solid(mid,front-.12,edge-half,.24,y+.21)
+  solid(s*(edge-.12),23.4,.24,6.7,y+.21)
+  // Two solid timber runs form an L around each waiting area.
+  timberSeat(sub(s*10.62,26.02,0),4.64,y)
+  timberSeat(sub(s*13.28,25.21,PI/2),2.32,y)
+  bagRack(sub(s*10.55,20.5,0),y,s)
+ }
+ // The cabinet is on the right as seen from the road, beyond the bag rack.
+ const machine=sub(16.04,22.52,.38)
+ machine.B(0,y,0,1.39,.12,1.02,ink)
+ machine.B(0,y+.12,0,1.48,2.25,1.02,0x233746)
+ for(const s of sides)machine.B(s*.704,y+.12,.519,.055,2.23,.046,0x88ad44)
+ machine.face(0,y+.15,.521,1.38,2.18,ivory,40,[0,0,256,512])
+ machine.B(0,y+2.33,.53,1.45,.055,.08,0xfff8ce,31)
+ machine.B(-.19,y+.37,.538,.86,.075,.09,ink)
+ machine.B(.497,y+1.36,.54,.21,.055,.05,metal)
+ machine.solid(0,0,1.49,1.12,y+2.4)
+
+ // Remove the centre post, keep a wide, open pair of glass doors and
+ // recess the inner glazing behind a sheltered, unfurnished threshold.
+ B(0,.07,17.75,10,y-.075,4.5,stone)
+ floor(0,17.75,10,4.5,y,0xeee9df,46,5,2.25)
+ B(0,y,15.58,10,5.95,.12,0xbadbea,2,0,1,.55)
+ solid(0,15.58,10,.12,7.3)
+ B(0,6.72,17.78,10,.58,4.56,pearl)
+ B(0,5.08,20.03,10.12,2.2,.2,ivory,2,0,.98,.19)
+ B(0,4.82,20.36,11.3,.3,2.42,ink)
+ B(0,4.79,20.57,11.12,.07,1.92,0xce965c,49)
+ B(0,4.84,21.6,11.26,.084,.08,brass)
+ B(0,4.53,20.08,10.08,.31,.27,metal)
+ for(let i=-20;i<=20;i++)B(i*.26,4.752,20.58,.035,.043,1.86,bronze)
+ floor(0,20.07,4.92,.14,y+.009,brass)
+ for(const s of sides){
+  B(s*4.93,y,20,.17,3.99,.26,ink)
+  B(s*4.82,y,20.15,.065,3.99,.06,brass)
+  B(s*3.66,4.48,20.02,2.5,.075,.115,ink)
+  B(s*3.66,3.72,20.02,2.5,.053,.115,metal)
+  B(s*4.93,y,17.8,.15,5.95,4.44,pearl)
+  B(s*3.66,y,20,2.51,.14,.16,metal)
+  face(s*3.66,y+.13,20,2.49,3.62,0xc8e5eb,54)
+  for(const dy of [1.12,1.22])face(s*3.66,y+dy,20.02,2.5,.044,pearl)
+  B(s*2.42,y,20,.11,3.78,.18,ink)
+  B(s*2.61,y+.88,20.14,.052,1.12,.07,brass)
+  for(const h of [1,1.88])B(s*2.61,y+h,20.07,.055,.055,.15,brass)
+  solid(s*3.7,20,2.64,.22,5)
+  for(const x of [1.28,3.86]){
+   B(s*x,4.73,21,.72,.036,.11,0xffedba,31)
+   B(s*x,6.685,17.7,.19,.045,1.86,0xffedba,31)
+   B(s*x,y,15.69,.09,5.94,.12,ink)
+  }
+ }
+ lib.roofs.push({frame:lrc,w:35,d:48,h:23.2})
+}
+
+function timberSeat(k,w,y){
+ const {B,solid}=k
+ B(0,y,0,w-.07,.055,.61,0x453629)
+ B(0,y+.055,0,w,.355,.68,0xbf7747,49,0,w/1.2,1)
+ B(0,y+.41,0,w+.015,.059,.69,0xe8b176,49,0,w/1.2,1)
+ for(const s of [-1,1]){
+  for(let i=1;i<4;i++)B(0,y+.056+i*.088,s*.341,w,.007,.006,0x6a381f)
+  B(0,y+.469,s*.115,w,.004,.008,0x7b492b)
+ }
+ solid(0,0,w,.69,y+.47)
+}
+
+function bagRack(k,y,s){
+ const {B,solid,sub}=k,w=4.9,pitch=w/7
+ B(0,y,-.26,w,2.18,.08,0x293b44)
+ for(let j=0;j<=4;j++){
+  B(0,y+.07+j*.52,0,w,.055,.64,0xb57e52,49)
+  B(0,y+.06+j*.52,.326,w,.049,.032,metal)
+ }
+ for(let i=0;i<=7;i++)B(-w/2+i*pitch,y,0,.04,2.18,.67,metal)
+ solid(0,0,w,.67,y+2.18)
+ // A few occupied cubbies make the scale and depth of the rack clear.
+ const colors=[0x376380,0xb25a39,0x59776a,0x765579,0x3c464c]
+ for(let i=0;i<5;i++){
+  const a=sub(s*(i-2)*pitch+.035*s*(i%2),.045,0),h=y+.13+((i*3+(s>0?2:0))%4)*.52
+  a.B(0,h,0,.37,.32,.31,colors[i],50)
+  a.B(0,h+.035,.16,.31,.17,.085,colors[i],50)
+  a.face(0,h+.174,.205,.28,.012,pearl)
+  a.B(0,h+.32,0,.16,.04,.065,ink)
+  for(const side of [-1,1])a.face(side*.115,h+.23,.158,.031,.086,metal)
+ }
+}
+
 export function tower(lib,L){
  const {block:B}=L
  lib.lod(380)
