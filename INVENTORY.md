@@ -1,4 +1,6 @@
-# Simrol 3D V3 file inventory
+# Historical V3 release inventory
+
+These checksums describe the previous offline release. See [the project tracker](PROJECT_TRACKER.md) for the current Git revisions. Run `npm run build` to generate checksums for a new offline release.
 
 Each row gives the uncompressed size and SHA-256 of a delivered file. This inventory excludes its own hash and the enclosing ZIP. The source download and V2 snapshot are self-contained archives. Local dependency caches are excluded.
 

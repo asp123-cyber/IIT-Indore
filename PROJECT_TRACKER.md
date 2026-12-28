@@ -1,8 +1,15 @@
 # Simrol 3D V3 project tracker
 
-**28 December 2026 · Local release 3.0.1**
+**28 December 2026 · GitHub Pages integration**
 
-V2 is preserved as supplied. V3 is an incremental exterior reconstruction. Nothing has been published.
+[Open the campus](https://asp123-cyber.github.io/IIT-Indore/). The main branch serves the modular app in `dist`. The library and hostel views use the same navigation and renderer.
+
+- `3309480` introduced the APJ prototype. Its room design was adapted in `9cf681e` to the individual hostel plans.
+- `4f3a053` includes the hostel work and adds the five-storey library. The VSB / BH07 plan remains separate.
+- The Node checks passed for 39 camera pairs, five library floors, eight residences and 204 furnished sets. Run `npm test` to repeat them.
+- The previous deployment is retained in Git at `e991ff7`. Generate offline files locally with `npm run build`.
+
+## Earlier local release 3.0.1
 
 ## Completion and evidence
 

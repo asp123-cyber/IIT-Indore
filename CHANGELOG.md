@@ -1,5 +1,10 @@
 # Changelog
 
+## 28 December 2026 · Pages integration
+
+- Integrated seven suite-based hostel layouts alongside VSB, the five library floors and architectural views.
+- Routed the public standalone URL to the current campus, preserving place, floor and room links. The source button points to the main branch archive.
+
 ## 3.0.1 · 28 December 2026
 
 - Included the supplied background music as a full-length stereo AAC track in the modular project and the standalone HTML. The original MP3 stays outside the repository.

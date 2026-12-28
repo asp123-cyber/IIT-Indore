@@ -1,5 +1,7 @@
 # IIT Indore · Simrol 3D V3
 
+[Enter the library atrium](https://asp123-cyber.github.io/IIT-Indore/?place=1&floor=0&zone=atrium) · [Visit APJ set 201](https://asp123-cyber.github.io/IIT-Indore/?place=27&floor=2&zone=U1) · [Walk inside VSB / BH07](https://asp123-cyber.github.io/IIT-Indore/?place=24&floor=1&zone=R1)
+
 [Explore the latest campus on GitHub Pages](https://asp123-cyber.github.io/IIT-Indore/). Use **Map → Food** for the ten food stops. **Area view** shows the [numbered stalls and shade](https://asp123-cyber.github.io/IIT-Indore/?place=29&mode=area) or [Domino’s parking](https://asp123-cyber.github.io/IIT-Indore/?place=34&mode=area). The juice, rolls and sandwich stalls are illustrative. Shop positions and parking dimensions are estimated from the annotated views.
 
 [Explore the Sports Complex](https://asp123-cyber.github.io/IIT-Indore/?place=11&sport=1). Choose a facility from the dropdown or use its arrows to follow the tour. You can walk from the main entrance to the badminton courts or turn down the passage for the gym, squash and pool. The building and outdoor facilities follow the supplied video. Court counts, distances and connections between cuts are approximate.
@@ -22,7 +24,7 @@ The [covered walk](https://asp123-cyber.github.io/IIT-Indore/?place=9&mode=shade
 
 Seven hostel courtyards have [badminton courts](https://asp123-cyber.github.io/IIT-Indore/?place=26&mode=court). Choose **Walk** to start at the baseline. These are proposed layouts with seating. All eight common rooms have two playable activities. In **Table tennis**, serve and move your bat with a mouse, touch or arrow keys. The first to five points wins. In **Treadmill**, start or pause, change speed with + and −, and track your distance. Exit returns you to the same spot in the room.
 
-Pages loads the modules in `dist`. The checked-in standalone page and screenshots are from the earlier V3 release. Run `npm run build` to export a fresh offline copy before opening **IIT-Indore.html** directly in a desktop browser. This single file contains the campus, fonts, textures, shaders, controls, background music and WebAssembly binary. It runs offline. The **screenshots** folder contains direct 1920 × 1080 captures. **baseline-v2.zip** preserves the original V2 project.
+Pages loads the modules in `dist`. Both public HTML entry points open the same app. Screenshots show the earlier V3 release. Run `npm run build` to export a fresh offline copy before opening **IIT-Indore.html** directly in a desktop browser. This single file contains the campus, fonts, textures, shaders, controls, background music and WebAssembly binary. It runs offline. The **screenshots** folder contains direct 1920 × 1080 captures. **baseline-v2.zip** preserves the original V2 project.
 
 ## Explore
 
@@ -158,7 +160,7 @@ node tools/browser.mjs --capture
 python tools/package.py
 ```
 
-The first packaging step refreshes the offline HTML used by the browser suite. The last one includes refreshed screenshots. Set `SIMROL_URL` to the local server URL to test the served edition. Use `node tools/proofs.mjs walks` with the environment variable `WALK=1` for CPU-only walking renders. The modular help panel downloads `dist/Simrol-3D.zip`. The complete release is `Simrol-3D-V3.zip` at project root. The complete release includes screenshots and the generated inventory. Source assets and third-party notices stay with both editions.
+The first packaging step refreshes the offline HTML used by the browser suite. The last one includes refreshed screenshots. Set `SIMROL_URL` to the local server URL to test the served edition. Use `node tools/proofs.mjs walks` with the environment variable `WALK=1` for CPU-only walking renders. The live help panel downloads the current main branch. The packaging script also creates `dist/Simrol-3D.zip` locally. The complete release is `Simrol-3D-V3.zip` at project root. The complete release includes screenshots and the generated inventory. Source assets and third-party notices stay with both editions.
 
 ### Accuracy and scope
 
