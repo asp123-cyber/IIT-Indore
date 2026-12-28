@@ -116,7 +116,7 @@ async function controls(p){
  const opening=await p.evaluate(()=>[simrol.cam.x,simrol.cam.z])
  await p.selectOption('#vsbLevel','4')
  assert.deepEqual(await p.evaluate(()=>[simrol.cam.x,simrol.cam.z]),opening)
- for(const [level,room] of [[0,1],[4,19],[3,21],[6,38]]){
+ for(const [level,room] of [[0,1],[4,19],[3,21],[6,38],[4,46],[2,44],[6,47]]){
   await p.selectOption('#vsbLevel',String(level))
   await p.selectOption('#vsbSpot','R'+room)
   const [floor,travelled]=await p.evaluate(()=>{

@@ -1,5 +1,5 @@
 import {kit,iron,chalk,aluminium} from './fittings.js'
-import {frame,vsb,vsbLounge,rise,link,outsideLink} from './layout.js'
+import {frame,vsb,vsbLounge,rise,link,outsideLink,wingEnd,stairZ,roomEnd,roomStride,liftSign} from './layout.js'
 import {loungeInterior,visvesvaraya} from './halls.js'
 import {bedroom,dado,sign,entrance} from './residence.js'
 const pair=[-1,1],red=0xa5313a,cream=0xf4eee1,pi=Math.PI
@@ -8,22 +8,27 @@ const liftWidth=2.17,bankCentre=link.end+liftWidth
 const inner=bankCentre-liftWidth/2,outerLift=bankCentre+liftWidth/2
 export const lifts=[[-3.1,-link.half-liftWidth/2,-pi/2],[-3.1,-link.half-1.5*liftWidth,-pi/2],
  [inner,-3.86,0],[outerLift,-3.86,0],[-inner,-3.86,0],[-outerLift,-3.86,0]]
-export const stairs=[[-26,-22,0],[26,-22,0],[-26,22,0],[26,22,0],[2.82,-2.25,-pi/2]]
-// Keep the original door numbers and sign atlas slots, including across the gap.
+export const stairs=[[-26,-stairZ,pi],[26,-stairZ,0],[-26,stairZ,pi],[26,stairZ,0],[2.82,-2.25,-pi/2]]
+// Keep existing door numbers. Bays 05/15 and 10/20 are now the two bridges.
 export const rooms=new Map()
-let number=0
-// Keep the middle nine metres clear from the front doors through to the mess.
-for(const a of pair)for(const b of pair)for(let j=0;j<5;j++)
- rooms.set(++number,[b*(4.5+2.9*(j+.5)),a*1.35,a>0?pi:0,2.9,4.65])
-for(const s of pair)for(const side of pair)for(const end of pair){
- const n=side===s&&end<0?3:2
- for(let j=0;j<n;j++)rooms.set(++number,[s*26+side*1.6,end*(6+13*(j+.5)/n),side*pi/2,13/n,5.4])
+for(const a of pair)for(const b of pair)for(let j=0;j<4;j++){
+ const id=(a>0?10:0)+(b>0?5:0)+j+1
+ rooms.set(id,[b*(4.5+2.9*(j+.5)),a*link.half,a>0?pi:0,2.9,4.65])
 }
-// Remove one room on each side of the corridor without renumbering the others.
-rooms.delete(10)
-rooms.delete(20)
+let old=21,extra=39
+const bay=(roomEnd-6)/3
+for(const s of pair)for(const side of pair)for(const end of pair){
+ for(let j=0;j<3;j++){
+  const id=j<2||side===s&&end<0?old++:extra++
+  rooms.set(id,[s*26+side*1.6,end*(6+bay*(j+.5)),side*pi/2,bay,5.4])
+ }
+}
+// The three bays above the portico leave the ground-floor security lobby open.
+const upperRooms=new Map(rooms)
+for(let j=-1;j<=1;j++)upperRooms.set(46+j,[3*j,link.half,pi,3,4.65])
+export const roomsOn=n=>n?upperRooms:rooms
 export function inOpenView(x,z){
- return x>=link.start&&x<=link.end+1&&Math.abs(z)<=link.half
+ return Math.abs(x)>=link.start&&Math.abs(x)<=link.end+1&&Math.abs(z)<=link.half
 }
 function lift(k,id){
  // Continuous wall returns run to the room partitions behind each pair.
@@ -35,11 +40,11 @@ function lift(k,id){
  k.face(.948,1.65,.027,.14,.37,iron)
  k.face(.948,1.83,.03,.073,.081,0xffbc45,31)
  k.face(0,3.37,.02,.97,.37,iron)
- sign(k,266+id,0,3.4,.03,.59,.30)
+ sign(k,liftSign+id,0,3.4,.03,.59,.30)
  k.floor(0,.104,1.75,.18,.661,aluminium)
 }
 const start=1.48,run=3.52,turn=start+run,back=6.57,wingHalf=3,coreHalf=1.64
-const stairHalf=angle=>angle?coreHalf:wingHalf
+const stairHalf=angle=>angle===-pi/2?coreHalf:wingHalf
 const tread=run/10,step=rise/20
 // Each storey owns both flights up to the next floor, including the half-landing.
 function stairwell(k,n,half){
@@ -141,26 +146,30 @@ function wing(k,s){
  const outer=sub(33*s,0,s*pi/2)
  safetyGrille(outer,12)
  for(const end of pair){
-  const a=sub(26*s,22*end,0)
+  const a=sub(26*s,stairZ*end,0)
   for(const t of pair){
    const side=a.sub(t*7,0,t*pi/2)
    dado(side,0,0,6)
    side.solid(0,0,6,.08,4)
    const x=26*s+4.3*t
-   dado(sub(x,19*end,end<0?pi:0),0,0,5.4)
-   solid(x,19*end,5.4,.06,4)
+   dado(sub(x,roomEnd*end,end<0?pi:0),0,0,5.4)
+   solid(x,roomEnd*end,5.4,.06,4)
    dado(sub(x,6*end,end>0?pi:0),0,0,5.4)
    solid(x,6*end,5.4,.06,4)
   }
   const rot=end>0?pi:0
-  safetyGrille(a.sub(-2.77,3*end,rot),8.46)
-  dado(a.sub(4.23,3*end,rot),0,0,5.54)
-  a.solid(4.23,3*end,5.54,.07,4)
-  a.floor(-.3,0,1.32,.24,4.18,chalk,31)
+  // The grille spans the flights and half-landing, with a solid wall beside the corridor.
+  safetyGrille(a.sub(s*(start+back)/2,wingHalf*end,rot),back-start)
+  for(const [left,right] of [[-7,start],[back,7]]){
+   const wall=a.sub(s*(left+right)/2,wingHalf*end,rot)
+   dado(wall,0,0,right-left)
+   wall.solid(0,0,right-left,.07,4)
+  }
+  a.floor(-.3*s,0,1.32,.24,4.18,chalk,31)
  }
  for(const z of [-16,-10,-4,2,8,14])floor(26*s,z,.21,2.19,4.19,chalk,31)
- floor(26*s,0,.36,45,.653,0xffffff,47,1,32)
- for(const t of pair)floor(26*s+t*1.41,0,.122,38,.654,iron)
+ floor(26*s,0,.36,2*stairZ+1,.653,0xffffff,47,1,34)
+ for(const t of pair)floor(26*s+t*1.41,0,.122,2*roomEnd,.654,iron)
  floor(bankCentre*s,-1.62,.36,3.24,.654,0xffffff,47,1,3)
  sub(bankCentre*s,0,0).face(0,3.76,-3.80,3.51,.36,chalk,53,[0,464,512,512])
 }
@@ -184,7 +193,7 @@ function mess(k){
  }
  B(0,.65,-11,13,1.12,.9,aluminium);solid(0,-11,13,1,2)
  face(0,.64,-12,18,3.65,chalk,18);solid(0,-12,18,.1,4)
- sign(k,273,0,3.28,.1,2.9,.78)
+ sign(k,liftSign+7,0,3.28,.1,2.9,.78)
 }
 function slabs(k,n){
  // Every stair opening exactly matches the footprint of its two flights.
@@ -194,20 +203,20 @@ function slabs(k,n){
  }
  for(const s of pair){
   const x=26*s
-  slab(x,0,14,44-2*wingHalf)
+  slab(x,0,14,2*(stairZ-wingHalf))
   for(const e of pair){
-   slab(x+(start-7)/2,22*e,7+start,wingHalf*2)
-   slab(x+(back+7)/2,22*e,7-back,wingHalf*2)
-   if(n===6)k.floor(x+(back+start)/2,22*e,back-start,2*wingHalf,4.25,chalk)
+   slab(x+s*(start-7)/2,stairZ*e,7+start,wingHalf*2)
+   slab(x+s*(back+7)/2,stairZ*e,7-back,wingHalf*2)
+   if(n===6)k.floor(x+s*(back+start)/2,stairZ*e,back-start,2*wingHalf,4.25,chalk)
   }
  }
  const half=coreHalf
  const [u,v]=stairs[4],front=v-start,rear=v-back
- slab((link.start-19)/2,(6+front)/2,19+link.start,6-front)
- slab(link.x,0,link.length,2*link.half)
+ slab(0,(6+front)/2,2*link.start,6-front)
  for(const s of pair){
+  slab(s*link.x,0,link.length,2*link.half)
   const edge=u+half*s
-  const limit=s>0?link.start:19
+  const limit=link.start
   slab((edge+s*limit)/2,(front-6)/2,limit-s*edge,6+front)
   slab((edge+s*4.5)/2,(rear-6)/2,4.5-s*edge,-6-rear)
  }
@@ -216,8 +225,8 @@ function slabs(k,n){
 }
 export function buildVSB(lib){
  const k=kit(lib,vsb.site),{B,solid,face,floor,sub}=k
- lib.obstacles.push([...k.at(0,0),70,52])
- for(const [x,z,w,d,h] of [[-1.45,0,35.6,12,26.83],[link.x,0,link.length,3.1,26.83],[0,-8,9,4,26.83],[-26,0,14,50,26.85],[26,0,14,50,26.85],[0,-16,18,12,8.1],[0,8,9,4,4.6]]){
+ lib.obstacles.push([...k.at(0,0),70,2*wingEnd+2])
+ for(const [x,z,w,d,h] of [[0,0,2*link.start,12,26.83],...pair.map(s=>[s*link.x,0,link.length,3.1,26.83]),[0,-8,9,4,26.83],[-26,0,14,2*wingEnd,26.85],[26,0,14,2*wingEnd,26.85],[0,-16,18,12,8.1],[0,8,9,4,4.6]]){
   lib.roofs.push({frame:frame(...k.at(x,z),vsb.site.a),w,d,h})
  }
  B(0,8.1,-16,18.28,.29,12.15)
@@ -227,19 +236,19 @@ export function buildVSB(lib){
   slabs(k,n)
   for(const s of pair){
    wing(k,s)
+   openLink(sub(0,0,s>0?0:pi))
    const side=sub(4.5*s,-8,s*pi/2)
    dado(side,0,0,4)
    side.solid(0,0,4,.08,4)
-   for(const dir of pair)floor(s*11.75,1.21*dir,14.5,.13,.654,iron)
-   sub(4.48*s,3.65,s*pi/2).face(0,.65,0,4.6,1.23,0xe1dbce,51)
+   for(const dir of pair)floor(s*10.3,1.21*dir,11.6,.13,.654,iron)
+   if(!n)sub(4.48*s,3.65,s*pi/2).face(0,.65,0,4.6,1.23,0xe1dbce,51)
   }
-  openLink(k)
-  floor(-1.5,0,55,.36,.655,0xffffff,47,40,1)
+  floor(0,0,52,.36,.655,0xffffff,47,40,1)
   floor(0,n>1?-3.5:-5,.36,n>1?7:10,.656,0xffffff,47,1,n>1?5:8)
   for(const x of [-26,-bankCentre,0,bankCentre,26])floor(x,0,.69,.69,.66,0xeeba55)
   for(let i=-18;i<=18;i+=4)floor(i,0,1.68,.19,4.19,chalk,31)
   floor(0,-5,.24,2.35,4.19,chalk,31)
-  for(const [id,[x,z,a,w,d]] of rooms)bedroom(sub(x,z,a),w,d,38*n+id-1)
+  for(const [id,[x,z,a,w,d]] of roomsOn(n))bedroom(sub(x,z,a),w,d,roomStride*n+id-1)
   lifts.forEach(([x,z,a],i)=>lift(sub(x,z,a),i))
   for(const [x,z,a] of stairs)stairwell(sub(x,z,a),n,stairHalf(a))
   if(!n)mess(kit(lib,vsbLounge))
@@ -249,16 +258,17 @@ export function buildVSB(lib){
    face(0,3.16,-9.85,3.65,.46,chalk,53,[0,418,512,464])
   }
   if(n>1)safetyGrille(sub(0,-10,0),9)
-  if(n)safetyGrille(sub(0,6,pi),9)
   lib.interior(false);lib.lod()
  }
- lib.storey()
+ lib.storey(0,0)
  entrance(k)
+ lib.storey()
 }
 // A stair has two parallel flights, one half-landing and a return onto the same corridor.
 export function stairHeight(x,z,old){
  for(const [a,b,angle] of stairs){
-  const half=stairHalf(angle),u=angle?b-z:x-a,v=angle?x-a:z-b
+  const half=stairHalf(angle),dir=angle===pi?-1:1
+  const u=angle===-pi/2?b-z:dir*(x-a),v=angle===-pi/2?x-a:dir*(z-b)
   if(u<start||u>back+.42||Math.abs(v)>half+.42)continue
   if(Math.abs(v)>half-.31||u>back-.32||Math.abs(v)<.16&&u<turn+.18)return null
   const t=Math.max(0,Math.min(.5,(u-start)/(2*run)))
@@ -269,7 +279,7 @@ export function stairHeight(x,z,old){
  }
 }
 export function vsbFloor(x,z,n){
- if(Math.abs(x)>33||Math.abs(z)>25||outsideLink(x,z))return false
+ if(Math.abs(x)>33||Math.abs(z)>wingEnd||outsideLink(x,z))return false
  if(Math.abs(x)>=19||Math.abs(z)<=6)return true
  if(Math.abs(x)<4.5&&z>=-10&&z<0)return true
  return n===1&&Math.abs(x)<8.9&&z>=-22&&z< -10
@@ -277,7 +287,8 @@ export function vsbFloor(x,z,n){
 export function vsbPose(n,where){
  let [x,z,X,Z]=[0,0,16,0]
  if(where==='entry')return [0,18,0,0]
- if(where==='lobby')return [0,5.3,0,-5]
+ if(where==='lobby'&&!n)return [0,5.3,0,-5]
+ if(where==='westView'||where==='R5'||where==='R15')return [-link.end-.65,0,-link.start,0]
  if(where==='view'||where==='R10'||where==='R20')return [link.end+.65,0,link.start,0]
  if(where==='mess')return [0,-11,0,-21]
  if(where==='common')return [-1.1,-20.3,1,-13.5]
@@ -295,7 +306,7 @@ export function vsbPose(n,where){
   }
  }
  if(where.startsWith('R')){
-  const r=rooms.get(Number(where.slice(1)))
+  const r=roomsOn(n).get(Number(where.slice(1)))
   if(r){
    const [a,b,angle]=r,s=Math.sin(angle),c=Math.cos(angle)
    return [a-1.46*s,b+1.46*c,a,b]

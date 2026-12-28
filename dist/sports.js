@@ -1,4 +1,4 @@
-import {frame} from './layout.js'
+import {frame,roomStride,liftSign,signUV} from './layout.js'
 import {kit,chalk,iron} from './fittings.js'
 const hall=frame(-52,-215),blue=0x264e90,red=0xb63547,metal=0xabb5c0,dark=0x1a2636
 const signs=['Sports Complex','Badminton','Gym','Swimming pool','Squash','Basketball','Volleyball','Cricket nets','Athletics','Tennis']
@@ -15,11 +15,11 @@ export function sportsAtlas(g){
   g.font='bold 33px Arial';g.fillStyle=i?'#ffffff':'#ffcf58'
   g.fillText(s.toUpperCase(),256,i*48+25,487)
  })
- for(let i=0;i<275;i++){
-  const x=i%16*32,y=240+16*Math.floor(i/16)
-  const t=i<266?(Math.floor(i/38)||'G')+String(1+i%38).padStart(2,'0'):i<272?'L'+(i-265):['WC','MESS','LOUNGE'][i-272]
-  g.fillStyle=i<266?'#154c50':'#873334';g.fillRect(x,y,32,16)
-  g.font='bold 11px Arial';g.fillStyle='#fff';g.fillText(t,x+16,y+8,27)
+ for(let i=0;i<liftSign+9;i++){
+  const [x,y]=signUV(i),j=i-liftSign
+  const t=j<0?(Math.floor(i/roomStride)||'G')+String(1+i%roomStride).padStart(2,'0'):j<6?'L'+(j+1):['WC','MESS','LOUNGE'][j-6]
+  g.fillStyle=j<0?'#154c50':'#873334';g.fillRect(x,y,25,16)
+  g.font='bold 11px Arial';g.fillStyle='#fff';g.fillText(t,x+12.5,y+8,21)
  }
  g.restore()
 }

@@ -1,5 +1,5 @@
 import {recreation} from './residence.js'
-import {frame,rise,link} from './layout.js'
+import {frame,rise,link,wingEnd} from './layout.js'
 import {kit,rack,iron,oak,aluminium,chalk,slate} from './fittings.js'
 const pair=[-1,1],olive=0x91a641,graphite=0x585454
 
@@ -8,13 +8,15 @@ const pair=[-1,1],olive=0x91a641,graphite=0x585454
 export function visvesvaraya(lib,K){
  const {B,floor,sub}=K,y=.64+7*rise
  for(const s of pair){
-  B(s*26,y,0,14.5,.54,50.25)
-  B(s*26,y+.55,0,13.8,.11,49.5,0xb2b0a6)
+  B(s*26,y,0,14.5,.54,2*wingEnd+.25)
+  B(s*26,y+.55,0,13.8,.11,2*wingEnd-.5,0xb2b0a6)
  }
- B(-1.45,y,0,35.54,.54,12.6)
- B(-1.45,y+.55,0,34.9,.09,11.9,0xb7b3a9)
- B(link.x,y,0,link.length,.54,3.1)
- B(link.x,y+.55,0,link.length+.22,.09,2.79,0xb7b3a9)
+ B(0,y,0,2*link.start+.44,.54,12.6)
+ B(0,y+.55,0,2*link.start-.2,.09,11.9,0xb7b3a9)
+ for(const s of pair){
+  B(s*link.x,y,0,link.length,.54,3.1)
+  B(s*link.x,y+.55,0,link.length+.22,.09,2.79,0xb7b3a9)
+ }
  // Cover the emergency stair landing behind the central corridor.
  B(0,y,-8,9.4,.54,4.2)
  B(0,y+.55,-8,8.8,.09,3.8,0xb7b3a9)
@@ -28,7 +30,7 @@ export function visvesvaraya(lib,K){
  for(const angle of [0,Math.PI]){
   const side=sub(0,0,angle)
   for(const s of pair){
-   const end=side.sub(s*26,25.04,0)
+   const end=side.sub(s*26,wingEnd+.04,0)
    end.B(s*6.75,0,.12,.36,y+.52,.21,olive)
    for(let f=0;f<8;f++)end.B(0,.14+rise*f,.14,13,.13,.28,graphite)
    side.B(s*29,y+.69,11,4,2,5)

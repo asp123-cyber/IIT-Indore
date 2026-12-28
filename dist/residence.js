@@ -1,6 +1,6 @@
 // Furnishings in room coordinates. The door is centred at z=0 and the view is towards -z.
 import {iron,oak,aluminium,chalk} from './fittings.js'
-import {rise} from './layout.js'
+import {rise,roomStride,signUV} from './layout.js'
 const sides=[-1,1],pi=Math.PI,ivory=0xf7f3e9,ink=0x273238,trim=0x54443b
 const fabrics=[0x3d7583,0x5475a0,0xad593d,0x526e64,0xd19b4c,0x655b79]
 const wood=0x915534
@@ -11,13 +11,12 @@ export function dado(k,x,z,w){
  k.face(x,.64,z+.013,w,.105,ink)
 }
 export function sign(k,i,x,y,z,w=.65,h=.33){
- const u=i%16*32,v=240+Math.floor(i/16)*16
- k.face(x,y,z,w,h,chalk,30,[u,v,u+32,v+16])
+ k.face(x,y,z,w,h,chalk,30,signUV(i))
 }
 // Solid edges around a real opening. The grille has its own walk barrier.
 function windowBay(k,w,d,id){
  const {face,Q,solid,floor}=k,z=-d,half=Math.min(1.44,w*.412)
- const finish=Math.floor(id%38/3)%2?0x585454:0x91a641
+ const finish=Math.floor(id%roomStride/3)%2?0x585454:0x91a641
  const sill=1.49,head=3.68
  solid(0,z,w,.08,4)
  face(0,.64,z,w,.85,ivory)
@@ -71,8 +70,8 @@ const red=0xa93627
 export function bedroom(k,w,d,id){
  const {lib,sub,Q,face,solid,floor,B}=k,x=w/2
  // Keep a handful of middle rooms ready for move-in. Both wings are occupied.
- const occupied=id%38>=20||(id*17+3)%10>1
- const shade=fabrics[(id*7+Math.floor(id/38))%6]
+ const occupied=id%roomStride>=20||(id*17+3)%10>1
+ const shade=fabrics[(id*7+Math.floor(id/roomStride))%6]
  for(const s of sides){
   const span=x-.65
   dado(k,s*(x+.65)/2,0,span)

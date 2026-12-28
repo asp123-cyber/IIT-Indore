@@ -21,8 +21,8 @@ assert.equal(hash(file('places.js').toString().replaceAll('\r','')),'8175e1e36dd
 assert.equal(world.meshes.length,30)
 assert.equal(world.instances.length,world.plants)
 assert.ok(!world.clear(47,-33),'Fountain collision')
-assert.equal(rounded(world.instances),'82eb182d598dd03305e9740e6046b8e5adba1d155979fd803b1eb3163e725d68')
-assert.equal(rounded(world.solids),'dc8d3ee6435f06b490a1f5ee3c79b7b77c8c55ad478eb49c6f02aae696a4393d')
+assert.equal(rounded(world.instances),'1f88ce8c5b3714c05a5edb1a855f00db036e80805bca88113acc53ee27eed690')
+assert.equal(rounded(world.solids),'939ccfd71dfadb3f4e220d1efe38148de98526521bd5495dd411cceaa47c21f7')
 const grove=groves(world,api)
 for(const m of grove.models){
  assert.equal(m.vertices.length%30,0)
@@ -49,13 +49,21 @@ route(-59,-223,-53,-223)
 route(-29,-178,-29,-224)
 route(-29,-224,-19,-224)
 route(-95,-184,-95,-238)
-import {rooms,stairs,lifts,vsbPose,vsbFloor,stairHeight} from '../dist/vsb.js'
-import {vsb,vsbLounge,rise,inRoom} from '../dist/layout.js'
-assert.deepEqual([rooms.size,stairs.length,lifts.length],[36,5,6])
-assert.deepEqual([...rooms.keys()],Array.from({length:38},(_,i)=>i+1).filter(i=>i!==10&&i!==20))
+import {roomsOn,stairs,lifts,vsbPose,vsbFloor,stairHeight} from '../dist/vsb.js'
+import {vsb,vsbLounge,rise,inRoom,wingEnd,stairZ,signUV,liftSign} from '../dist/layout.js'
+assert.deepEqual([stairs.length,lifts.length],[5,6])
+for(let i=0;i<liftSign+9;i++){
+ const [u,v,x,y]=signUV(i)
+ assert(u>=0&&v>=240&&x<=512&&y<=512)
+}
 for(let n=0;n<=6;n++){
+ const rooms=roomsOn(n)
+ assert.equal(rooms.size,n?43:40)
+ for(const id of [5,10,15,20])assert(!rooms.has(id))
+ for(const id of [45,46,47])assert.equal(rooms.has(id),!!n)
  const free=(x,z)=>world.clear(...vsb.site.at(x,z),n)
  for(const [i,[x,z,a,,depth]] of rooms){
+  assert(free(...vsbPose(n,'R'+i)),'Room navigation '+i)
   assert(!free(x+Math.sin(a)*depth,z-Math.cos(a)*depth),'Window barrier '+i)
   assert(free(x+Math.sin(a)*(depth-.7),z-Math.cos(a)*(depth-.7)),'Window approach '+i)
   for(let d=-2;d<=1.4;d+=.16)assert(free(x-Math.sin(a)*d,z+Math.cos(a)*d),'Room '+i+' floor '+n+' at '+d)
@@ -63,37 +71,39 @@ for(let n=0;n<=6;n++){
  const view=vsbPose(n,'view')
  for(const key of ['R10','R20'])assert.deepEqual(vsbPose(n,key),view)
  assert(view[0]>19&&view[2]<17&&view[1]===0&&view[3]===0,'Open corridor view')
+ for(const key of ['R5','R15'])assert.deepEqual(vsbPose(n,key),vsbPose(n,'westView'))
  for(const s of [-1,1]){
-  for(let x=16.2;x<19;x+=.18){
-   assert(free(x,.78*s),'Clear passage '+[x,s,n])
-   assert(!free(x,1.35*s),'Missing corridor grille '+[x,s,n])
-   assert(!vsbFloor(x,2*s,n),'No floor outside grille')
+  for(const side of [-1,1])for(let x=16.2;x<19;x+=.18){
+   assert(free(side*x,.78*s),'Clear passage '+[x,s,n])
+   assert(!free(side*x,1.35*s),'Missing corridor grille '+[x,s,n])
+   assert(!vsbFloor(side*x,2*s,n),'No floor outside grille')
   }
   assert(!free(19.51*s,-4.45),'Gap beside lift bank '+[s,n])
   assert(free(24*s,-4.45),'Space beyond lift bank '+[s,n])
  }
  assert(!free(-3.72,-1.85),'Gap beside central lifts')
  for(const x of [29.7,31,32.4])for(let z=-4;z<=4;z+=.1)assert(free(x,z),'Clear right landing '+[x,z,n])
- for(const key of ['lobby','view','left','right','middle','L1','L2','L3','L4','L5','L6','S1','S2','S3','S4','S5'])assert(free(...vsbPose(n,key)),key+' floor '+n)
+ for(const key of ['lobby','view','westView','left','right','middle','L1','L2','L3','L4','L5','L6','S1','S2','S3','S4','S5'])assert(free(...vsbPose(n,key)),key+' floor '+n)
  for(let x=-26;x<26;x+=.2)assert(free(x,0),'Middle '+x)
- for(const s of [-1,1])for(let z=-22;z<22;z+=.2)assert(free(26*s,z),'Wing '+z)
+ for(const s of [-1,1])for(let z=-stairZ;z<stairZ;z+=.2)assert(free(26*s,z),'Wing '+z)
  for(const s of [-1,1]){
   for(let t=26;t<32.56;t+=.12)assert(free(s*t,0),'Open view approach')
   assert(!free(s*33,0),'Outer grille')
   assert(free(-31,1.68*s),'Clear side of west overlook')
-  if(n)assert(free(1.68*s,4.8),'Clear front overlook')
+  if(n)assert(!free(1.5*s,3.8),'Front room partition')
   if(n>1)assert(free(-1.08+1.68*s,-9),'Clear rear overlook')
   for(const e of [-1,1]){
-   assert(free(s*26-3.56,e*24.35),'Clear wing overlook')
-   assert(free(s*26,e*24.35),'End landing')
-   assert(!free(s*26,e*25),'End grille')
+   assert(free(s*(26-3.56),e*(wingEnd-.65)),'Clear wing landing')
+   assert(free(s*26,e*(wingEnd-.65)),'End landing')
+   assert(!free(s*26,e*wingEnd),'Solid end wall')
+   assert(!free(s*30,e*wingEnd),'Stair grille')
   }
  }
- if(n)assert(!free(0,6),'Front grille')
+ if(n)assert(!free(0,6),'Front room window')
  if(n>1)assert(!free(0,-10),'Rear grille')
  if(n===1){
   assert(free(...vsbPose(n,'common')))
-  for(let z=5;z>-21;z-=.16)assert(free(0,z),'Lobby to common room '+z)
+  for(let z=1;z>-21;z-=.16)assert(free(0,z),'Lobby to common room '+z)
   for(const [x,z] of [[-2.57,-15.29],[3.09,-14.3],[8,-14.09],[-7.94,-13.19],[-5.4,-18.12],[5.52,-19.27]])assert(!free(x,z),'Lounge furniture '+x)
  }
  const [X,Z]=vsbLounge.at(0,-4)
@@ -101,7 +111,7 @@ for(let n=0;n<=6;n++){
 }
 // Follow both lanes across every landing, including the rotated emergency staircase.
 for(const [x,z,a] of stairs)for(let n=0;n<6;n++)for(const up of [true,false]){
- for(const lane of a?[.83]:[.83,1.51,2.45]){
+ for(const lane of a===-Math.PI/2?[.83]:[.83,1.51,2.45]){
   const path=[[0,-lane],[5.81,-lane],[5.81,lane],[0,lane]]
   if(!up)path.reverse()
   let y=.64+(n+!up)*rise
@@ -196,7 +206,7 @@ for(const duration of [.61,.99])for(const dir of [-1,1]){
 }
 assert(world.clear(...shade.at(0,0))&&world.ceiling(...shade.at(0,0))>3)
 assert(world.clear(...parking.at(0,0))&&world.ceiling(...parking.at(5.42,0))>3)
-assert.equal(world.solids.length,3820)
+assert.equal(world.solids.length,4330)
 assert(world.count+world.templates<api.triangleCapacity()&&world.templates>30000&&world.plants<40000)
 for(const [i,[id]] of Object.entries(hostelPins)){
  const p=geo.lots.find(row=>row[0]===id)[2]

@@ -1,4 +1,4 @@
-import {rooms} from './vsb.js'
+import {roomsOn} from './vsb.js'
 import {sportsViews} from './sports.js'
 import {firstCafe} from './places.js'
 import {inRoom,walkLevel} from './layout.js'
@@ -29,10 +29,19 @@ export function activities(s,clear){
  const pressed=new Set()
  const level=$('vsbLevel'),spot=$('vsbSpot')
  for(let n=0;n<=6;n++)level.add(new Option(n?'Floor '+n:'Ground',n))
- for(const [key,name] of Object.entries({entry:'Entrance',lobby:'Central lobby',view:'Open view',middle:'Middle corridor',left:'Left wing',right:'Right wing',mess:'Mess · G',common:'Common room · 1'}))spot.add(new Option(name,key))
+ for(const [key,name] of Object.entries({entry:'Entrance',lobby:'Central lobby · G',westView:'Left open view',view:'Right open view',middle:'Middle corridor',left:'Left wing',right:'Right wing',mess:'Mess · G',common:'Common room · 1'}))spot.add(new Option(name,key))
  for(let i=1;i<=6;i++)spot.add(new Option('Lift L'+i+' · '+(i<3?'Mess':i<5?'Right':'Left'),'L'+i))
  for(let i=1;i<=5;i++)spot.add(new Option(i===5?'Emergency stairs':'Stairs '+i,'S'+i))
- for(const i of rooms.keys())spot.add(new Option('Room '+String(i).padStart(2,'0'),'R'+i))
+ const roomStart=spot.length
+ let displayed
+ function showRooms(n){
+  const rooms=roomsOn(n)
+  if(displayed===rooms)return
+  displayed=rooms
+  spot.length=roomStart
+  for(const i of [...rooms.keys()].sort((a,b)=>a-b))spot.add(new Option('Room '+String(i).padStart(2,'0'),'R'+i))
+ }
+ showRooms(s.vsbLevel)
  level.onchange=()=>{clear();s.visitVSB(+level.value);level.blur()}
  spot.onchange=()=>{clear();s.visitVSB(s.vsbLevel,spot.value);spot.value='';spot.blur()}
  const facility=$('facility')
@@ -228,6 +237,7 @@ export function activities(s,clear){
   shade.hidden=inside||!(s.idx===9||s.idx===29)
   $('ping').hidden=$('run').hidden=!inside
   level.hidden=spot.hidden=s.idx!==24||inside
+  if(s.idx===24)showRooms(s.vsbLevel)
   if(s.idx===24&&+level.value!==s.vsbLevel)level.value=s.vsbLevel
   const sports=s.idx>=11&&s.idx<=13
   facility.hidden=$('sportPrev').hidden=$('sportNext').hidden=!sports

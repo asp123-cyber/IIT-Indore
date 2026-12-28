@@ -1,4 +1,4 @@
-import {vsb,vsbLounge,rise} from './layout.js'
+import {vsb,vsbLounge,rise,wingEnd} from './layout.js'
 import {vsbPose,vsbFloor,stairHeight,lifts,stairs,inOpenView} from './vsb.js'
 import {sportsViews} from './sports.js'
 import {messSite,deckHeight,arcadeLevel,halls,residenceAt,walkLevel,inRoom,areaPose,shadePose,cafes,row} from './layout.js'
@@ -73,14 +73,14 @@ export async function boot(){
    const [a,b]=vsb.site.inverse(cam.x,cam.z)
    const near=(items,r)=>items.findIndex(([x,z])=>hypot(x-a,z-b)<r)
    const l=near(lifts,2.4),t=near(stairs,2.7)
-   where=inOpenView(a,b)?'view':l>=0?'L'+(l+1):t>=0?'S'+(t+1):'middle'
+   where=inOpenView(a,b)?(a<0?'westView':'view'):l>=0?'L'+(l+1):t>=0?'S'+(t+1):'middle'
   }
-  if(where==='entry'||where==='mess')level=0
+  if(where==='entry'||where==='mess'||where==='lobby')level=0
   if(where==='common')level=1
   const [a,b,c,d]=vsbPose(level,where)
   dismount();deck=0;feature='';mode='walk';sport=-1;idx=24;vsbLevel=level
   const y=where==='entry'?1.81:2.32+level*rise
-  const tilt=where==='entry'?.13:where.startsWith('L')?.14:where.startsWith('R')?.035:where==='common'?-.115:where==='view'?-.138:-.075
+  const tilt=where==='entry'?.13:where.startsWith('L')?.14:where.startsWith('R')?.035:where==='common'?-.115:(where==='view'||where==='westView')?-.138:-.075
   const dest=vsb.site.point(c,y+Math.tan(tilt)*hypot(c-a,d-b),d)
   frameView([...vsb.site.point(a,y,b),...dest],where.startsWith('R')?82:76)
  }
@@ -234,7 +234,7 @@ export async function boot(){
  }
  function walkTo(x,z){
   const [a,b]=vsb.site.inverse(x,z)
-  if(vsbLevel||abs(a)<34&&abs(b)<26){
+  if(vsbLevel||abs(a)<34&&abs(b)<wingEnd+1){
    const old=cam.y-1.68
    const stair=stairHeight(a,b,old)
    if(stair===null)return
