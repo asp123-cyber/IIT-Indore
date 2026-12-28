@@ -38,12 +38,15 @@ function lift(k,id){
  sign(k,266+id,0,3.4,.03,.59,.30)
  k.floor(0,.104,1.75,.18,.661,aluminium)
 }
-const start=1.48,run=3.52,turn=start+run,back=6.57,half=1.64
+const start=1.48,run=3.52,turn=start+run,back=6.57,wingHalf=3,coreHalf=1.64
+const stairHalf=angle=>angle?coreHalf:wingHalf
 const tread=run/10,step=rise/20
 // Each storey owns both flights up to the next floor, including the half-landing.
-function stairwell(k,n){
+function stairwell(k,n,half){
+ const width=half-.02
  const {floor,sub,rod,face,solid,Q}=k
- for(const s of pair){
+ // Wing flights run between the existing room and facade walls.
+ if(half===coreHalf)for(const s of pair){
   dado(sub(0,s*half,s>0?pi:0),-s*(back+start)/2,0,back-start)
   solid((back+start)/2,s*half,back-start,.06,4)
  }
@@ -57,12 +60,12 @@ function stairwell(k,n){
  face((turn+back)/2,mid-.17,half,back-turn,.17,cream)
  floor((turn+back)/2,0,back-turn,2*half,mid-.17,cream)
  for(const s of pair){
-  const base=.64+(s>0?rise:0),z=s*.83
+  const base=.64+(s>0?rise:0),z=s*(half+.02)/2
   for(let i=0;i<10;i++){
    const u=start+tread*i,h=base-s*(i+1)*step
-   floor(u+tread/2,z,tread+.002,1.62,h,0xded7c9,46,.23,1)
-   floor(u+.019,z,.036,1.62,h+.004,0x45413e)
-   sub(u,z,pi/2).face(0,Math.min(h,h+s*step),0,1.62,step,0x766f68)
+   floor(u+tread/2,z,tread+.002,width,h,0xded7c9,46,.23,1)
+   floor(u+.019,z,.036,width,h+.004,0x45413e)
+   sub(u,z,pi/2).face(0,Math.min(h,h+s*step),0,width,step,0x766f68)
    if(i%2===0){
     const post=sub(u+.045,s*.055,pi/2)
     post.face(0,h-.14,0,.051,1.16,aluminium)
@@ -75,12 +78,12 @@ function stairwell(k,n){
    const h=.34+j*.207
    rod([start,base+h,s*.055],[turn,mid+h,s*.055],j===3?.062:.026,aluminium)
   }
-  rod([start,base+.96,s*1.51],[turn,mid+.96,s*1.51],.052,aluminium)
+  rod([start,base+.96,s*(half-.13)],[turn,mid+.96,s*(half-.13)],.052,aluminium)
  }
  sub(turn,0,pi/2).face(0,mid,0,.1,1,aluminium)
  floor(5.78,0,.22,1.26,mid+2.66,0xfff9e8,31)
 }
-// The open end faces -z. Side rails leave a clear approach from the landing.
+// Only the narrow bridge needs side rails. Open landings have a perimeter grille.
 const steel=0x334451
 function safetyGrille(k,w){
  const {face,solid,sub}=k,height=3.31
@@ -129,26 +132,11 @@ function openLink(k){
  }
  k.floor(link.x,0,link.length,2*link.half,.65,0xb7baba,46,link.length/1.8,1.5)
 }
-function overlook(k,w,depth,centre=0){
- const span=3.36
- safetyGrille(k,w)
- const bay=k.sub(centre,0,0)
- bay.floor(0,depth/2,span,depth,.65,0xa3a8a7,46,span/1.8,depth/1.8)
- for(const s of pair){
-  const x=s*span/2
-  // Grilles on both sides with a continuous return rail and tiled plinth.
-  const rail=bay.sub(x,depth/2,s*pi/2)
-  sideRail(rail,depth)
-  bay.B(x,.64,.07,.14,3.64,.17,iron)
-  bay.floor(s*(span/2-.09),depth/2,.087,depth,.658,iron)
- }
-}
 function wing(k,s){
  const {sub,solid,floor}=k
  // Lounge-sized landings at the lift and at the end of each wing.
  const outer=sub(33*s,0,s*pi/2)
- if(s>0)safetyGrille(outer,12)
- else overlook(outer,12,3.85)
+ safetyGrille(outer,12)
  for(const end of pair){
   const a=sub(26*s,22*end,0)
   for(const t of pair){
@@ -162,7 +150,7 @@ function wing(k,s){
    solid(x,6*end,5.4,.06,4)
   }
   const rot=end>0?pi:0
-  overlook(a.sub(-2.77,3*end,rot),8.46,1.08,end>0?-2.47:2.47)
+  safetyGrille(a.sub(-2.77,3*end,rot),8.46)
   dado(a.sub(4.23,3*end,rot),0,0,5.54)
   a.solid(4.23,3*end,5.54,.07,4)
   a.floor(-.3,0,1.32,.24,4.18,chalk,31)
@@ -203,13 +191,14 @@ function slabs(k,n){
  }
  for(const s of pair){
   const x=26*s
-  slab(x,0,14,44-2*half)
+  slab(x,0,14,44-2*wingHalf)
   for(const e of pair){
-   slab(x+(start-7)/2,22*e,7+start,half*2)
-   slab(x+(back+7)/2,22*e,7-back,half*2)
-   slab(x,(23.5+half/2)*e,14,3-half)
+   slab(x+(start-7)/2,22*e,7+start,wingHalf*2)
+   slab(x+(back+7)/2,22*e,7-back,wingHalf*2)
+   if(n===6)k.floor(x+(back+start)/2,22*e,back-start,2*wingHalf,4.25,chalk)
   }
  }
+ const half=coreHalf
  const [u,v]=stairs[4],front=v-start,rear=v-back
  slab((link.start-19)/2,(6+front)/2,19+link.start,6-front)
  slab(link.x,0,link.length,2*link.half)
@@ -249,15 +238,15 @@ export function buildVSB(lib){
   floor(0,-5,.24,2.35,4.19,chalk,31)
   for(const [id,[x,z,a,w,d]] of rooms)bedroom(sub(x,z,a),w,d,38*n+id-1)
   lifts.forEach(([x,z,a],i)=>lift(sub(x,z,a),i))
-  for(const [x,z,a] of stairs)stairwell(sub(x,z,a),n)
+  for(const [x,z,a] of stairs)stairwell(sub(x,z,a),n,stairHalf(a))
   if(!n)mess(kit(lib,vsbLounge))
   if(n===1){
    loungeInterior(lib,vsb,kit(lib,vsbLounge))
    solid(0,-22,3.2,.13,4);face(0,.64,-22,3.3,3.36,chalk)
    face(0,3.16,-9.85,3.65,.46,chalk,53,[0,418,512,464])
   }
-  if(n>1)overlook(sub(0,-10,0),9,2.7,-1.08)
-  if(n)overlook(sub(0,6,pi),9,3.43)
+  if(n>1)safetyGrille(sub(0,-10,0),9)
+  if(n)safetyGrille(sub(0,6,pi),9)
   lib.interior(false);lib.lod()
  }
  lib.storey()
@@ -266,7 +255,7 @@ export function buildVSB(lib){
 // A stair has two parallel flights, one half-landing and a return onto the same corridor.
 export function stairHeight(x,z,old){
  for(const [a,b,angle] of stairs){
-  const u=angle?b-z:x-a,v=angle?x-a:z-b
+  const half=stairHalf(angle),u=angle?b-z:x-a,v=angle?x-a:z-b
   if(u<start||u>back+.42||Math.abs(v)>half+.42)continue
   if(Math.abs(v)>half-.31||u>back-.32||Math.abs(v)<.16&&u<turn+.18)return null
   const t=Math.max(0,Math.min(.5,(u-start)/(2*run)))
@@ -297,7 +286,7 @@ export function vsbPose(n,where){
  if(where.startsWith('S')){
   const i=Number(where.slice(1))-1
   if(stairs[i]){
-   const [u,v,a]=stairs[i],lane=n===6?.83:-.83
+   const [u,v,a]=stairs[i],lane=(n===6?1:-1)*(stairHalf(a)+.02)/2
    x=u-Math.sin(a)*lane;z=v+Math.cos(a)*lane
    X=x+Math.cos(a)*5;Z=z+Math.sin(a)*5
   }

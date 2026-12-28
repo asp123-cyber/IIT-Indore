@@ -22,7 +22,7 @@ assert.equal(world.meshes.length,30)
 assert.equal(world.instances.length,world.plants)
 assert.ok(!world.clear(47,-33),'Fountain collision')
 assert.equal(rounded(world.instances),'82eb182d598dd03305e9740e6046b8e5adba1d155979fd803b1eb3163e725d68')
-assert.equal(rounded(world.solids),'d5342a9016e9d72302e8f30b92df003f98d3b21f88a73bd7d8492ef6481b07cb')
+assert.equal(rounded(world.solids),'dc8d3ee6435f06b490a1f5ee3c79b7b77c8c55ad478eb49c6f02aae696a4393d')
 const grove=groves(world,api)
 for(const m of grove.models){
  assert.equal(m.vertices.length%30,0)
@@ -80,7 +80,11 @@ for(let n=0;n<=6;n++){
  for(const s of [-1,1]){
   for(let t=26;t<32.56;t+=.12)assert(free(s*t,0),'Open view approach')
   assert(!free(s*33,0),'Outer grille')
+  assert(free(-31,1.68*s),'Clear side of west overlook')
+  if(n)assert(free(1.68*s,4.8),'Clear front overlook')
+  if(n>1)assert(free(-1.08+1.68*s,-9),'Clear rear overlook')
   for(const e of [-1,1]){
+   assert(free(s*26-3.56,e*24.35),'Clear wing overlook')
    assert(free(s*26,e*24.35),'End landing')
    assert(!free(s*26,e*25),'End grille')
   }
@@ -97,22 +101,24 @@ for(let n=0;n<=6;n++){
 }
 // Follow both lanes across every landing, including the rotated emergency staircase.
 for(const [x,z,a] of stairs)for(let n=0;n<6;n++)for(const up of [true,false]){
- const path=[[0,-.83],[5.81,-.83],[5.81,.83],[0,.83]]
- if(!up)path.reverse()
- let y=.64+(n+!up)*rise
- for(let j=1;j<path.length;j++)for(let i=1;i<=56;i++){
-  const [u,v]=path[j-1].map((p,m)=>p+(path[j][m]-p)*i/56)
-  const X=x+u*Math.cos(a)-v*Math.sin(a),Z=z+u*Math.sin(a)+v*Math.cos(a)
-  let next=stairHeight(X,Z,y)
-  if(next===undefined){
-   const level=Math.round((y-.64)/rise)
-   assert(world.clear(...vsb.site.at(X,Z),level),'Blocked stair threshold')
-   next=.64+level*rise
+ for(const lane of a?[.83]:[.83,1.51,2.45]){
+  const path=[[0,-lane],[5.81,-lane],[5.81,lane],[0,lane]]
+  if(!up)path.reverse()
+  let y=.64+(n+!up)*rise
+  for(let j=1;j<path.length;j++)for(let i=1;i<=56;i++){
+   const [u,v]=path[j-1].map((p,m)=>p+(path[j][m]-p)*i/56)
+   const X=x+u*Math.cos(a)-v*Math.sin(a),Z=z+u*Math.sin(a)+v*Math.cos(a)
+   let next=stairHeight(X,Z,y)
+   if(next===undefined){
+    const level=Math.round((y-.64)/rise)
+    assert(world.clear(...vsb.site.at(X,Z),level),'Blocked stair threshold')
+    next=.64+level*rise
+   }
+   assert(next!==null&&Math.abs(next-y)<.09,'Broken stair at '+[X,Z,y])
+   y=next
   }
-  assert(next!==null&&Math.abs(next-y)<.09,'Broken stair at '+[X,Z,y])
-  y=next
+  assert.equal(y,.64+(n+up)*rise)
  }
- assert.equal(y,.64+(n+up)*rise)
 }
 assert(!world.clear(-110,-210),'Pool water')
 assert.equal(geo.lots.length,47)
@@ -190,7 +196,7 @@ for(const duration of [.61,.99])for(const dir of [-1,1]){
 }
 assert(world.clear(...shade.at(0,0))&&world.ceiling(...shade.at(0,0))>3)
 assert(world.clear(...parking.at(0,0))&&world.ceiling(...parking.at(5.42,0))>3)
-assert.equal(world.solids.length,3968)
+assert.equal(world.solids.length,3820)
 assert(world.count+world.templates<api.triangleCapacity()&&world.templates>30000&&world.plants<40000)
 for(const [i,[id]] of Object.entries(hostelPins)){
  const p=geo.lots.find(row=>row[0]===id)[2]
