@@ -12,7 +12,7 @@ export const places=[
  ['Visvesvaraya Hall','BH07 · Student residences',[456,44,-565,518,9,-486],[483,-546,512,8,-487]],
  ['Hostel courts','Student residences',[268,85,-208,435,6,-368],[393,-326,421,6,-260]],
  ['J. C. Bose Hall','South · JC Bose',[537,34,114,580,10,32],[566,66,583,9,29]],
- ['Sports Complex','Sports and recreation',[-152,36,-176,-52,5,-217],[-52,-176,-52,6,-202]],
+ ['Sports Complex','Sports and recreation',[-152,36,-176,-52,5,-217],[-68,-179,-68,4,-215]],
  ['Cricket ground','Sports and recreation',[-179,49,-54,-60,1,-114],[-129,-82,-65,2,-113]],
  ['Athletics ground','Sports and recreation',[-141,65,-276,-55,1,-365],[-79,-305,-59,2,-367]],
  ['Health Centre','Campus services',[650,18,302,676,5,244],[675,282,671,4,242]],

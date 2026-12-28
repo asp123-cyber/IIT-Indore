@@ -129,6 +129,7 @@ async function controls(p){
  assert.deepEqual(await p.evaluate(()=>({...simrol.cam})),before)
  await p.click('#lounge')
  assert.equal(await p.textContent('#lounge'),'Common room')
+ await p.evaluate(()=>simrol.jump(26,false))
  await p.click('#court');await p.click('#walk')
  assert.ok(await p.evaluate(()=>simrol.world.clear(simrol.cam.x,simrol.cam.z)))
  await p.click('#ride');await p.keyboard.down('w')

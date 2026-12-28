@@ -24,11 +24,11 @@ export function build(api,geo,dem){
   let s=smooth((max(abs(x-245)-490,abs(z-160)-743))/300)
   return h*s
  }
- let room=false
+ let room=false,layer=null,offsetY=0
  function tri(a,b,c,col,k,L){
   if(cursor>=F.length)throw Error('Geometry budget exceeded')
   let i=cursor;cursor+=20
-  for(let p of [a,b,c]){F[i++]=p[0];F[i++]=p[1];F[i++]=p[2];F[i++]=p[3]||0;F[i++]=p[4]||0}
+  for(let p of [a,b,c]){F[i++]=p[0];F[i++]=p[1]+offsetY;F[i++]=p[2];F[i++]=p[3]||0;F[i++]=p[4]||0}
   I[i++]=col>>16|col&65280|(col&255)<<16;I[i++]=k;F[i++]=room?1.12+abs(L)*.18:L;F[i++]=limit**2;F[i]=start**2
  }
  function quad(a,b,c,d,col=0xffffff,k=0,L=.84,u=1,v=1){
@@ -66,6 +66,7 @@ export function build(api,geo,dem){
   }
  }
  function tree(x,z,H,k=5+Math.floor(r()*4),width=1,y=ground(x,z)){
+  if(offsetY)y+=offsetY
   let R=H*.5*width,shade=r()>.55?0xf4f2ea:0xffffff,a=r()*PI
   if(x> -71&&x< -39&&z> -192&&z< -166)return
   if(H>2.1&&((x>83&&x<125&&z>-30&&z<-12)||(x>658&&x<686&&z>252&&z<290)||(x>550&&x<579&&z>51&&z<80)||(x>334&&x<370&&z>32&&z<60)))return
@@ -76,16 +77,23 @@ export function build(api,geo,dem){
   api.plant(cursor/20,...instance)
   for(let j=0;j<2;j++){
    let dx=cos(a+j*PI*.5)*R,dz=sin(a+j*PI*.5)*R
-   wall(x-dx,z-dz,x+dx,z+dz,y-.05,H,shade,k,.999,.999,.99)
+   wall(x-dx,z-dz,x+dx,z+dz,y-offsetY-.05,H,shade,k,.999,.999,.99)
   }
  }
  function lamp(x,z,y=ground(x,z)){
   lights.push([x,y+4.87,z])
-  lod(232);cyl(x,y,z,.082,4.9,0x384247,6);cyl(x,y,z,.17,.63,0x343d3f,6)
-  box(x,y+4.78,z,.58,.14,.58,0xfff7d9,31);box(x,y+4.94,z,.68,.08,.68,0x3f494b);lod()
+  // Open square shaft and one luminous housing keep the campus triangle budget fixed.
+  lod(232)
+  for(const s of [-1,1]){
+   wall(x-.072,z+s*.072,x+.072,z+s*.072,y,4.85,0x384247)
+   wall(x+s*.072,z-.072,x+s*.072,z+.072,y,4.85,0x384247)
+  }
+  box(x,y,z,.27,.63,.27,0x343d3f)
+  box(x,y+4.78,z,.58,.16,.58,0xfff7d9,31)
+  plane(x,z,.68,.68,y+4.95,0x3f494b);lod()
  }
  function collider(x,z,w,d,h,a=0){
-  solids.push({x,z,w:w/2,d:d/2,h,c:cos(a),s:sin(a)})
+  solids.push({x,z,w:w/2,d:d/2,h:h+offsetY,...(layer===null?{}:{layer}),c:cos(a),s:sin(a)})
  }
  function plane(x,z,w,d,y,col,k=0,a=0,u=w/5,v=d/5){
   let s=sin(a),c=cos(a)
@@ -166,11 +174,12 @@ export function build(api,geo,dem){
    off+=d
   }
  }
- const places={tri,quad,box,cyl,beam,plane,wall,strip,lamp,lod,tree,collider,band,ground,obstacles,roofs,interior:v=>room=v}
+ const places={storey:(n=null,y=0)=>{layer=n;offsetY=y},tri,quad,box,cyl,beam,plane,wall,strip,lamp,lod,tree,collider,band,ground,obstacles,roofs,interior:v=>room=v}
  architecture(places,geo)
  dining(places)
- function onLot(x,z,pad=0){
+ function onLot(x,z,pad=0,level=0){
   for(let o of solids){
+   if(o.layer!=null&&o.layer!==level)continue
    let a=x-o.x,b=z-o.z
    if(abs(a*o.c+b*o.s)<o.w+pad&&abs(b*o.c-a*o.s)<o.d+pad)return true
   }return false
@@ -305,7 +314,7 @@ export function build(api,geo,dem){
   if(x>190&&x<735&&z<79&&z>-580)return walkLevel(x,z)??ground(x,z)+.115
   return ground(x,z)+(d<44?.3:d<50.45?.39+.73*(d-44)/6.45:d<55.7?1.12-.91*(d-50.45)/5.25:.115)
  }
- const clear=(x,z)=>hypot(x-X,z-Z)>44.56&&hypot(x-fx,z-fz)>fr+.32&&!onLot(x,z,.42)&&!geo.lots.some(([id,name,p])=>name==='pond'&&inside(x,z,p))
+ const clear=(x,z,level=0)=>hypot(x-X,z-Z)>44.56&&hypot(x-fx,z-fz)>fr+.32&&!onLot(x,z,.42,level)&&!geo.lots.some(([id,name,p])=>name==='pond'&&inside(x,z,p))
  function ceiling(x,z){
   let height=0
   for(let o of roofs){

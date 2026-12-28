@@ -1,3 +1,4 @@
+import {buildVSB} from './vsb.js'
 import {sports} from './sports.js'
 import {halls} from './layout.js'
 import {mess} from './mess.js'
@@ -251,6 +252,7 @@ export function architecture(lib,geo){
   if(/Hostel|hostel|Hall of Residence|Narmada|Kshipra/.test(name)){
    let staff=/Narmada|Kshipra/.test(name),long=name.startsWith('Jagdish'),pm=name.startsWith('PM')
    const hall=halls.find(row=>row.id===id)
+   if(hall?.index===24){buildVSB(lib);continue}
    if(hall?.bh||hall?.index>=23){
     if(hall.bh)visvesvaraya(lib,hall)
     else cluster(lib,hall)

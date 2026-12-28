@@ -26,6 +26,14 @@ export function activities(s,clear){
  const bike=s.bike,reduce=matchMedia('(prefers-reduced-motion: reduce)')
  let session,raf,previous,game
  const pressed=new Set()
+ const level=$('vsbLevel'),spot=$('vsbSpot')
+ for(let n=0;n<=6;n++)level.add(new Option(n?'Floor '+n:'Ground',n))
+ for(const [key,name] of Object.entries({entry:'Entrance',middle:'Middle corridor',left:'Left wing',right:'Right wing',mess:'Mess · G',common:'Common room · 1'}))spot.add(new Option(name,key))
+ for(let i=1;i<=6;i++)spot.add(new Option('Lift L'+i+' · '+(i<3?'Mess':i<5?'Right':'Left'),'L'+i))
+ for(let i=1;i<=5;i++)spot.add(new Option(i===5?'Emergency stairs':'Stairs '+i,'S'+i))
+ for(let i=1;i<=38;i++)spot.add(new Option('Room '+String(i).padStart(2,'0'),'R'+i))
+ level.onchange=()=>{clear();s.visitVSB(+level.value);level.blur()}
+ spot.onchange=()=>{clear();s.visitVSB(s.vsbLevel,spot.value);spot.value='';spot.blur()}
  const facility=$('facility')
  sportsViews.forEach(({name},i)=>facility.add(new Option(i?name:'Entrance',i)))
  const visit=i=>{clear();s.visitSport((i+sportsViews.length)%sportsViews.length);facility.blur()}
@@ -218,12 +226,14 @@ export function activities(s,clear){
   court.hidden=!hall?.court||inside
   shade.hidden=inside||!(s.idx===9||s.idx===29)
   $('ping').hidden=$('run').hidden=!inside
+  level.hidden=spot.hidden=s.idx!==24||inside
+  if(s.idx===24&&+level.value!==s.vsbLevel)level.value=s.vsbLevel
   const sports=s.idx>=11&&s.idx<=13
   facility.hidden=$('sportPrev').hidden=$('sportNext').hidden=!sports
   if(sports&&+facility.value!==s.sport)facility.value=s.sport
   const dining=s.idx===7||s.idx===firstCafe+7
   for(const b of decks)b.hidden=!dining
-  ride.hidden=sports||dining||inside||(s.mode==='walk'?walkLevel(s.cam.x,s.cam.z)>.2:!hall&&!cafe&&s.idx!==9)
+  ride.hidden=s.idx===24||sports||dining||inside||(s.mode==='walk'?walkLevel(s.cam.x,s.cam.z)>.2:!hall&&!cafe&&s.idx!==9)
   if(!court.hidden)label(court.lastElementChild,s.feature==='court'?'Hostel view':'Badminton court')
   if(!shade.hidden)label(shade.lastElementChild,s.feature==='shade'?'Hostel view':'Covered walk')
   row.hidden=s.tour||cycling||Array.from(row.children).every(b=>b.hidden)

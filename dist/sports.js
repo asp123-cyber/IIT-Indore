@@ -3,18 +3,24 @@ import {kit,chalk,iron} from './fittings.js'
 const hall=frame(-52,-215),blue=0x264e90,red=0xb63547,metal=0xabb5c0,dark=0x1a2636
 const signs=['Sports Complex','Badminton','Gym','Swimming pool','Squash','Basketball','Volleyball','Cricket nets','Athletics','Tennis']
 export const sportsViews=[
- [-59,-174,-51,6.3,-201],[-31,-212.9,-66,2.4,-225],[-45,-202,-24,1.2,-202],
- [-95,-188,-117,1,-224],[-75,-197,-72.8,1.5,-208],[-1,-233,-9,1.5,-216],
+ [-68,-184,-68,2.7,-209],[-54,-212.6,-42,1.7,-230],[-61,-202,-35,1.2,-202],
+ [-95,-188,-117,1,-224],[-29.25,-224,-18,1.5,-224],[-1,-233,-9,1.5,-216],
  [4,-196,-9,1.6,-200],[-79,-153,-104,1.3,-153],[-119,-343,-66,2,-304],
  [-27,-265,-48,1,-265]
 ].map((p,i)=>({name:signs[i],p}))
 export function sportsAtlas(g){
  g.save();g.textAlign='center';g.textBaseline='middle'
- signs.forEach((s,i)=>{
+ signs.slice(0,5).forEach((s,i)=>{
   g.fillStyle=i?'#1e4172':'#305995';g.fillRect(0,i*48,512,48)
   g.font='bold 33px Arial';g.fillStyle=i?'#ffffff':'#ffcf58'
   g.fillText(s.toUpperCase(),256,i*48+25,487)
  })
+ for(let i=0;i<275;i++){
+  const x=i%16*32,y=240+16*Math.floor(i/16)
+  const t=i<266?(Math.floor(i/38)||'G')+String(1+i%38).padStart(2,'0'):i<272?'L'+(i-265):['WC','MESS','LOUNGE'][i-272]
+  g.fillStyle=i<266?'#154c50':'#873334';g.fillRect(x,y,32,16)
+  g.font='bold 11px Arial';g.fillStyle='#fff';g.fillText(t,x+16,y+8,27)
+ }
  g.restore()
 }
 function label(k,i,x,y,z,w,h){k.face(x,y,z,w,h,chalk,30,[0,48*i,512,48*i+48])}
@@ -61,13 +67,6 @@ function indoor(k){
  for(const s of [-1,1]){
   wall(35*s,-8,.36,24)
   wall(35*s,13,.36,14)
-  wall(s*18.5,19.6,32.7,.42,5.14,0xb4c5cb)
-  wall(s*3.5,13,.24,13.2,5)
-  for(let x=5;x<=33;x+=3.5){
-   face(x*s,.68,19.83,3.26,3.42,0x75919d)
-   face(x*s,3.26,19.84,3.26,.095,chalk)
-   face(x*s,.68,19.84,.085,3.42,chalk)
-  }
   B(s*35,3,5,.38,9,2.5)
   const flank=sub(s*35.22,0,-s*Math.PI/2)
   flank.face(0,9,0,40,3.1,0x3866a2)
@@ -83,11 +82,23 @@ function indoor(k){
  B(0,5,17,70,5,1,chalk,2)
  B(0,4.85,19,73,.34,6.6)
  B(0,9.2,20,71,3.25,.41,0x3866a2)
- B(0,3.42,19.65,4.1,1.44,.38,blue)
- label(k,0,0,3.62,19.86,3.8,.61)
- for(const s of [-1,1]){
-  B(s*1.72,.14,20.15,.18,3.28,1.62,blue,0,.14*s)
-  B(s*1.72,1.56,20.15,.21,.84,.52,0x789cad,0,.14*s)
+ // Two separate street entrances. The squash passage bypasses the main hall.
+ for(const [l,r] of [[-35,-18],[-14,22],[26,35]]){
+  wall((l+r)/2,19.6,r-l,.42,5.14,0xb4c5cb)
+  for(let x=l+2;x<=r-1.8;x+=4){
+   face(x,.68,19.83,3.65,3.42,0x75919d)
+   face(x,3.26,19.84,3.26,.095,chalk)
+   face(x,.68,19.84,.085,3.42,chalk)
+  }
+ }
+ for(const x of [-16,24]){
+  B(x,3.42,19.65,4.1,1.44,.38,blue)
+  label(k,x<0?0:4,x,3.62,19.86,3.8,.61)
+  floor(x,26,6,13,.15,0xc5bda8,4)
+  for(const s of [-1,1]){
+   B(x+s*1.72,.14,20.15,.18,3.28,1.62,blue,0,.14*s)
+   B(x+s*1.72,1.56,20.15,.21,.84,.52,0x789cad,0,.14*s)
+  }
  }
  for(let x=-34;x<=34;x+=4){
   B(x,0,20.15,.45,9.4,.66)
@@ -104,32 +115,51 @@ function indoor(k){
   Q([-36,12,22*s],[36,12,22*s],[36,15.4,0],[-36,15.4,0],0x336598)
   Q([35*s,12,-20],[35*s,12,20],[35*s,15.45,0],[35*s,12,-20],blue)
  }
- floor(0,26,9,12,.15,0xc5bda8,4)
  lib.lod(170);lib.interior(true)
- // Hall, gym and squash all open onto the same east-west passage.
- floor(0,-8,69.5,23.6,.172,0xb73758)
- floor(0,12,70,17,4.8,chalk)
- for(const z of [4,6.45]){
-  const back=z===4
-  for(const s of [-1,1]){
-   const widths=back?[[18.25,33.5]]:s<0?[[6.5,6],[23.5,23]]:[[4,1],[20.9,28.2]]
-   for(const [x,w] of widths)wall(s*x,z,w,.18,back?12:4.9,back?0xcacac7:chalk)
-  }
-  if(back){
-   B(0,3,z,3,9,.18)
-   for(const s of [-1,1]){
-    B(1.64*s,0,4.6,.13,3.06,1.2,blue,0,s*.2)
-    B(1.64*s,1.49,4.58,.16,.65,.45,metal,0,s*.2)
-   }
+ floor(8,-8,24,24,.172,0xb73758)
+ floor(0,12,70,16,4.8,chalk)
+ floor(-20,-8,31,24,4.8,chalk)
+ wall(20,0,.25,40)
+ wall(8,4,24,.2);wall(4.5,6.45,31,.18,4.9)
+ for(const z of [9,17])wall(-11,z,.24,5.3,5)
+ B(-11,3,13,.24,2,3)
+ label(sub(-11.14,13,Math.PI/2),2,0,3.24,0,3,.67)
+ // Open waiting area with drinking stations on the left and a direct pool passage.
+ function purifier(x,z){
+  const p=sub(x,z,Math.PI)
+  p.B(0,.17,0,1.1,1.52,.74,metal)
+  p.face(0,.94,.38,.87,.69,blue)
+  for(const a of [-1,1])p.B(.23*a,1.19,.43,.082,.13,.21,chalk)
+  p.B(0,.85,.49,1,.09,.32,iron)
+  p.solid(0,0,1.1,.76,1.7)
+ }
+ for(const x of [-31,-29,28,30])purifier(x,18.74)
+ for(const x of [-30,-23]){
+  B(x,.17,11,4,.48,.78,0x9c704c);B(x,.63,11.34,4,.51,.11,iron)
+  solid(x,11,4,.82,1.17)
+ }
+ label(sub(-34.7,5,-Math.PI/2),3,0,3.3,0,3.4,.64)
+ for(let x=-31;x<=-7;x+=6)for(const z of [-16,-7,1,8,15])B(x,4.63,z,2.31,.12,.34,chalk,31)
+ // Washrooms, separate short hall and steps to spectator seating.
+ for(const z of [-13,-7])wall(-23,z,24,.18,5)
+ for(const z of [-16.5,-10]){
+  for(const delta of [-2,2])wall(-11,z+delta,.18,2.32,5)
+  const wc=sub(-10.87,z,-Math.PI/2)
+  wc.face(0,3,0,2,.42,blue)
+  for(let x=-31;x<=-15;x+=4){
+   B(x,.18,z,1.2,.86,.62,metal);solid(x,z,1.2,.66,1.04)
+   floor(x,z,.89,.48,1.05,chalk)
   }
  }
- label(k,1,0,3.15,4.12,4,.72)
- label(sub(8.9,6.33,Math.PI),2,0,2.65,0,3,.69)
- label(sub(-14,6.33,Math.PI),4,0,2.65,0,3.8,.69)
- for(const s of [-1,1]){
-  const side=sub(0,s===1?-19.76:3.88,s===1?0:Math.PI)
-  for(let i=-32;i<=32;i+=4){
-   if(Math.abs(i)>1||s===1)side.face(i,.17,0,2.28,3.95,blue)
+ for(let i=0;i<9;i++)B(-28+i*.52,.14,-3,.53,.24+i*.26,3.5,0xb0adb0)
+ solid(-26,-3,4.8,3.5,2.68)
+ wall(-4,-14.8,.2,10.4);wall(-4,-1.2,.2,10.4)
+ B(-4,3,-8,.22,9,3.3)
+ for(const s of [-1,1])B(-4.63,0,-8+s*1.65,1.32,3,.12,blue)
+ label(sub(-4.15,-8,Math.PI/2),1,0,3.22,0,4,.73)
+ for(const side of [sub(8,-19.76,0),sub(8,3.88,Math.PI)]){
+  for(let i=-10;i<=10;i+=4){
+   side.face(i,.17,0,2.28,3.95,blue)
    side.face(i,5,0,3.62,6.44,dark)
    for(let j=1;j<=4;j++)side.face(i,5+j*1.29,.025,3.6,.048,metal)
   }
@@ -145,21 +175,16 @@ function indoor(k){
   for(let z=-17;z<=2;z+=2)k.rod([x,12,z],[x,12.15+(z+20)*.125,z+1],.09,metal)
 
  }
- for(const x of [-12,12])for(const z of [-15.8,-8,-.2])court(sub(x,z,Math.PI/2))
- for(const s of [-1,1]){
-  const end=sub(s*23,-8,s*Math.PI/2)
-  stands(end,13,.87,.49,0xc6bcbc)
-  for(let j=0;j<13;j++)end.face(0,.58+j*.49,-j*.87+.01,21,.063,red)
-  end.face(0,6.56,-11.38,21,4.83,0x525864)
-  for(let j=-9;j<=9;j+=3)end.face(j,6.56,-11.36,.22,4.84,chalk)
-  mesh(end,0,.03,21,1.16,1.1,red,28,3)
- }
- for(const x of [-12,12]){
-  B(x,.16,3,.8,1.81,.7,blue)
-  B(x,1.95,3,.75,.13,.78,iron)
-  B(x,1.95,3.32,.74,.72,.09,blue)
- }
- gym(sub(19,13,0));squash(sub(-19,13,0))
+ for(const z of [-15.8,-8,-.2])court(sub(4.9,z,Math.PI/2))
+ const end=sub(13.4,-8,Math.PI/2)
+ stands(end,9,.696,.48,0xc6bcbc)
+ mesh(end,0,.03,21,1.16,1.1,red,28,3)
+ for(let j=0;j<9;j++)end.face(0,.57+j*.48,-j*.696+.01,21,.063,red)
+ B(4.9,.16,3,.8,1.81,.7,blue)
+ B(4.9,1.95,3,.75,.13,.78,iron)
+ B(4.9,1.95,3.32,.74,.72,.09,blue)
+ gym(sub(4.5,13,0))
+ squash(sub(28,-5,Math.PI/2))
  lib.interior(false);lib.lod()
 }
 function gym(k){

@@ -89,7 +89,7 @@ function setup(s){
  addEventListener('resize',resize);addEventListener('blur',clear)
  addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]'))return
-  if(e.target===$('facility'))return
+  if(e.target?.tagName==='SELECT')return
   if(e.target===$('volume')&&e.code!=='Escape')return
   if(!e.repeat){
    if(e.code==='Home')$('home').click()
@@ -140,9 +140,11 @@ function setup(s){
    if(lounge.textContent!==label)lounge.textContent=label
   }
   charts.minimap()
+  if(s.idx===24&&s.mode==='walk')$('region').textContent=s.vsbLevel?'VSB · Floor '+s.vsbLevel:'VSB · Ground floor'
   if(cameraOnly)return
   ;[...levels.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(s.quality===i)))
   let [name,region]=places[s.idx]
+  if(s.idx===24&&s.mode==='walk')region=s.vsbLevel?'VSB · Floor '+s.vsbLevel:'VSB · Ground floor'
   if(s.sport>0){name=sportsViews[s.sport].name;region='Sports Complex'}
   if(s.deck)region=s.deck===1?'First floor · Dining':'Second floor · Dining'
   if(s.feature==='court'){region=name;name='Badminton court'}

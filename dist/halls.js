@@ -147,6 +147,10 @@ export function commonRoom(lib,h){
   B(0,.09,-12.2-.4*i,3.11,y-.09,.41,0xd7d1c3)
   B(0,y,-12.36-.4*i,3.11,.014,.044,0xe4b53e)
  }
+ loungeInterior(lib,h,K)
+}
+export function loungeInterior(lib,h,K){
+ const {B,C,Q,at,solid,face,sub,floor,plant}=K,width=17.8
  lib.interior(true)
  B(0,.04,-6,width,.598,12,0xe3ddd1)
  B(0,3.91,-6,width,.34,12,0xf4f2ea)

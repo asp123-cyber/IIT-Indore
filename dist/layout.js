@@ -20,9 +20,9 @@ export const halls=[
  [10,1369519125,579.02,26.45,87,38,31,'J. C. Bose · South','जे सी बोस दक्षिण']
 ].map(([index,id,x,z,w,d,road,name,hi],slot)=>{
  const site=frame(x,z,index===10?.053:.374+(index===23?Math.PI:0)),bh=index===8
- const front=bh?6:d/2,door=frame(...site.at(0,front),site.a)
+ const front=bh?6:index===24?10:d/2,door=frame(...site.at(0,front),site.a)
  const distance=bh?24:index===23?15:11
- const court=bh?null:frame(x,z,site.a+(index===22?0:Math.PI/2))
+ const court=bh||index===24?null:frame(x,z,site.a+(index===22?0:Math.PI/2))
  return {index,id,site,door,court,w,d,road,front,bh,name,hi,slot,
          walk:[...door.at(0,distance),...door.point(0,1.92,0)]}
 })
@@ -59,7 +59,14 @@ export const walks=bends.slice(1).map(([x,z],i)=>{
  return {site:frame(...row.at((x+a)/2,(z+b)/2),row.a+Math.atan2(z-b,x-a)),w,n:Math.round(w/3.78)}
 })
 export const shadePose=[...row.point(155,167,-94),...row.point(161,0,47)]
+export const vsb=residenceAt(24)
+export const rise=3.65
+export const vsbLounge=frame(...vsb.site.at(0,-10),vsb.site.a)
 export function inRoom(h,cam){
+ if(h===vsb){
+  const [u,v]=vsbLounge.inverse(cam.x,cam.z)
+  return cam.y>rise+.6&&cam.y<rise+3.91&&Math.abs(u)<8.9&&v<=.12&&v>=-12
+ }
  if(!h||cam.y>=4)return false
  const [u,v]=h.door.inverse(cam.x,cam.z)
  return Math.abs(u)<8.9&&v<=.15&&v>=-12
@@ -88,7 +95,14 @@ export function arcadeLevel(x,z,previous){
  return previous>.92?null:undefined
 }
 export function walkLevel(x,z){
+ const [i,j]=vsb.site.inverse(x,z)
+ if(Math.abs(i)<=34&&Math.abs(j)<=26){
+  if(Math.abs(i)>=19||Math.abs(j)<=6||Math.abs(i)<=10&&j<=10&&j>=-22)return .64
+  if(Math.abs(i)<3.4&&j>10&&j<14)return .64-Math.max(0,j-12)*.25
+  if(i>=3&&i<=11&&j>=10&&j<=12)return .64-(i-3)*.062
+ }
  for(const {door,bh,index} of halls){
+  if(index===24)continue
   if(Math.abs(x-door.x)>20||Math.abs(z-door.z)>20)continue
   const [u,v]=door.inverse(x,z)
   if(Math.abs(u)<8.9&&v>=-12&&v<=.2)return .64

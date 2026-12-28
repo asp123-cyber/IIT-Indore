@@ -229,6 +229,8 @@ body.clean :is(#activities,#cycling),body.riding :is(#caption,nav,#lift),body:ha
 }
 @media(max-width:390px){#scorebar strong,#trip i{display:none}}
 
-#facility{font:600 .94rem DM,sans-serif;background:transparent;color:var(--gold);border:none;cursor:pointer;text-align:center;padding:.38rem .25rem}
-#facility option{background:#102322;color:#fff}
+#activities select{font:600 .94rem DM,sans-serif;background:transparent;color:var(--gold);border:none;cursor:pointer;text-align:center;padding:.38rem .25rem}
+#activities option{background:#102322;color:#fff}
 #activities :is(#sportPrev,#sportNext){padding:0 10px}
+
+#vsbSpot{max-width:155px}#vsbLevel{max-width:104px}
