@@ -1,3 +1,4 @@
+import {sportsAtlas} from './sports.js'
 import {graphics} from './graphics.js'
 import {plantAtlas} from './botany.js'
 // Surface atlas, generated botanical cutouts and façades. All textures have mip chains.
@@ -115,6 +116,6 @@ export async function textures(api) {
  sign(20,'LEARNING RESOURCE CENTER');sign(21,'ABHINANDAN BHAWAN');sign(22,'IIT INDORE','#213347','#f7f5e7');sign(23,'NALANDA AUDITORIUM')
  sign(24,'CENTRAL DINING HALL');sign(25,'POD 1');sign(26,'LECTURE HALL COMPLEX')
  sign(28,'VINDHYACHAL GUEST HOUSE')
- sign(29,'HEALTH CENTRE');sign(30,'SPORTS COMPLEX')
+ sign(29,'HEALTH CENTRE');sportsAtlas(g);save(30)
  graphics(g,save)
 }

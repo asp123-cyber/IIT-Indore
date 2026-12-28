@@ -1,3 +1,4 @@
+import {sportsViews} from './sports.js'
 import {messSite,deckHeight,arcadeLevel,halls,residenceAt,walkLevel,inRoom,areaPose,shadePose,cafes,row} from './layout.js'
 import {accelerate} from './gpu.js'
 import {drift} from './air.js'
@@ -43,7 +44,7 @@ export async function boot(){
  function ride(){
   if(bike.active)return dismount()
   const h=residenceAt(idx),shop=cafes[idx-firstCafe]
-  if(deck||idx===firstCafe+7||tour||inRoom(h,cam))return
+  if(sport>=0||deck||idx===firstCafe+7||tour||inRoom(h,cam))return
   if(transition){Object.assign(cam,transition.b);transition=null;bake();disturb();update()}
   if(mode==='fly'){
    if(!h&&!shop&&idx!==9)return
@@ -63,7 +64,16 @@ export async function boot(){
   Object.assign(cam,{x,y,z,yaw:atan2(Z-z,X-x),pitch:atan2(Y-y,hypot(Z-z,X-x))})
   fov=targetFov=angle;bake();disturb();update()
  }
+ let sport=-1
+ function visitSport(n){
+  if(!sportsViews[n])return
+  dismount();deck=0;feature='';mode='walk';sport=n
+  idx=n===8?13:n===7?12:11
+  const [x,z,X,Y,Z]=sportsViews[n].p
+  frameView([x,world.floor(x,z)+1.68,z,X,Y,Z],72)
+ }
  function visitDining(n){
+  sport=-1
   dismount()
   idx=n>=3?firstCafe+7:7
   feature='';mode='walk';deck=n<3?n:0
@@ -132,6 +142,7 @@ export async function boot(){
  }
  function jump(i,animate=true,automatic=false,overview=false){
    dismount();feature=''
+   sport=-1
    if(deck||inRoom(residenceAt(idx),cam))animate=false
    deck=0
    area=overview&&i>=firstCafe
@@ -166,13 +177,14 @@ export async function boot(){
   stop()
   if(m==='fly'){
    mode=m
-   if(deck||idx===7||idx===firstCafe+7||inRoom(residenceAt(idx),cam))return jump(idx,false)
+   if(sport>=0||deck||idx===7||idx===firstCafe+7||inRoom(residenceAt(idx),cam))return jump(idx,false)
    const b={...cam,y:max(cam.y+14,world.ceiling(cam.x,cam.z)+4),pitch:-.21}
    if(reduced.matches)Object.assign(cam,b)
    else transition={a:{...cam},b,t:performance.now(),duration:700,lift:0}
   }else{
    mode=m
    let x=cam.x,z=cam.z
+   if(idx===11)return visitSport(0)
    if(idx>=firstCafe||residenceAt(idx)||!world.clear(x,z)||cam.y>125||hypot(x-114.9,z+112.8)<58||(idx===0&&cam.y>10))jump(idx)
    else{
     const b={...cam,y:world.floor(x,z)+1.68,pitch:clamp(cam.pitch,-.1,.24)}
@@ -261,7 +273,7 @@ export async function boot(){
    }else if(hypot(cam.x-anchors[idx][0],cam.z-anchors[idx][1])>65){
     let nearest=idx,best=105
     places.forEach((p,i)=>{if(i===21)return;let d=hypot(anchors[i][0]-cam.x,anchors[i][1]-cam.z);if(d<best){nearest=i;best=d}})
-    if(nearest!==idx){area=false;feature='';idx=nearest;update()}
+    if(nearest!==idx){sport=-1;area=false;feature='';idx=nearest;update()}
    }
   }
  }
@@ -344,7 +356,7 @@ export async function boot(){
   }
   requestAnimationFrame(tick)
  }
- const state={visitDining,get deck(){return deck},geo,cam,world,bike,ride,dismount,station,showFeature,get feature(){return feature},keys,stick,control,jump,disturb,manual,stop,travel,visitRoom,
+ const state={visitSport,get sport(){return sport},visitDining,get deck(){return deck},geo,cam,world,bike,ride,dismount,station,showFeature,get feature(){return feature},keys,stick,control,jump,disturb,manual,stop,travel,visitRoom,
   get area(){return area},
   toggleArea(){jump(idx,true,false,!area)},
   get info(){return info},get quality(){return quality},
@@ -366,6 +378,7 @@ export async function boot(){
  if(/^[0-2]$/.test(query.get('light')))light=Number(query.get('light'))
  jump(Number.isInteger(start)&&start>=0&&start<places.length?start:0,false,false,query.get('mode')==='area')
  const sceneMode=query.get('mode')
+ if(idx===11&&query.has('sport'))visitSport(Number(query.get('sport')))
  if(sceneMode==='dining'&&idx===7)visitDining(clamp(Math.trunc(Number(query.get('floor'))||0),0,4))
  if(sceneMode==='room')visitRoom()
  if(sceneMode==='court'||(sceneMode==='shade'&&(idx===9||idx===29)))showFeature(sceneMode)

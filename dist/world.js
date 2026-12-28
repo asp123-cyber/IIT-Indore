@@ -67,6 +67,7 @@ export function build(api,geo,dem){
  }
  function tree(x,z,H,k=5+Math.floor(r()*4),width=1,y=ground(x,z)){
   let R=H*.5*width,shade=r()>.55?0xf4f2ea:0xffffff,a=r()*PI
+  if(x> -71&&x< -39&&z> -192&&z< -166)return
   if(H>2.1&&((x>83&&x<125&&z>-30&&z<-12)||(x>658&&x<686&&z>252&&z<290)||(x>550&&x<579&&z>51&&z<80)||(x>334&&x<370&&z>32&&z<60)))return
   const variant=Math.abs(Math.floor(143*x+47*z))%3
   if(++plants>40000)throw Error('Plant budget exceeded')
@@ -304,7 +305,7 @@ export function build(api,geo,dem){
   if(x>190&&x<735&&z<79&&z>-580)return walkLevel(x,z)??ground(x,z)+.115
   return ground(x,z)+(d<44?.3:d<50.45?.39+.73*(d-44)/6.45:d<55.7?1.12-.91*(d-50.45)/5.25:.115)
  }
- const clear=(x,z)=>hypot(x-X,z-Z)>44.56&&hypot(x-fx,z-fz)>fr+.32&&!onLot(x,z,.42)&&!geo.lots.some(([id,name,p])=>(name==='pond'||name==='Swimming Pool')&&inside(x,z,p))
+ const clear=(x,z)=>hypot(x-X,z-Z)>44.56&&hypot(x-fx,z-fz)>fr+.32&&!onLot(x,z,.42)&&!geo.lots.some(([id,name,p])=>name==='pond'&&inside(x,z,p))
  function ceiling(x,z){
   let height=0
   for(let o of roofs){

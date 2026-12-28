@@ -17,7 +17,7 @@ source=re.sub(r'<a href="references.html".*?</a><a href="Simrol-3D.zip".*?</a>',
 source=source.replace('<div id="loading">','<dialog id="refs" style="width:min(950px,96vw);height:88vh;overflow:hidden"><button class="circle close" onclick="this.parentElement.close()" aria-label="Close references">×</button><iframe title="Sources" style="border:none;width:100%;height:100%" srcdoc="'+html.escape(references,quote=True)+'"></iframe></dialog><div id="loading">')
 data={p.name:encode(p) for p in [d/'render.wasm',d/'campus.json',d/'terrain.bin',*(d/'media').glob('*.jpg')]}
 js='const payload='+json.dumps(data)+';\nconst inlineAsset=name=>Promise.resolve(new Response(Uint8Array.from(atob(payload[name]),s=>s.charCodeAt(0))));\nconst modules={};\n'
-for module in ['layout','graphics','botany','materials','detail','fittings','mess','halls','cafes','architecture','world','places','air','groves','shaders','gpu','scene','map','music','activities','app']:
+for module in ['layout','graphics','botany','fittings','sports','materials','detail','mess','halls','cafes','architecture','world','places','air','groves','shaders','gpu','scene','map','music','activities','app']:
  t=(d/(module+'.js')).read_text(encoding='utf-8')
  exports=re.findall(r'export (?:async )?(?:function|const) (\w+)',t)
  t=re.sub(r"import (\{[^}]+\}) from './(\w+).js'",r'const \1=modules.\2;',t)

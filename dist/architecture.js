@@ -1,3 +1,4 @@
+import {sports} from './sports.js'
 import {halls} from './layout.js'
 import {mess} from './mess.js'
 import {commonRoom,visvesvaraya,cluster,endBays} from './halls.js'
@@ -420,20 +421,7 @@ export function architecture(lib,geo){
  }
  // Sports precinct
  {
-  box(-52,0,-215,69,10,39,white,19,0,3,.75);collider(-52,-215,69,39,15)
-  for(let j=0;j<20;j++){
-   const a=-1+j*.1,b=a+.1,t=x=>14.7-4*x*x
-   quad([-88,t(a),-215+a*22],[-16,t(a),-215+a*22],[-16,t(b),-215+b*22],[-88,t(b),-215+b*22],0x346299,0,.7+.3*a)
-   for(let x of [-87,-17])quad([x,t(a),-215+a*22],[x,t(b),-215+b*22],[x,9,-215+b*22],[x,9,-215+a*22],0x375675)
-  }
-  for(let i=-84;i<-18;i+=6)box(i,0,-195,1,10,1.3)
-  wall(-60,-194,-44,-194,7,1.85,white,30)
-  box(-52,.14,-194.7,12,6.65,3,white,2)
-  box(-52,4.75,-193.4,16,.45,5.9)
-  for(let s of [-1,1])box(-52+7.1*s,.1,-191,.4,4.7,.4)
-  strip(-52,-195,-52,-182,12,.16,0xe7dfda,4);obstacles.push([-52,-191,18,16])
-  plane(-110,-210,34,61,.087,0xd0c7be);plane(-110,-210,24,51,.16,0x4ba4c2,-2)
-  for(let i=-120;i<=-100;i+=4)plane(i,-210,.16,50,.19,white)
+  sports(lib)
   obstacles.push([-110,-210,39,65],[-73,-109,133,134],[-60,-357,180,141],[372,-220,148,50])
   function oval(x,z,w,d,y,col){
    for(let j=0;j<92;j++){
@@ -446,9 +434,9 @@ export function architecture(lib,geo){
   band(-73,-109,59.8,60,.152,.152,white)
   plane(-73,-109,4,23,.165,0xd6b878)
   for(let j of [-1,1])for(let i=-1;i<=1;i++)box(-73+i*.13,.16,-109+j*10,.05,.71,.06,white)
-  oval(-59,-360,80,58,.11,0xb6704b);oval(-59,-360,71,49,.14,0x72924f)
-  for(let j=0;j<6;j++){
-   let w=79-j*1.4,h=57-j*1.4
+  oval(-59,-360,80,58,.11,0xb85141);oval(-59,-360,71,49,.14,0x72924f)
+  for(let j=0;j<8;j++){
+   let w=79-j*1.13,h=57-j*1.13
    for(let i=0;i<96;i++){
     let p=(t,k)=>[-59+(w+k)*cos(t*tau/96),.15,-360+(h+k)*sin(t*tau/96)]
     quad(p(i,0),p(i+1,0),p(i+1,.15),p(i,.15),white,0,-1)
@@ -459,7 +447,7 @@ export function architecture(lib,geo){
    plane(-59+48*s,-360,.2,58,.2,white);plane(-59,-360+29*s,96,.2,.2,white)
   }
   plane(-59,-360,.2,58,.2,white)
-  for(let [x,z] of [[-6,-224],[-6,-206],[85,742]]){
+  for(let [x,z] of [[85,742]]){
    plane(x,z,23,13,.14,0xb8764e);plane(x,z,.15,13,.16,white);band(x,z,1.68,1.77,.17,.17,white)
    for(let j of [-1,1]){plane(x+j*11,z,.15,13,.16,white);plane(x,z+j*6.35,22,.15,.16,white)}
   }

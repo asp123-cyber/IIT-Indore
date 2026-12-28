@@ -2,6 +2,8 @@
 
 [Explore the latest campus on GitHub Pages](https://asp123-cyber.github.io/IIT-Indore/). Use **Map → Food** for the ten food stops. **Area view** shows the [numbered stalls and shade](https://asp123-cyber.github.io/IIT-Indore/?place=29&mode=area) or [Domino’s parking](https://asp123-cyber.github.io/IIT-Indore/?place=34&mode=area). The juice, rolls and sandwich stalls are illustrative. Shop positions and parking dimensions are estimated from the annotated views.
 
+[Explore the Sports Complex](https://asp123-cyber.github.io/IIT-Indore/?place=11&sport=1). Choose a facility from the dropdown or use its arrows to follow the tour. You can walk from the main entrance to the badminton courts or turn down the passage for the gym, squash and pool. The building and outdoor facilities follow the supplied video. Court counts, distances and connections between cuts are approximate.
+
 Use **Map → Hostels** to select a residence. **Walk** faces the entrance. Follow the central path or select **Common room** to go inside. Use **Entrance** to return outside. The [BH07 courtyard](https://asp123-cyber.github.io/IIT-Indore/?place=8) and [APJ common room](https://asp123-cyber.github.io/IIT-Indore/?place=27&mode=room) interpret the supplied photographs. All eight hostel locations share an approximate ground-floor layout.
 
 [HJB](https://asp123-cyber.github.io/IIT-Indore/?place=23) faces BH07 across the road. Walk through BH07 to reach its matching rear garden.
@@ -45,7 +47,7 @@ Open [the local explorer](http://127.0.0.1:8033/). Use [the software renderer](h
 
 ### V3 renderer
 
-The GPU path reads the same 20-word triangle records and procedural nursery as the C renderer. The updated scene uses 455,907 static triangles, 32,634 shared prototype triangles and 35,934 plant placements. Trees are regenerated deterministically around the updated courtyards and paths. Actual submissions depend on frustum, view distance, altitude, field of view, movement and preset. `window.simrol.info` reports the main pass separately from that estimate.
+The GPU path reads the same 20-word triangle records and procedural nursery as the C renderer. The updated scene uses 486,015 static triangles, 32,634 shared prototype triangles and 35,919 plant placements. Trees are regenerated deterministically around the updated courtyards and paths. Actual submissions depend on frustum, view distance, altitude, field of view, movement and preset. `window.simrol.info` reports the main pass separately from that estimate.
 
 | Preset | Render limit | Near / wide shadow sizes | Ground cover range | Still reflection scale |
 | --- | --- | --- | --- | --- |

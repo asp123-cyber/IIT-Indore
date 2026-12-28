@@ -1,3 +1,4 @@
+import {sportsViews} from './sports.js'
 import {messSite,cafes,halls,parking,walks,residenceAt} from './layout.js'
 import {places,hostelPins,anchors,firstCafe} from './places.js'
 import {clamp} from './world.js'
@@ -29,6 +30,13 @@ export function atlas(s,icon){
   if(bh)p=[[-34,-28],[-22,-28],[-22,-6],[22,-6],[22,-28],[34,-28],[34,28],[22,28],[22,6],[-22,6],[-22,28],[-34,28],[-34,-28]].map(v=>bh.site.at(...v))
   poly(p,mark?mark[1]+'c9':color,'#233528',1.5)
  }
+ const surface=(x,z,w,d,c)=>poly([[x,z],[x+w,z],[x+w,z+d],[x,z+d],[x,z]],c,'#e9e9ce',.65)
+ surface(-15,-234,16,29,'#547fa4')
+ surface(-12.5,-210,12,21,'#c7734a')
+ surface(-60,-288,36,32,'#86aa8b')
+ surface(-91,-300,64,8,'#536e87')
+ for(const z of [-285,-270])surface(-54,z,24,11,'#5179b2')
+ for(let x=-72;x< -38;x+=24)for(let z=-234;z< -212;z+=8)surface(x,z,16,6,'#459783')
  poly(messSite.rect(0,-1,51,71),'#dedbc5','#233528',1.5)
  poly(messSite.rect(-33,24,16,32),'#c0bba7','#233528',1.5)
  for(const {site,i} of cafes)poly(site.rect(0,0,i===5?15.7:6,i===5?11.4:4),'#f1b974','#4b4029',1)
@@ -121,7 +129,7 @@ export function atlas(s,icon){
  const normalize=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f’']/g,'').replace(/[.\s-]+/g,' ').trim()
  function populate(){
   const q=normalize($('filter').value)
-  const aliases=['lake water','lrc library','admin','research','lhc','auditorium','','mess cdf lifts','bh 07 hostel','hostels','hostels']
+  const aliases=['lake water','lrc library','admin','research','lhc','auditorium','','mess cdf lifts','bh 07 hostel','hostels','hostels','gym swimming pool squash tennis volleyball basketball','cricket nets','running track high jump football']
   const results=places.map(([name,tag],i)=>[name,tag,i]).filter(([n,t,i])=>{
    const food=cafes[i-firstCafe],hall=residenceAt(i)
    const words=[n,t,hostelPins[i]?.[2],aliases[i],food&&('food cafe '+food.alias),hall&&('hostel common room '+hall.name+(hall.court?' badminton court':''))].join(' ')
@@ -131,7 +139,8 @@ export function atlas(s,icon){
   $('list').innerHTML=''
   for(let [name,tag,i] of results){
    let b=document.createElement('button');b.setAttribute('aria-current',String(s.idx===i));b.innerHTML='<i>'+icon('pin')+'</i><span>'+name+'<small>'+tag+'</small></span>'
-   b.onclick=()=>select(i);b.onmouseenter=()=>{high=i;draw()};b.onmouseleave=()=>{high=-1;draw()}
+   const sport=q&&i===11?sportsViews.findIndex(({name})=>normalize(name).includes(q)):-1
+   b.onclick=()=>{if(sport>0){map.close();s.visitSport(sport)}else select(i)};b.onmouseenter=()=>{high=i;draw()};b.onmouseleave=()=>{high=-1;draw()}
    $('list').append(b)
   }
   if(!results.length)$('list').textContent='No matching locations.'

@@ -1,3 +1,4 @@
+import {sportsViews} from './sports.js'
 import {activities} from './activities.js'
 import {residenceAt,inRoom} from './layout.js'
 import {music} from './music.js'
@@ -88,6 +89,7 @@ function setup(s){
  addEventListener('resize',resize);addEventListener('blur',clear)
  addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]'))return
+  if(e.target===$('facility'))return
   if(e.target===$('volume')&&e.code!=='Escape')return
   if(!e.repeat){
    if(e.code==='Home')$('home').click()
@@ -141,6 +143,7 @@ function setup(s){
   if(cameraOnly)return
   ;[...levels.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(s.quality===i)))
   let [name,region]=places[s.idx]
+  if(s.sport>0){name=sportsViews[s.sport].name;region='Sports Complex'}
   if(s.deck)region=s.deck===1?'First floor · Dining':'Second floor · Dining'
   if(s.feature==='court'){region=name;name='Badminton court'}
   if(s.feature==='shade'){region='PODs · DAH · VSB';name='Covered walk'}

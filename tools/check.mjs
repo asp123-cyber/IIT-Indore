@@ -17,12 +17,12 @@ const hash=x=>createHash('sha256').update(x).digest('hex')
 const rounded=x=>hash(JSON.stringify(x,(k,n)=>typeof n==='number'?Math.round(n*1e6)/1e6:n))
 assert.equal(hash(file('campus.json')),'da7a7d363c59610cd0503485cb1f43f4af80b26419f4789b3c869433a923679c')
 assert.equal(hash(file('terrain.bin')),'581c1b9c7594c15d98a8532bb8e88e2e950ed2cd24040bd271d7c512d6b26117')
-assert.equal(hash(file('places.js').toString().replaceAll('\r','')),'5afb49ab595a9fdc3ec607fc5600892cbfecd6ca24b52d968ab178f4117cfa5c')
+assert.equal(hash(file('places.js').toString().replaceAll('\r','')),'aae8c3dc35fce9e9c15c1f5d1c0662431de38a0889bd989edc4c8e9be1c93e1f')
 assert.equal(world.meshes.length,30)
 assert.equal(world.instances.length,world.plants)
 assert.ok(!world.clear(47,-33),'Fountain collision')
-assert.equal(rounded(world.instances),'8909baac8f32daeb924b91e150e3e44f0e69666102b4c2569a37517e8845fd2d')
-assert.equal(rounded(world.solids),'4f1965ac18a8b0d13bee2d33d62a52535d3594aef1c0307b020325a42588039b')
+assert.equal(rounded(world.instances),'7f608ce3ee50e9432da87150c8d459ba2699d09b6680ea333b9e7e4c6be067e4')
+assert.equal(rounded(world.solids),'4ed61e577604e7b6ce45377d996f14c78011c58817ed745cd4289d53f9a5de8e')
 const grove=groves(world,api)
 for(const m of grove.models){
  assert.equal(m.vertices.length%30,0)
@@ -36,6 +36,17 @@ for(let q=0;q<4;q++){
 import {messSite,arcadeLevel,deckHeight,halls,cafes,areaPose,shade,parking,walks,residenceAt} from '../dist/layout.js'
 import {places,hostelPins,anchors,firstCafe} from '../dist/places.js'
 assert(world.count<487366&&world.count>365023)
+import {sportsViews} from '../dist/sports.js'
+for(const {name,p:[x,z]} of sportsViews)assert(world.clear(x,z),name+' arrival')
+function route(x,z,X,Z){
+ for(let i=0;i<=300;i++)assert(world.clear(x+(X-x)*i/300,z+(Z-z)*i/300),'Sports route '+[x,z,X,Z,i])
+}
+route(-52,-176,-52,-233)
+route(-95,-209.8,-15,-209.8)
+route(-46.4,-209.8,-46.4,-202)
+route(-62.75,-209.8,-62.75,-197)
+route(-95,-184,-95,-238)
+assert(!world.clear(-110,-210),'Pool water')
 assert.equal(geo.lots.length,47)
 assert.equal(geo.roads.length,86)
 assert.equal(places.length,39)
@@ -98,7 +109,7 @@ for(const duration of [.61,.99])for(const dir of [-1,1]){
 }
 assert(world.clear(...shade.at(0,0))&&world.ceiling(...shade.at(0,0))>3)
 assert(world.clear(...parking.at(0,0))&&world.ceiling(...parking.at(5.42,0))>3)
-assert.equal(world.solids.length,774)
+assert.equal(world.solids.length,852)
 assert(world.count+world.templates<520000&&world.templates>30000&&world.plants<40000)
 for(const [i,[id]] of Object.entries(hostelPins)){
  const p=geo.lots.find(row=>row[0]===id)[2]
