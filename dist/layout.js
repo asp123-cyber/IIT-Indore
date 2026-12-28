@@ -61,6 +61,11 @@ export const walks=bends.slice(1).map(([x,z],i)=>{
 export const shadePose=[...row.point(155,167,-94),...row.point(161,0,47)]
 export const vsb=residenceAt(24)
 export const rise=3.65
+// The last room bay before the right wing is an open-sided walkway.
+export const link={start:16.1,end:19,x:17.55,length:2.9,half:1.35}
+export function outsideLink(x,z){
+ return x>link.start&&x<link.end&&Math.abs(z)>link.half
+}
 export const vsbLounge=frame(...vsb.site.at(0,-10),vsb.site.a)
 export function inRoom(h,cam){
  if(h===vsb){
@@ -97,6 +102,7 @@ export function arcadeLevel(x,z,previous){
 export function walkLevel(x,z){
  const [i,j]=vsb.site.inverse(x,z)
  if(Math.abs(i)<=34&&Math.abs(j)<=26){
+  if(outsideLink(i,j))return
   if(Math.abs(i)>=19&&Math.abs(i)<=33&&Math.abs(j)<=25||Math.abs(j)<=6||
      Math.abs(i)<=4.5&&Math.abs(j)<=10||Math.abs(i)<=9&&j<=-10&&j>=-22)return .64
   if(Math.abs(i)<3.4&&j>10&&j<14)return .64-Math.max(0,j-12)*.25

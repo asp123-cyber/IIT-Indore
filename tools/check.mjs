@@ -22,7 +22,7 @@ assert.equal(world.meshes.length,30)
 assert.equal(world.instances.length,world.plants)
 assert.ok(!world.clear(47,-33),'Fountain collision')
 assert.equal(rounded(world.instances),'82eb182d598dd03305e9740e6046b8e5adba1d155979fd803b1eb3163e725d68')
-assert.equal(rounded(world.solids),'689e2e0489ec16ffbc1ace2fabe0bca212dee39228aaf0ced7766e61bb2fabe9')
+assert.equal(rounded(world.solids),'d5342a9016e9d72302e8f30b92df003f98d3b21f88a73bd7d8492ef6481b07cb')
 const grove=groves(world,api)
 for(const m of grove.models){
  assert.equal(m.vertices.length%30,0)
@@ -49,10 +49,10 @@ route(-59,-223,-53,-223)
 route(-29,-178,-29,-224)
 route(-29,-224,-19,-224)
 route(-95,-184,-95,-238)
-import {rooms,stairs,lifts,vsbPose,stairHeight} from '../dist/vsb.js'
+import {rooms,stairs,lifts,vsbPose,vsbFloor,stairHeight} from '../dist/vsb.js'
 import {vsb,vsbLounge,rise,inRoom} from '../dist/layout.js'
 assert.deepEqual([rooms.size,stairs.length,lifts.length],[36,5,6])
-assert.deepEqual([...rooms.keys()],Array.from({length:38},(_,i)=>i+1).filter(i=>i!==19&&i!==20))
+assert.deepEqual([...rooms.keys()],Array.from({length:38},(_,i)=>i+1).filter(i=>i!==10&&i!==20))
 for(let n=0;n<=6;n++){
  const free=(x,z)=>world.clear(...vsb.site.at(x,z),n)
  for(const [i,[x,z,a,,depth]] of rooms){
@@ -61,14 +61,18 @@ for(let n=0;n<=6;n++){
   for(let d=-2;d<=1.4;d+=.16)assert(free(x-Math.sin(a)*d,z+Math.cos(a)*d),'Room '+i+' floor '+n+' at '+d)
  }
  const view=vsbPose(n,'view')
- for(const key of ['R19','R20'])assert.deepEqual(vsbPose(n,key),view)
- assert(Math.abs(view[2]-16.1)<.001&&view[3]===6,'Side view target')
- // Both former doorways and the dividing wall are walkable up to the guard.
- for(const x of [14,14.65,16.1,17.55,18.2]){
-  for(let z=0;z<=5.5;z+=.1)assert(free(x,z),'Side opening '+[x,z,n])
-  assert(!free(x,6),'Side grille '+[x,n])
+ for(const key of ['R10','R20'])assert.deepEqual(vsbPose(n,key),view)
+ assert(view[0]>19&&view[2]<17&&view[1]===0&&view[3]===0,'Open corridor view')
+ for(const s of [-1,1]){
+  for(let x=16.2;x<19;x+=.18){
+   assert(free(x,.78*s),'Clear passage '+[x,s,n])
+   assert(!free(x,1.35*s),'Missing corridor grille '+[x,s,n])
+   assert(!vsbFloor(x,2*s,n),'No floor outside grille')
+  }
+  assert(!free(19.51*s,-4.45),'Gap beside lift bank '+[s,n])
+  assert(free(24*s,-4.45),'Space beyond lift bank '+[s,n])
  }
- for(const x of [13.32,18.88])assert(!free(x,3.5),'Side rail '+[x,n])
+ assert(!free(-3.72,-1.85),'Gap beside central lifts')
  for(const x of [29.7,31,32.4])for(let z=-4;z<=4;z+=.1)assert(free(x,z),'Clear right landing '+[x,z,n])
  for(const key of ['lobby','view','left','right','middle','L1','L2','L3','L4','L5','L6','S1','S2','S3','S4','S5'])assert(free(...vsbPose(n,key)),key+' floor '+n)
  for(let x=-26;x<26;x+=.2)assert(free(x,0),'Middle '+x)
@@ -186,7 +190,7 @@ for(const duration of [.61,.99])for(const dir of [-1,1]){
 }
 assert(world.clear(...shade.at(0,0))&&world.ceiling(...shade.at(0,0))>3)
 assert(world.clear(...parking.at(0,0))&&world.ceiling(...parking.at(5.42,0))>3)
-assert.equal(world.solids.length,3961)
+assert.equal(world.solids.length,3968)
 assert(world.count+world.templates<api.triangleCapacity()&&world.templates>30000&&world.plants<40000)
 for(const [i,[id]] of Object.entries(hostelPins)){
  const p=geo.lots.find(row=>row[0]===id)[2]

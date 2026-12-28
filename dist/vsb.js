@@ -1,11 +1,13 @@
 import {kit,iron,chalk,aluminium} from './fittings.js'
-import {frame,vsb,vsbLounge,rise} from './layout.js'
+import {frame,vsb,vsbLounge,rise,link,outsideLink} from './layout.js'
 import {loungeInterior,visvesvaraya} from './halls.js'
 import {bedroom,dado,sign,entrance} from './residence.js'
 const pair=[-1,1],red=0xa5313a,cream=0xf4eee1,pi=Math.PI
 // Lift coordinates are the door plane and the direction of its outward normal.
-export const lifts=[[-3.1,-3.35,-pi/2],[-3.1,-5.52,-pi/2],
- [21.1,-3.86,0],[23.25,-3.86,0],[-21.1,-3.86,0],[-23.25,-3.86,0]]
+const liftWidth=2.17,bankCentre=link.end+liftWidth
+const inner=bankCentre-liftWidth/2,outerLift=bankCentre+liftWidth/2
+export const lifts=[[-3.1,-link.half-liftWidth/2,-pi/2],[-3.1,-link.half-1.5*liftWidth,-pi/2],
+ [inner,-3.86,0],[outerLift,-3.86,0],[-inner,-3.86,0],[-outerLift,-3.86,0]]
 export const stairs=[[-26,-22,0],[26,-22,0],[-26,22,0],[26,22,0],[2.82,-2.25,-pi/2]]
 // Keep the original door numbers and sign atlas slots, including across the gap.
 export const rooms=new Map()
@@ -17,20 +19,17 @@ for(const s of pair)for(const side of pair)for(const end of pair){
  const n=side===s&&end<0?3:2
  for(let j=0;j<n;j++)rooms.set(++number,[s*26+side*1.6,end*(6+13*(j+.5)/n),side*pi/2,13/n,5.4])
 }
-// Two adjacent front rooms now form one open bay next to the right landing.
-const [x19,threshold,,,depth]=rooms.get(19)
-const [x20,,,width]=rooms.get(20)
-const sideView={x:(x19+x20)/2,z:threshold+depth,width:2*width,depth}
-rooms.delete(19)
+// Remove one room on each side of the corridor without renumbering the others.
+rooms.delete(10)
 rooms.delete(20)
 export function inOpenView(x,z){
- return Math.abs(x-sideView.x)<sideView.width/2&&z>=threshold&&z<=sideView.z
+ return x>=link.start&&x<=link.end+1&&Math.abs(z)<=link.half
 }
 function lift(k,id){
  // Continuous wall returns run to the room partitions behind each pair.
  const depth=id<2?1.4:2.14
- k.B(0,.64,-depth/2,2.17,rise,depth,cream)
- k.solid(0,-depth/2,2.17,depth,4)
+ k.B(0,.64,-depth/2,liftWidth,rise,depth,cream)
+ k.solid(0,-depth/2,liftWidth,depth,4)
  k.face(0,.64,.011,1.78,2.64,iron)
  k.face(0,.64,.021,1.53,2.49,0xffffff,52)
  k.face(.948,1.65,.027,.14,.37,iron)
@@ -98,7 +97,40 @@ function safetyGrille(k,w){
   sub(x,0,pi/2).face(0,.67,0,.044,height,0x25313a)
  }
 }
-function overlook(k,w,depth,centre=0,span=3.36){
+function sideRail(rail,depth){
+ const postCount=Math.ceil(depth/.53)
+ rail.solid(0,0,depth,.09,4)
+ rail.face(0,.64,0,depth,.91,0xdad6cc,51)
+ rail.face(0,.65,.01,depth,.12,iron)
+ rail.floor(0,0,depth,.23,1.55,0x574d44)
+ rail.rod([-depth/2,1.61,.135],[depth/2,1.61,.135],.068,aluminium)
+ for(let j=0;j<=postCount;j++){
+  const u=(j/postCount-.5)*depth
+  rail.face(u,1.55,0,.05,2.70,steel)
+  rail.face(u-.012,1.55,.006,.012,2.68,aluminium)
+  rail.face(u,1.55,.135,.036,.076,iron)
+ }
+ for(let j=1;j<=11;j++){
+  rail.face(0,1.55+j*.212,.024,depth,.024,0x68747a)
+  rail.face(0,1.55+j*.212,.028,depth,.009,aluminium)
+ }
+}
+function openLink(k){
+ // Both screens run along the corridor. The walk to the lift lobby stays clear.
+ for(const s of pair){
+  const rail=k.sub(link.x,s*link.half,s>0?pi:0)
+  sideRail(rail,link.length)
+  for(const x of pair)rail.B(x*(link.length/2-.045),.64,0,.09,3.61,.10,steel)
+  rail.face(0,.49,0,link.length,.15,iron)
+  // Close the exposed wing ends, including the wall beside L3.
+  const wall=k.sub(link.end,s*(6+link.half)/2,-pi/2)
+  dado(wall,0,0,6-link.half)
+  wall.solid(0,0,6-link.half,.06,4)
+ }
+ k.floor(link.x,0,link.length,2*link.half,.65,0xb7baba,46,link.length/1.8,1.5)
+}
+function overlook(k,w,depth,centre=0){
+ const span=3.36
  safetyGrille(k,w)
  const bay=k.sub(centre,0,0)
  bay.floor(0,depth/2,span,depth,.65,0xa3a8a7,46,span/1.8,depth/1.8)
@@ -106,22 +138,7 @@ function overlook(k,w,depth,centre=0,span=3.36){
   const x=s*span/2
   // Grilles on both sides with a continuous return rail and tiled plinth.
   const rail=bay.sub(x,depth/2,s*pi/2)
-  const postCount=Math.ceil(depth/.53)
-  rail.solid(0,0,depth,.09,4)
-  rail.face(0,.64,0,depth,.91,0xdad6cc,51)
-  rail.face(0,.65,.01,depth,.12,iron)
-  rail.floor(0,0,depth,.23,1.55,0x574d44)
-  rail.rod([-depth/2,1.61,.135],[depth/2,1.61,.135],.068,aluminium)
-  for(let j=0;j<=postCount;j++){
-   const u=(j/postCount-.5)*depth
-   rail.face(u,1.55,0,.05,2.70,steel)
-   rail.face(u-.012,1.55,.006,.012,2.68,aluminium)
-   rail.face(u,1.55,.135,.036,.076,iron)
-  }
-  for(let j=1;j<=11;j++){
-   rail.face(0,1.55+j*.212,.024,depth,.024,0x68747a)
-   rail.face(0,1.55+j*.212,.028,depth,.009,aluminium)
-  }
+  sideRail(rail,depth)
   bay.B(x,.64,.07,.14,3.64,.17,iron)
   bay.floor(s*(span/2-.09),depth/2,.087,depth,.658,iron)
  }
@@ -153,8 +170,8 @@ function wing(k,s){
  for(const z of [-16,-10,-4,2,8,14])floor(26*s,z,.21,2.19,4.19,chalk,31)
  floor(26*s,0,.36,45,.653,0xffffff,47,1,32)
  for(const t of pair)floor(26*s+t*1.41,0,.122,38,.654,iron)
- floor(22.18*s,-1.62,.36,3.24,.654,0xffffff,47,1,3)
- sub(22.18*s,0,0).face(0,3.57,-3.80,3.51,.42,chalk,53,[0,464,512,512])
+ floor(bankCentre*s,-1.62,.36,3.24,.654,0xffffff,47,1,3)
+ sub(bankCentre*s,0,0).face(0,3.76,-3.80,3.51,.36,chalk,53,[0,464,512,512])
 }
 function mess(k){
  const {B,floor,solid,face}=k
@@ -194,10 +211,12 @@ function slabs(k,n){
   }
  }
  const [u,v]=stairs[4],front=v-start,rear=v-back
- slab(0,(6+front)/2,38,6-front)
+ slab((link.start-19)/2,(6+front)/2,19+link.start,6-front)
+ slab(link.x,0,link.length,2*link.half)
  for(const s of pair){
   const edge=u+half*s
-  slab((edge+s*19)/2,(front-6)/2,19-s*edge,6+front)
+  const limit=s>0?link.start:19
+  slab((edge+s*limit)/2,(front-6)/2,limit-s*edge,6+front)
   slab((edge+s*4.5)/2,(rear-6)/2,4.5-s*edge,-6-rear)
  }
  slab(0,(rear-10)/2,9,rear+10)
@@ -206,7 +225,7 @@ function slabs(k,n){
 export function buildVSB(lib){
  const k=kit(lib,vsb.site),{B,solid,face,floor,sub}=k
  lib.obstacles.push([...k.at(0,0),70,52])
- for(const [x,z,w,d,h] of [[0,0,39,12,26.83],[0,-8,9,4,26.83],[-26,0,14,50,26.85],[26,0,14,50,26.85],[0,-16,18,12,8.1],[0,8,9,4,4.6]]){
+ for(const [x,z,w,d,h] of [[-1.45,0,35.6,12,26.83],[link.x,0,link.length,3.1,26.83],[0,-8,9,4,26.83],[-26,0,14,50,26.85],[26,0,14,50,26.85],[0,-16,18,12,8.1],[0,8,9,4,4.6]]){
   lib.roofs.push({frame:frame(...k.at(x,z),vsb.site.a),w,d,h})
  }
  B(0,8.1,-16,18.28,.29,12.15)
@@ -219,23 +238,13 @@ export function buildVSB(lib){
    const side=sub(4.5*s,-8,s*pi/2)
    dado(side,0,0,4)
    side.solid(0,0,4,.08,4)
-   for(const dir of pair){
-    const length=s>0&&dir>0?14.5-sideView.width:14.5
-    floor(s*(4.5+length/2),1.21*dir,length,.13,.654,iron)
-   }
+   for(const dir of pair)floor(s*11.75,1.21*dir,14.5,.13,.654,iron)
    sub(4.48*s,3.65,s*pi/2).face(0,.65,0,4.6,1.23,0xe1dbce,51)
   }
-  const bay=sub(sideView.x,sideView.z,pi),span=sideView.width-.24
-  overlook(bay,sideView.width,sideView.depth,0,span)
-  // Cap each tiled return at the corridor and tie the grille into the ceiling.
-  for(const s of pair){
-   bay.B(s*span/2,.64,sideView.depth-.05,.1,3.61,.1,steel)
-   bay.B(s*span/2,.64,sideView.depth-.05,.23,.91,.11,0x574d44)
-  }
+  openLink(k)
   floor(-1.5,0,55,.36,.655,0xffffff,47,40,1)
-  floor(sideView.x,threshold/2,.36,threshold,.656,0xffffff,47,1,1)
   floor(0,n>1?-3.5:-5,.36,n>1?7:10,.656,0xffffff,47,1,n>1?5:8)
-  for(const x of [-26,-22.18,0,sideView.x,22.18,26])floor(x,0,.69,.69,.66,0xeeba55)
+  for(const x of [-26,-bankCentre,0,bankCentre,26])floor(x,0,.69,.69,.66,0xeeba55)
   for(let i=-18;i<=18;i+=4)floor(i,0,1.68,.19,4.19,chalk,31)
   floor(0,-5,.24,2.35,4.19,chalk,31)
   for(const [id,[x,z,a,w,d]] of rooms)bedroom(sub(x,z,a),w,d,38*n+id-1)
@@ -268,7 +277,7 @@ export function stairHeight(x,z,old){
  }
 }
 export function vsbFloor(x,z,n){
- if(Math.abs(x)>33||Math.abs(z)>25)return false
+ if(Math.abs(x)>33||Math.abs(z)>25||outsideLink(x,z))return false
  if(Math.abs(x)>=19||Math.abs(z)<=6)return true
  if(Math.abs(x)<4.5&&z>=-10&&z<0)return true
  return n===1&&Math.abs(x)<8.9&&z>=-22&&z< -10
@@ -277,7 +286,7 @@ export function vsbPose(n,where){
  let [x,z,X,Z]=[0,0,16,0]
  if(where==='entry')return [0,18,0,0]
  if(where==='lobby')return [0,5.3,0,-5]
- if(where==='view'||where==='R19'||where==='R20')return [sideView.x,threshold+.2,sideView.x,sideView.z]
+ if(where==='view'||where==='R10'||where==='R20')return [link.end+.65,0,link.start,0]
  if(where==='mess')return [0,-11,0,-21]
  if(where==='common')return [-1.1,-20.3,1,-13.5]
  if(where==='left'||where==='right')return [where==='left'?-26:26,16,where==='left'?-26:26,-17]

@@ -111,12 +111,12 @@ async function controls(p){
  }
  await p.press('#filter','Enter')
  assert.equal(await p.evaluate(()=>simrol.idx),24)
- assert.equal(await p.locator('#vsbSpot option[value="R19"],#vsbSpot option[value="R20"]').count(),0)
+ assert.equal(await p.locator('#vsbSpot option[value="R10"],#vsbSpot option[value="R20"]').count(),0)
  await p.selectOption('#vsbSpot','view')
  const opening=await p.evaluate(()=>[simrol.cam.x,simrol.cam.z])
  await p.selectOption('#vsbLevel','4')
  assert.deepEqual(await p.evaluate(()=>[simrol.cam.x,simrol.cam.z]),opening)
- for(const [level,room] of [[0,1],[4,18],[3,21],[6,38]]){
+ for(const [level,room] of [[0,1],[4,19],[3,21],[6,38]]){
   await p.selectOption('#vsbLevel',String(level))
   await p.selectOption('#vsbSpot','R'+room)
   const [floor,travelled]=await p.evaluate(()=>{

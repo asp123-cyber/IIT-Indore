@@ -1,4 +1,4 @@
-import {vsb} from './layout.js'
+import {vsb,link} from './layout.js'
 import {sportsViews} from './sports.js'
 import {messSite,cafes,halls,parking,walks,residenceAt} from './layout.js'
 import {places,hostelPins,anchors,firstCafe} from './places.js'
@@ -28,7 +28,7 @@ export function atlas(s,icon){
   let color=/pond|Lake|Pool/.test(name)?'#549da8':/Ground|ground/.test(name)?'#719561':name.includes('Parking')?'#718277':'#dcdac4'
   let mark=Object.values(hostelPins).find(entry=>entry[0]===id)
   if(id===vsb.id){
-   for(const [x,z,w,d] of [[-26,0,14,50],[26,0,14,50],[0,0,38,12],[0,-8,9,4],[0,-16,18,12],[0,8,9,4]])
+   for(const [x,z,w,d] of [[-26,0,14,50],[26,0,14,50],[-1.45,0,35.1,12],[link.x,0,link.length,2*link.half],[0,-8,9,4],[0,-16,18,12],[0,8,9,4]])
     poly(vsb.site.rect(x,z,w,d),mark[1]+'c9','#233528',1.3)
    continue
   }
