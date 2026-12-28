@@ -55,6 +55,13 @@
 <div id="touch"><div id="stick"><b></b></div><div id="lift"><button id="up" class="circle" aria-label="Ascend"><i data-i="plus"></i></button><button id="lower" class="circle" aria-label="Descend"><i data-i="minus"></i></button></div></div>
 <button id="restore" hidden class="circle" title="Show controls"><i data-i="eye"></i></button>
 <div id="activities" class="capsule" hidden>
+ <select hidden id="libraryLevel" aria-label="Library floor"></select>
+ <select hidden id="librarySpot" aria-label="Library destination"><option value="" disabled selected>Go to…</option></select>
+ <select hidden id="libraryView" aria-label="Library view">
+  <option value="" disabled selected>View</option><option value="walk">Walk inside</option>
+  <option value="orbit">Orbit</option><option value="isolate">Single floor</option>
+  <option value="open">Roof off</option><option value="section">Section</option><option value="explode">Exploded</option>
+ </select>
  <select hidden id="vsbLevel" aria-label="VSB floor"></select>
  <select hidden id="vsbSpot" aria-label="VSB destination"><option value="" disabled selected>Go to…</option></select>
  <select hidden id="suiteLevel" aria-label="Hostel floor"></select>

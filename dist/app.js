@@ -143,11 +143,14 @@ function setup(s){
   if(s.idx===24&&s.mode==='walk')$('region').textContent=s.vsbLevel?'VSB · Floor '+s.vsbLevel:'VSB · Ground floor'
   const suiteLabel=hall?.plan&&s.mode==='walk'&&(s.idx===27?'APJ':hall.name.replace(' Hostel',''))+' · '+(s.suiteLevel?'Floor '+s.suiteLevel:'Ground floor')
   if(suiteLabel)$('region').textContent=suiteLabel
+  const libraryLabel=s.idx===1&&s.mode==='walk'&&('Library · '+(s.libraryLevel?'Floor '+s.libraryLevel:'Ground floor'))
+  if(libraryLabel)$('region').textContent=libraryLabel
   if(cameraOnly)return
   ;[...levels.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(s.quality===i)))
   let [name,region]=places[s.idx]
   if(s.idx===24&&s.mode==='walk')region=s.vsbLevel?'VSB · Floor '+s.vsbLevel:'VSB · Ground floor'
   if(suiteLabel)region=suiteLabel
+  if(libraryLabel)region=libraryLabel
   if(s.sport>0){name=sportsViews[s.sport].name;region='Sports Complex'}
   if(s.deck)region=s.deck===1?'First floor · Dining':'Second floor · Dining'
   if(s.feature==='court'){region=name;name='Badminton court'}

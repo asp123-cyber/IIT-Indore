@@ -164,8 +164,8 @@ void main(){
  bool leaf=cutout(k),blade=k>=42&&k<=45,wood=k==32,grass=k==1,glass=k==2;
  bool stone=k==0&&color.r>.56;
  vec2 st=stone?vec2(pos.x*.23+pos.z*.21,pos.y*.33+pos.z*.064):uv;
- bool signboard=(k>=20&&k<=30&&k!=27)||(k>=37&&k<=40)||k==48||k==53;
- vec4 paint=texture(atlas,vec3(st,float(stone?36:clamp(k,0,53))),signboard?-3.2:leaf?-.46:-.31);
+ bool signboard=(k>=20&&k<=30&&k!=27)||(k>=37&&k<=40)||k==48||k==53||k==56;
+ vec4 paint=texture(atlas,vec3(st,float(stone?36:clamp(k,0,56))),signboard?-3.2:leaf?-.46:-.31);
  if(mirror&&pos.y<mirrorY+.025)discard;
  if(leaf&&paint.a<.395)discard;
  vec3 albedo=color;

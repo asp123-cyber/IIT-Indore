@@ -233,4 +233,9 @@ body.clean :is(#activities,#cycling),body.riding :is(#caption,nav,#lift),body:ha
 #activities option{background:#102322;color:#fff}
 #activities :is(#sportPrev,#sportNext){padding:0 10px}
 
-#vsbSpot,#suiteSpot{max-width:155px}#vsbLevel,#suiteLevel{max-width:104px}
+#libraryView{max-width:115px}
+@media(max-width:540px){
+ #activities :is(#libraryLevel,#libraryView,#librarySpot){font-size:.82rem;max-width:28vw}
+ #activities #librarySpot{max-width:34vw}
+}
+#librarySpot,#vsbSpot,#suiteSpot{max-width:155px}#libraryLevel,#vsbLevel,#suiteLevel{max-width:104px}

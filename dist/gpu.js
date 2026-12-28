@@ -25,6 +25,7 @@ function cascade(center,sun,radius){
 function chunks(api,world){
  const f=new Float32Array(api.memory.buffer,api.address(-1),world.count*20)
  const u=new Uint32Array(f.buffer,f.byteOffset,f.length),batches=new Map()
+ const begin=world.ranges[0].first*20,end=world.ranges.at(-1).first*20
  let count=0
  for(let i=0;i<f.length;i+=20){
   let k=u[i+16]|0
@@ -32,7 +33,9 @@ function chunks(api,world){
   const far=sqrt(f[i+18]),cell=far<60?12:64
   const x=floor(f[i]/cell),z=floor(f[i+2]/cell)
   let key=k===54?'glazing:'+x+':'+z:k<0?'water':(x+z*1024)+':'+far+':'+(k===1)
-  if(!batches.has(key))batches.set(key,{indices:[],far,water:k<0,glazing:k===54,land:k===1})
+  const library=i>=begin&&i<end
+  if(library)key='library:'+key
+  if(!batches.has(key))batches.set(key,{indices:[],library,far,water:k<0,glazing:k===54,land:k===1})
   batches.get(key).indices.push(i);count++
  }
  let vertices=new Float32Array(count*30),j=0
@@ -51,9 +54,14 @@ function chunks(api,world){
     vertices[j++]=u[i+16]|0;vertices[j++]=f[i+17]
    }
   }
+  if(group.library){
+   group.source=new Uint32Array(group.indices)
+   group.data=vertices.slice(group.first*10,j)
+  }
   group.count=j/10-group.first;delete group.indices
   group.x=(x0+x1)/2;group.z=(z0+z1)/2;group.y=(y0+y1)/2
   group.radius=.5*hypot(x1-x0,y1-y0,z1-z0)
+  if(group.library)group.normalRadius=group.radius
  }
  return {vertices,groups}
 }
@@ -166,9 +174,9 @@ export function accelerate(canvas,api,world){
  texture('waves',tex,true,true)
  gl.texImage2D(tex,0,gl.RGBA8,256,256,0,gl.RGBA,gl.UNSIGNED_BYTE,noise());gl.generateMipmap(tex)
  texture('atlas',array,true,true)
- gl.texStorage3D(array,10,gl.RGBA8,512,512,54)
+ gl.texStorage3D(array,10,gl.RGBA8,512,512,57)
  const layer=(k,data)=>gl.texSubImage3D(array,0,0,0,k,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,data)
- for(let k=1;k<=53;k++)if(k!==31&&(k<42||k>=46))layer(k,pixels(k))
+ for(let k=1;k<=56;k++)if(k!==54&&k!==31&&(k<42||k>=46))layer(k,pixels(k))
  gl.generateMipmap(array)
  texture('relief',array,true,true)
  gl.texStorage3D(array,10,gl.RGBA8,512,512,6)
@@ -217,7 +225,7 @@ export function accelerate(canvas,api,world){
   return buf
  }
  function mesh(m,instance){
-  m.vao=gl.createVertexArray();gl.bindVertexArray(m.vao);buffer(m.vertices)
+  m.vao=gl.createVertexArray();gl.bindVertexArray(m.vao);m.buffer=buffer(m.vertices)
   function attr(i,n,stride,offset,divisor=0){
    gl.enableVertexAttribArray(i)
    gl.vertexAttribPointer(i,n,gl.FLOAT,false,stride*4,offset*4);gl.vertexAttribDivisor(i,divisor)
@@ -363,5 +371,22 @@ export function accelerate(canvas,api,world){
   return snapshot
  }
  if(gl.getError()!==gl.NO_ERROR)throw Error('GPU resources unavailable')
- return {frame,gl}
+ // Upload only LRC batches when switching between architectural views.
+ function refreshLibrary(){
+  const f=new Float32Array(api.memory.buffer,api.address(-1),world.count*20)
+  gl.bindBuffer(gl.ARRAY_BUFFER,terrain.buffer)
+  for(const group of terrain.groups)if(group.library){
+   const {data,source}=group
+   let dy=0
+   for(let j=0;j<source.length;j++)for(let i=0;i<3;i++){
+    const src=source[j]+i*5,dst=j*30+i*10
+    data[dst]=f[src];data[dst+1]=f[src+1];data[dst+2]=f[src+2]
+    dy=max(dy,abs(f[src+1]-group.y))
+   }
+   group.radius=max(group.normalRadius,dy+group.normalRadius)
+   gl.bufferSubData(gl.ARRAY_BUFFER,group.first*40,data)
+  }
+  cache=[];mirrorKey=''
+ }
+ return {frame,gl,refreshLibrary}
 }

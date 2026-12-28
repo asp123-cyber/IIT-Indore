@@ -89,6 +89,7 @@ export const lrcDeck=lrcSteps.base+lrcSteps.count*lrcSteps.rise
 export function lrcLevel(u,v){
  const {back,depth,count,rise,base,half,edge}=lrcSteps
  const x=Math.abs(u),front=back+depth*count
+ if((x<26&&v>=-11.1&&v<7.8)||(x<11&&v>=-20&&v<0)||(x<19&&v>=7.8&&v<12)||(x<5&&v>=12&&v<15.5))return lrcDeck
  if(x>edge||v>front||v<(x<5?15.5:20))return
  if(x>half||v<=back)return lrcDeck
  return base+rise*(front-v)/depth
@@ -201,7 +202,7 @@ export function arcadeLevel(x,z,previous){
  return previous>.92?null:undefined
 }
 export function walkLevel(x,z){
- if(x>251&&x<266&&Math.abs(z+113)<21){
+ if(x>215&&x<266&&Math.abs(z+113)<28){
   const level=lrcLevel(...lrc.inverse(x,z))
   if(level!==undefined)return level
  }

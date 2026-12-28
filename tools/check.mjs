@@ -22,7 +22,7 @@ assert.equal(world.meshes.length,30)
 assert.equal(world.instances.length,world.plants)
 assert.ok(!world.clear(47,-33),'Fountain collision')
 assert.equal(rounded(world.instances),'2f9a433622f47ccd2bd5960003866d30405ee695e3c7257c2cb7e2339355a5f2')
-assert.equal(rounded(world.solids),'3090b846c0cba256794b1d61b7349ddb38c037aacff0afdafc5b7ecd0232a20e')
+assert.equal(rounded(world.solids),'c357fcb8e8d45a12e1bd17d1445f79b539a0740ad5da3120d68f8b7e07e42d28')
 const grove=groves(world,api)
 for(const m of grove.models){
  assert.equal(m.vertices.length%30,0)
@@ -35,7 +35,7 @@ for(let q=0;q<4;q++){
 }
 import {lrc,lrcDeck,messSite,arcadeLevel,deckHeight,halls,cafes,areaPose,shade,parking,walks,residenceAt} from '../dist/layout.js'
 import {places,hostelPins,anchors,firstCafe} from '../dist/places.js'
-assert(world.count>1100000&&world.count<1250000)
+assert(world.count>1100000&&world.count<1380000)
 import {sportsViews} from '../dist/sports.js'
 for(const {name,p:[x,z]} of sportsViews)assert(world.clear(x,z),name+' arrival')
 function route(x,z,X,Z){
@@ -230,7 +230,7 @@ for(const duration of [.61,.99])for(const dir of [-1,1]){
 }
 assert(world.clear(...shade.at(0,0))&&world.ceiling(...shade.at(0,0))>3)
 assert(world.clear(...parking.at(0,0))&&world.ceiling(...parking.at(5.42,0))>3)
-assert.equal(world.solids.length,17245)
+assert.equal(world.solids.length,17748)
 assert(world.count+world.templates<api.triangleCapacity()&&world.templates>30000&&world.plants<40000)
 import {suiteFloors,suiteY,suiteStairHeight,suitePose} from '../dist/suites.js'
 import {suiteFloor} from '../dist/layout.js'
@@ -295,6 +295,50 @@ for(const [i,[id]] of Object.entries(hostelPins)){
   assert(Math.abs(anchors[i][j]-centre)<.02)
  }
 }
+// The LRC is now hollow. Keep all five storeys in the original envelope,
+// including thin lift trim that can otherwise pierce distant structures.
+import {libraryDisplay,libraryStep,libraryY,libraryPose,libraryRooms,libraryPlan} from '../dist/library.js'
+{
+ const floors=world.ranges.filter(g=>Number.isInteger(g.id))
+ assert.deepEqual(floors.map(g=>g.id),[0,1,2,3,4])
+ const start=floors[0].first,stop=world.ranges.at(-1).first
+ const stream=new Float32Array(api.memory.buffer,api.address(-1)+80*start,(stop-start)*20)
+ for(let i=0;i<stream.length;i+=20)for(let j=i;j<i+15;j+=5){
+  assert(Math.abs(stream[j]-lrc.x)<29&&Math.abs(stream[j+2]-lrc.z)<29&&stream[j+1]>0&&stream[j+1]<24,'LRC vertex outside envelope')
+ }
+ const display=libraryDisplay(api,world.ranges)
+ const before=hash(stream)
+ for(const view of ['isolate','section','explode','open']){
+  display(view,2)
+  assert.notEqual(hash(stream),before)
+ }
+ display('',0)
+ assert.equal(hash(stream),before,'Closing model views restores geometry')
+ assert.equal(libraryPlan.seatsPerRow*libraryPlan.seatRows,150)
+ for(let z=16.4;z>=-19;z-=.09){
+  assert(world.clear(...lrc.at(0,z)),'Blocked central aisle')
+  assert.equal(world.floor(...lrc.at(0,z)),lrcDeck)
+ }
+ for(let n=0;n<5;n++){
+  for(const id of [...libraryRooms[n],'liftL','liftR','left','right']){
+   const [x,y,z]=libraryPose(n,id)
+   assert(world.clear(x,z,n)&&Math.abs(y-libraryY(n)-1.68)<.001,'Library stop '+n+' '+id)
+  }
+  if(n)assert.equal(libraryStep(0,-1.5,libraryY(n)),null,'Upper atrium guard')
+  if(n===4)continue
+  for(const s of [-1,1])for(const dir of [1,-1]){
+   const from=dir===1?n:n+1
+   let y=libraryY(from)
+   for(let i=0;i<=100;i++){
+    const angle=dir*(.8-.016*i),x=s*6.8*Math.cos(angle),z=6.8*Math.sin(angle)-1.5
+    const next=libraryStep(x,z,y)
+    assert(next!=null&&Math.abs(y-next)<.08&&world.clear(...lrc.at(x,z),from),'LRC stair discontinuity')
+    y=next
+   }
+   assert.equal(y,libraryY(from+dir))
+  }
+ }
+}
 // The east gate and both waiting areas are reachable from the street.
 {
  const free=(x,z)=>world.clear(...lrc.at(x,z))
@@ -322,7 +366,7 @@ for(const [i,[id]] of Object.entries(hostelPins)){
   assert(Math.abs(u)>8||v<16||v>31,'Plant blocks LRC stairs')
  }
 }
-assert(!world.clear(115,-113)&&!world.clear(233,-112)&&world.clear(64,-113))
+assert(!world.clear(115,-113)&&world.clear(233,-112)&&world.clear(64,-113))
 for(let [name,,[x,y,z,u,v,t],[a,b,u2,v2,t2]] of places){
  assert.ok(world.clear(a,b),'Pedestrian pose inside solid at '+name)
  assert.ok(world.ceiling(x,z)<y+world.ground(x,z),'Blocked aerial pose at '+name)
@@ -347,4 +391,4 @@ for(let mode of [0,1,2]){
  api.ripple(0)
  assert(actual.every((v,i)=>v===snapshot[i]),'Animation left stale pixels')
 }
-console.log('All 39 camera pairs, 8 walk-through hostels, 204 furnished sets, 10 food stops, covered walk, courts, table tennis, collision, water, lighting and animation replay checks passed.')
+console.log('All 39 camera pairs, 5 library floors, 8 walk-through hostels, 204 furnished sets, 10 food stops, covered walk, courts, table tennis, collision, water, lighting and animation replay checks passed.')

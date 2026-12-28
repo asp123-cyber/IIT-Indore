@@ -61,6 +61,7 @@ function botanical(g,k){
   }
  }
 }
+import {libraryAtlas} from './library.js'
 export async function textures(api) {
  const canvas=document.createElement('canvas'),g=canvas.getContext('2d',{willReadFrequently:true})
  function save(k){
@@ -140,4 +141,5 @@ export async function textures(api) {
  sign(29,'HEALTH CENTRE');sportsAtlas(g);save(30)
  graphics(g,save)
  residenceGraphics(g,save,random(710))
+ libraryAtlas(g,save,random(118))
 }

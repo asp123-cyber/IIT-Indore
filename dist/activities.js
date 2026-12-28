@@ -1,3 +1,4 @@
+import {libraryPlan,libraryRooms,libraryStops} from './library.js'
 import {isSuite,suiteFloors} from './suites.js'
 import {roomsOn} from './vsb.js'
 import {sportsViews} from './sports.js'
@@ -28,6 +29,19 @@ export function activities(s,clear){
  const bike=s.bike,reduce=matchMedia('(prefers-reduced-motion: reduce)')
  let session,raf,previous,game
  const pressed=new Set()
+ const libLevel=$('libraryLevel'),libSpot=$('librarySpot')
+ const libView=$('libraryView')
+ libView.onchange=()=>{clear();s.inspectLibrary(libView.value);libView.blur()}
+ let shownLibrary=-1
+ libraryPlan.floors.forEach((name,i)=>libLevel.add(new Option(i?'Floor '+i:'Ground',i)))
+ function libraryMenu(n){
+  if(shownLibrary===n)return
+  shownLibrary=n;libLevel.value=n;libSpot.length=1
+  for(const id of [...libraryRooms[n],'liftL','liftR','left','right','entry'])
+   libSpot.add(new Option(libraryStops[id][0],id))
+ }
+ libLevel.onchange=()=>{clear();if(s.libraryView) s.inspectLibrary('isolate',+libLevel.value);else s.visitLibrary(+libLevel.value);libLevel.blur()}
+ libSpot.onchange=()=>{clear();s.visitLibrary(s.libraryLevel,libSpot.value);libSpot.value='';libSpot.blur()}
  const level=$('vsbLevel'),spot=$('vsbSpot')
  for(let n=0;n<=6;n++)level.add(new Option(n?'Floor '+n:'Ground',n))
  for(const [key,name] of Object.entries({entry:'Entrance',lobby:'Central lobby · G',westView:'Left open view',view:'Right open view',middle:'Middle corridor',left:'Left wing',right:'Right wing',mess:'Mess · G',common:'Common room · 1'}))spot.add(new Option(name,key))
@@ -258,6 +272,9 @@ export function activities(s,clear){
   shade.hidden=inside||!(s.idx===9||s.idx===29)
   $('ping').hidden=!inside
   $('run').hidden=!inside||s.suiteLevel>0
+  libLevel.hidden=libSpot.hidden=libView.hidden=s.idx!==1
+  if(libView.value!==s.libraryView)libView.value=s.libraryView
+  if(s.idx===1)libraryMenu(s.libraryLevel)
   level.hidden=spot.hidden=s.idx!==24||inside
   if(s.idx===24)showRooms(s.vsbLevel)
   if(s.idx===24&&+level.value!==s.vsbLevel)level.value=s.vsbLevel
@@ -272,7 +289,7 @@ export function activities(s,clear){
   if(sports&&+facility.value!==s.sport)facility.value=s.sport
   const dining=s.idx===7||s.idx===firstCafe+7
   for(const b of decks)b.hidden=!dining
-  ride.hidden=s.idx===24||(suite&&s.suiteLevel>0)||sports||dining||inside||(s.mode==='walk'?walkLevel(s.cam.x,s.cam.z)>.2:!hall&&!cafe&&s.idx!==9)
+  ride.hidden=s.idx===1||s.idx===24||(suite&&s.suiteLevel>0)||sports||dining||inside||(s.mode==='walk'?walkLevel(s.cam.x,s.cam.z)>.2:!hall&&!cafe&&s.idx!==9)
   if(!court.hidden)label(court.lastElementChild,s.feature==='court'?'Hostel view':'Badminton court')
   if(!shade.hidden)label(shade.lastElementChild,s.feature==='shade'?'Hostel view':'Covered walk')
   row.hidden=s.tour||cycling||Array.from(row.children).every(b=>b.hidden)

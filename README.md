@@ -26,6 +26,21 @@ Pages loads the modules in `dist`. The checked-in standalone page and screenshot
 
 ## Explore
 
+### Learning Resource Center
+
+Open `?place=1&mode=walk` for the street approach or `?place=1&floor=0&zone=atrium` to begin inside. Walk between the two round lifts and follow either curved staircase. At a lift, change floors with the floor menu to arrive at the corresponding landing. The lift transfer is immediate.
+
+- **Ground** has the circulation desk, reading room, north seminar hall and electronics lab, and faculty cabins.
+- **Floor 1** has Swadhyay, river basin research and the children's collection.
+- **Floors 2 and 3** have academic, technical, science and humanities collections.
+- **Floor 4** has research workspaces and offices.
+
+Use **Go to…** to visit a room. In **View**, drag to orbit, inspect a single floor, remove the roof, take a section through the building or separate the floors. Choose **Walk inside** to return. For example, `?place=1&floor=2&view=isolate` opens the second floor.
+
+The stair finishes, curved atrium, metal shelves, steel rails and compass inlay follow the supplied walkthrough. Room sizes, boundaries, locations, furnishing, floor heights and circulation paths are illustrative. The zoning brief is not a measured plan. Edit the provisional layout and stops in `dist/library.js`.
+
+### Campus controls
+
 - Music starts on the first campus interaction. Use the music button or B to pause and resume. The sliders panel controls volume. The track loops and pauses when the tab is hidden.
 
 - Drag to look around. The wheel or two-finger pinch changes the field of view.
@@ -55,7 +70,7 @@ Open [the local explorer](http://127.0.0.1:8033/). Use [the software renderer](h
 
 ### V3 renderer
 
-The GPU path reads the same 20-word triangle records and procedural nursery as the C renderer. The updated scene uses 622,265 static triangles, 32,634 shared prototype triangles and 35,808 plant placements. Trees are regenerated deterministically around the updated courtyards and paths. Actual submissions depend on frustum, view distance, altitude, field of view, movement and preset. `window.simrol.info` reports the main pass separately from that estimate.
+The GPU path reads the same 20-word triangle records and procedural nursery as the C renderer. The updated scene uses 1,338,069 static triangles, 32,634 shared prototype triangles and 35,502 plant placements. Trees are regenerated deterministically around the updated courtyards and paths. Actual submissions depend on frustum, view distance, altitude, field of view, movement and preset. `window.simrol.info` reports the main pass separately from that estimate.
 
 | Preset | Render limit | Near / wide shadow sizes | Ground cover range | Still reflection scale |
 | --- | --- | --- | --- | --- |

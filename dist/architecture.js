@@ -1,6 +1,7 @@
 import {buildSuite,isSuite} from './suites.js'
 import {buildVSB} from './vsb.js'
 import {sports} from './sports.js'
+import {buildLibrary} from './library.js'
 import {halls} from './layout.js'
 import {mess} from './mess.js'
 import {commonRoom,cluster,endBays} from './halls.js'
@@ -28,21 +29,38 @@ export function architecture(lib,geo){
  // West curtain wall, rounded end wings, recessed back portal, glazed return walls.
  {
   const {at,block:B,front,sign,column,solid}=local(237.1,-113.4,1.608)
+  lib.libraryMark("shell")
   library(lib,local(237.1,-113.4,1.608))
   // Keep a recessed entrance between the two street-facing wings.
-  solid(0,-1.5,64,28,25);solid(0,15.8,35,17,25);solid(-35,4,15,26,13)
+  solid(-35,4,15,26,13)
+  solid(0,22.4,22,4.8,22)
   for(const s of [-1,1]){
    solid(s*11.25,-17.75,12.5,4.5,18)
-   solid(s*25.75,-18.75,16.5,7.5,23)
+   solid(s*25.75,-15.25,13.5,15,23)
+   solid(s*29,1.8,6,19.6,21)
+   solid(s*14.5,15.8,7,8.6,21)
   }
   lib.obstacles.push([237.1,-113.4,52,65])
-  B(0,0,-2,64,21,27,white);B(0,1,7.6,61.7,15,13,glass,2)
-  B(0,16.1,6,63,4.65,9,white,18,3.3,.25);B(0,16.1,11.59,61,2.05,1.2,white,2); B(0,19,11.47,28,1.94,1.65)
-  B(0,20.4,-1,61,1,25,stone)
-  B(0,21,-1,32,1.8,24,0xf1f0ec)
-  B(0,22.8,0,30,.24,22,0xb7c4c7)
-  for(let j=0;j<10;j++)B(-13.5+3*j,23.01,0,2.7,.18,19,0x3d5667)
-  for(let y of [1,5,9.5,14,16])B(0,y,14.1,62,.46,.72)
+  // Hollow out the existing mass. Keep the silhouette, fins and west bow.
+  for(const s of [-1,1]){
+   B(s*29,0,-2,6,21,27,white)
+   B(s*18.5,0,11.27,15,21,.46,white)
+   B(s*20.9,1,13.9,19.8,15,.4,glass,2)
+   B(s*21.25,16.1,11.75,20.5,4.65,1.5,white,18,1.12,.25)
+   B(s*20.75,16.1,12.54,19.5,2.05,.12,white,2)
+   B(s*12,0,-13.65,14,21,3.3,white)
+   B(s*20,20.35,-2,24,.65,27,white)
+   B(s*12,21,-1,8,1.8,24,0xf1f0ec)
+   B(s*11.5,22.8,0,7,.24,22,0xb7c4c7)
+   for(const x of [9.6,12.8])B(s*x,23.05,0,2.7,.18,19,0x3d5667)
+   for(const y of [1,5,9.5,14,16])B(s*21,y,14.1,20,.46,.72)
+  }
+  B(0,20.35,-12.5,16,.65,6,white)
+  B(0,20.35,9,16,.65,5,white)
+  B(0,21,-10.5,16,1.8,5,white)
+  B(0,21,9.5,16,1.8,3,white)
+  B(0,22.8,-9.5,16,.24,3,0xb7c4c7)
+  B(0,22.8,9.5,16,.24,3,0xb7c4c7)
   for(let x of [-1,1]){
    B(x*26,0,-15,12,22,14);B(x*22.2,0,-17,6,23.1,12)
    for(let j=0;j<4;j++)for(let i=0;i<5;i++)front(x*(30.4-j*2.6),.77+4.33*i,-22.05,1.24,3.85,white,2,.14,.4,true)
@@ -65,7 +83,7 @@ export function architecture(lib,geo){
     let u=i*.125,v=(i+1)*.125
     tri([X,y+h,Z,v,0],[x,y+h,z,u,0],[x,y,z,u,h/10],col,k,l)
     tri([x,y,z,u,h/10],[X,y,Z,v,h/10],[X,y+h,Z,v,0],col,k,l)
-    tri([at(offset,z0)[0],y+h,at(offset,z0)[1]],[X,y+h,Z],[x,y+h,z],k?0xd9dad8:col,0,.93)
+    if(y!==7.3)tri([at(offset,z0)[0],y+h,at(offset,z0)[1]],[X,y+h,Z],[x,y+h,z],k?0xd9dad8:col,0,.93)
    }
   }
   arc(17.7,12.7,.18,20.8,0xefedfc,2);arc(18,12.93,7.3,.36,white)
@@ -86,6 +104,8 @@ export function architecture(lib,geo){
    B(x,3.82,3,w+.58,.64,d+.4)
    for(let j=-1;j<=1;j++)B(x+j*(w/2-.85),0,2.86+d/2,.6,h,1)
   }
+  buildLibrary(lib)
+  lib.libraryMark("end")
   plane(235,-113,58,91,.052,0xfff5eb,4,.036)
   for(let i=0;i<5;i++)B(0,.101+i*.094,28-i*.46,17.7,.105,.51,0xcfc3ad)
   for(let i of [-1,1]){

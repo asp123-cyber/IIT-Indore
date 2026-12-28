@@ -10,7 +10,7 @@ typedef unsigned char B;
 #define MAP 3072
 #define FINE 1536
 #define DENSITY 13.f
-#define MAXTRI 1300000
+#define MAXTRI 1450000
 #define GLAZING 54
 API int triangleCapacity(void){return MAXTRI;}
 typedef struct {float x,y,z,u,v;} Point;
@@ -21,7 +21,7 @@ static Triangle tris[MAXTRI];
 static float depth[W*H], shade[MAP*MAP],nearShade[FINE*FINE],*shadowTarget;
 static float nearX,nearZ;
 static U buffer[W*H], reflection[960*625], sky[4096*1024];
-static U tex[GLAZING][350000];
+static U tex[57][350000];
 static int n,w,h,ww,hh,tod,fast,livingPass;
 static U cached[W*H],graded[W*H];
 static float zcache[W*H];
@@ -387,6 +387,7 @@ API void contact(float x,float z){
   }
  }
 }
+API void regroup(void){grouped=0;}
 API void bake(int num,float x,float z,int mode){
  n=num;if(!grouped)groupMesh();tod=mode;mir=0;w=h=MAP;
  zoom=mode==1?4.35f:4.8f;offx=x-MAP/(2*zoom);offz=z-MAP/(2*zoom);

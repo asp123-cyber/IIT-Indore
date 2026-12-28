@@ -123,8 +123,12 @@ function libraryForecourt(k){
  // recess the inner glazing behind a sheltered, unfurnished threshold.
  B(0,.07,17.75,10,y-.075,4.5,stone)
  floor(0,17.75,10,4.5,y,0xeee9df,46,5,2.25)
- B(0,y,15.58,10,5.95,.12,0xbadbea,2,0,1,.55)
- solid(0,15.58,10,.12,7.3)
+ // Open passage into the atrium. The transom closes the space above it.
+ B(0,4.5,15.58,10,2.22,.12,0xbadbea,2,0,1,.22)
+ for(const s of sides){
+  B(s*4.18,y,15.58,1.64,3.72,.12,ink)
+  solid(s*4.18,15.58,1.64,.12,4.5)
+ }
  B(0,6.72,17.78,10,.58,4.56,pearl)
  B(0,5.08,20.03,10.12,2.2,.2,ivory,2,0,.98,.19)
  B(0,4.82,20.36,11.3,.3,2.42,ink)
@@ -149,10 +153,10 @@ function libraryForecourt(k){
   for(const x of [1.28,3.86]){
    B(s*x,4.73,21,.72,.036,.11,0xffedba,31)
    B(s*x,6.685,17.7,.19,.045,1.86,0xffedba,31)
-   B(s*x,y,15.69,.09,5.94,.12,ink)
+   B(s*x,4.5,15.69,.09,2.22,.12,ink)
   }
  }
- lib.roofs.push({frame:lrc,w:35,d:48,h:23.2})
+ lib.roofs.push({frame:lrc,w:64,d:48,h:23.2})
 }
 
 function timberSeat(k,w,y){
