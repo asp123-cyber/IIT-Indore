@@ -21,7 +21,7 @@ assert.equal(hash(file('places.js').toString().replaceAll('\r','')),'6e7e385dd96
 assert.equal(world.meshes.length,30)
 assert.equal(world.instances.length,world.plants)
 assert.ok(!world.clear(47,-33),'Fountain collision')
-assert.equal(rounded(world.instances),'e763759f469c09bd2564a21a6281f51a3748a4d2c38ba24ee539b1fd753c3e0a')
+assert.equal(rounded(world.instances),'42a3d0cef851ca2af401ae924d7d4826839001e7953b664c39fbb484837d23f5')
 assert.equal(rounded(world.solids),'c524385448df749f50e075b7469587b160d3a0b31f5a1bcf97414e6550a73c2b')
 const grove=groves(world,api)
 for(const m of grove.models){
@@ -206,7 +206,13 @@ for(const {court,door,index} of halls){
  assert(world.clear(...court.at(0,index===22?8.35:10.4)),'Court view')
  for(let v=-11;v>=-14.2;v-=.1)assert(world.clear(...door.at(0,v)),'Rear exit '+index)
 }
-assert(walks.reduce((sum,s)=>sum+s.w,0)>410)
+assert(walks.reduce((sum,s)=>sum+s.w,0)>750)
+for(const [x,z] of [[545,-427],[516,-354],[486,-278],[457,-205],[445,-186],[403,-186],[278,-276],[313.6,-361.3],[345.8,-437.1]]){
+ assert(world.ceiling(x,z)<1,'Canopy blocks a junction '+[x,z])
+}
+for(const [x,z] of [[530,-390],[502,-319],[473,-245],[355,-188]]){
+ assert(world.ceiling(x,z)>3&&world.clear(x,z),'Missing shade on hostel path '+[x,z])
+}
 for(const {site,w} of walks)for(let x=-w/2+.01;x<w/2;x+=.5){
  const p=site.at(x,0)
  assert(world.clear(...p)&&world.ceiling(...p)>3,'Covered walk route')

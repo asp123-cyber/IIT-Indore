@@ -58,10 +58,32 @@ export const shade=frame(...row.at(31.2,22.7),row.a)
 // Trace the hostel-side footpath in the same coordinate system as the food stalls.
 // Continue round CVR at the north end, and turn toward the PODs at the south end.
 const bends=[[13.03,79.94],[1,48],[-8.49,22.7],[70.89,22.7],[175,23.8],[252,25.4],[316,24.2],[322,26],[331,35],[335,42],[337,67]]
-export const walks=bends.slice(1).map(([x,z],i)=>{
- const [a,b]=bends[i],w=Math.hypot(x-a,z-b)
- return {site:frame(...row.at((x+a)/2,(z+b)/2),row.a+Math.atan2(z-b,x-a)),w,n:Math.round(w/3.78)}
-})
+// Trim the canopy itself at road mouths, so the map, roof and columns agree.
+// Inset the east walk from the road, then turn west to meet the Food Street shade.
+const east=[[546.85,-431.21],[515.83,-354.10],[485.68,-277.87],[457.38,-205.27],
+ [446,-184.65],[402.74,-186.34]]
+const route=[...east,...bends.map(([x,z])=>row.at(x,z))]
+// Distances to omit at the start and end of each run. Leave space for the
+// diagonal path into the APJ junction and the connecting POD footpath.
+const gaps=[[5,5],[5,10],[5,5],[5,4],[4,2.5],[2.5,0]]
+export const walks=[]
+function span(x,z,X,Z,from,to){
+ const angle=Math.atan2(Z-z,X-x),w=to-from
+ const site=frame(x+Math.cos(angle)*(to+from)/2,z+Math.sin(angle)*(to+from)/2,angle)
+ walks.push({site,w,n:Math.max(1,Math.round(w/3.78))})
+}
+for(let i=0;i<route.length-1;i++){
+ const [x,z]=route[i],[X,Z]=route[i+1],d=Math.hypot(X-x,Z-z)
+ const [head,tail]=gaps[i]||[0,0]
+ // The west road crosses three side streets between Food Street and CVR.
+ const cuts=[[],[],[],[[6.6,16.6],[d-5,d]],[[0,5]],[[0,10.5]]][i-east.length]||[]
+ let start=head
+ for(const [lo,hi] of cuts){
+  if(lo>start)span(x,z,X,Z,start,lo)
+  start=hi
+ }
+ if(start<d-tail)span(x,z,X,Z,start,d-tail)
+}
 export const shadePose=[...row.point(155,167,-94),...row.point(161,0,47)]
 export const vsb=residenceAt(24)
 export const rise=3.65

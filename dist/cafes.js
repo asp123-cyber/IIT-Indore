@@ -238,18 +238,21 @@ export function dining(lib){
   const canopy=kit(lib,site),step=w/n
   for(let i=0;i<n;i++,phase++){
    const x=(i+.5)*step-w/2,col=[0x316dac,0x357f87,0xd4a837,0xe18132,0xbf4345][phase%5]
-   const [X,Z]=site.at(x,0),[u,v]=row.inverse(X,Z)
-   const crossing=v<31&&[83,175,257].some(p=>Math.abs(u-p)<5)
-   const level=3.31
-   if(!crossing)canopy.floor(x,0,step+.02,2.84,.164,0xddc9ae)
-   canopy.B(x,level,0,step-.035,.156,3.02,col)
+   const [X,Z]=site.at(x,0),level=3.31
+   canopy.floor(x,0,step+.02,2.84,.164,0xddc9ae)
+   // Continuous top, underside and folded side panels without hidden box ends.
+   canopy.floor(x,0,step,3.02,level+.156,col)
+   canopy.floor(x,0,step,3.02,level,col)
    for(const s of pair){
-    canopy.B(x,level-.62,1.47*s,step-.035,.68,.098,col)
-    if(!crossing)canopy.B(x,.135,1.18*s,.14,3.18,.15,aluminium)
+    canopy.face(x,level-.62,1.51*s,step,.776,col)
+    canopy.face(x,level-.62,1.42*s,step,.62,col)
+    canopy.floor(x,1.465*s,step,.09,level-.62,col)
+    canopy.B(x,.135,1.18*s,.14,3.18,.15,aluminium)
    }
    lib.obstacles.push([X,Z,5,6])
    if(phase%3===0)canopy.B(x,level-.08,0,1.21,.078,.155,cream,31)
   }
+  for(const s of pair)canopy.sub(s*w/2,0,s*PI/2).face(0,3.31,0,3.02,.156,aluminium)
   lib.roofs.push({frame:site,w,d:3.04,h:3.48})
  }
  // Two rows on the hostel side of the last canopy span, clear of the footway.
