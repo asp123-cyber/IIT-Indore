@@ -2,7 +2,7 @@ import {buildSuite,isSuite} from './suites.js'
 import {buildVSB} from './vsb.js'
 import {sports} from './sports.js'
 import {buildLibrary} from './library.js'
-import {halls} from './layout.js'
+import {halls,mph} from './layout.js'
 import {mess} from './mess.js'
 import {commonRoom,cluster,endBays} from './halls.js'
 import {library,tower,residence,pod,bridge,precinct} from './detail.js'
@@ -415,12 +415,72 @@ export function architecture(lib,geo){
   }
   if(name.startsWith('Central Dinn'))mess(lib)
   if(name.startsWith('Multi Purpose')){
-   let {block:B,pt,solid}=local(x,z,.046)
-   for(let m of [-1,1]){
-    quad(pt(-31,7,m*19),pt(31,7,m*19),pt(31,12,0),pt(-31,12,0),0xa7482f,0,m>0?.88:.61)
-    for(let i=-5;i<=5;i++)B(i*5.9,0,m*17,.48,7.6,.48)
+   const {block:B,at,pt,solid,column}=local(x,z,mph.a)
+   const red=0xb83f27,rail=0x823727,tile=0x984535,trim=0xe6e4dc
+   const bar=(a,b,t=.085,col=trim)=>beam(pt(...a),pt(...b),t,col)
+   const glow=(i,y,j)=>{let [u,v]=at(i,j);cyl(u,y,v,.16,.17,0xffedc4,8,31)}
+   // Raised tiled plinth with a broad stair on the road side.
+   B(0,0,0,62,.66,34,rail)
+   B(0,.66,0,62,.06,34,0xe3d9ca)
+   for(let i=-30;i<=30;i+=2)B(i,.72,0,.018,.009,34,0xb09e89)
+   for(let j=-16;j<=16;j+=2)B(0,.72,j,62,.009,.018,0xb09e89)
+   for(let i=0;i<3;i++){
+    B(0,0,17.35+i*.7,12,.57-i*.15,.7,0xab6351)
+    B(0,.54-i*.15,17.68+i*.7,12,.03,.06,stone)
+    for(let u=-5;u<=5;u+=2)B(u,.46-i*.15,17.71+i*.7,.32,.055,.04,0xffdc9d,31)
    }
-   plane(x,z,62,39,.12,0xddd2c0);B(24,0,0,12,7,33,white,18);solid(24,0,12,33,7)
+   B(24,0,0,12,7,32,white,18);solid(24,0,12,32,7)
+   // Raised central roof with glazed clerestory above the two lower eaves.
+   for(const s of [-1,1]){
+    const sheet=(a,h,b,H,col)=>{
+     quad(pt(-32,h,a*s),pt(32,h,a*s),pt(32,H,b*s),pt(-32,H,b*s),col,0,s>0?.86:.66)
+     quad(pt(-32,h-.12,a*s),pt(32,h-.12,a*s),pt(32,H-.12,b*s),pt(-32,H-.12,b*s),0xb7aa98)
+     B(0,h-.19,a*s,64,.22,.16,rail)
+     for(let i=-32;i<=32;i++)bar([i,h-.15,a*s],[i,H-.15,b*s],.045,stone)
+    }
+    sheet(19,7.15,7,9.2,tile)
+    sheet(7.7,10.7,0,12.1,0x9e4231)
+    B(0,9.15,7*s,63.8,1.5,.09,0x263845,2)
+    for(let i=-32;i<=32;i+=2)B(i,9.1,7*s,.075,1.65,.16,trim)
+    for(const j of [7,16]){
+     const h=j===7?8.1:6.35
+     for(const y of [h,h+.92])B(0,y,j*s,62,.13,.14,trim)
+     for(let i=-30;i<30;i+=1.5)
+      bar([i,h+(i%3?0:.92),j*s],[i+1.5,h+(i%3?.92:0),j*s])
+    }
+    for(let i=-30;i<=30;i+=6){
+     if(i!==0||s<0){
+     column(i,0,16*s,.39,6.5,red,16)
+     column(i,.72,16*s,.48,.17,rail)
+     solid(i,16*s,.8,.8,6.5)
+     }else B(0,6.23,16,12,.22,.35,trim)
+     for(let j=0;j<=16;j+=2){
+      const h=9.45-j*.19
+      bar([i,h,j*s],[i,h-.38,(j+2)*s],.14)
+      bar([i,h+.89,j*s],[i,h+.51,(j+2)*s],.11)
+      bar([i,h+(j%4?.89:0),j*s],[i,h+(j%4?-.38:.51),(j+2)*s])
+     }
+     for(const j of [5,13]){
+      const h=9-j*.19
+      column(i,h-.38,s*j,.036,.55,steel)
+      glow(i,h-.5,j*s)
+     }
+    }
+    for(let i=-30;i<30;i+=6){
+     if(s===1&&i>=-6&&i<6)continue
+     for(const [y,h] of [[.72,.43],[1.68,.12]])B(i+3,y,s*16,6,h,.34,rail)
+     for(let n=1;n<10;n++){
+      column(i+n*.6,1.15,s*16,.085,.53,rail,6)
+      column(i+n*.6,1.27,s*16,.14,.19,rail,6)
+     }
+     solid(i+3,s*16,6,.34,1.8)
+    }
+    for(const i of [7,13,19,25]){
+     B(s*i,.12,18.4,.18,.82,.18,steel)
+     glow(s*i,.94,18.4)
+    }
+   }
+   lib.roofs.push({frame:mph,w:64,d:38,h:12.2})
    obstacles.push([x,z,w,d])
   }
   if(/Vidyanchal|Health Centre|Suvidha|Fresco|Workshop|CITC|SIC|Kendriya|ESS |Laundry/.test(name)){

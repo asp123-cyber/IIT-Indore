@@ -3,7 +3,7 @@ import {isSuite,suiteFloors,suiteY,suiteStairHeight,suitePose} from './suites.js
 import {lrc,vsb,vsbLounge,rise,wingEnd} from './layout.js'
 import {vsbPose,vsbFloor,stairHeight,lifts,stairs,inOpenView} from './vsb.js'
 import {sportsViews} from './sports.js'
-import {suiteFloor,messSite,deckHeight,arcadeLevel,halls,residenceAt,walkLevel,inRoom,areaPose,shadePose,cafes,row} from './layout.js'
+import {suiteFloor,mph,messSite,deckHeight,arcadeLevel,halls,residenceAt,walkLevel,inRoom,areaPose,shadePose,cafes,row} from './layout.js'
 import {accelerate} from './gpu.js'
 import {drift} from './air.js'
 import {build,clamp,smooth} from './world.js'
@@ -158,6 +158,7 @@ export async function boot(){
   dismount()
   idx=n>=3?firstCafe+7:7
   feature='';mode='walk';deck=n<3?n:0
+  if(n===5){idx=7;feature='mph';return frameView([...mph.point(4,1.8,25),...mph.point(-2,4,11)],80)}
   const p=messSite.point,y=1.85+deck*deckHeight
   if(n===4)frameView([...p(-37.4,6.62,26),...p(-31,5.9,12)],72)
   else if(n===3)frameView([...p(-32,2,40),...p(-32,2,15)],80)
@@ -538,7 +539,7 @@ export async function boot(){
  if(idx===1&&query.has('floor'))visitLibrary(+query.get('floor'),query.get('zone'))
  if(idx===1&&query.has('view'))inspectLibrary(query.get('view'))
  if(idx===11&&query.has('sport'))visitSport(Number(query.get('sport')))
- if(sceneMode==='dining'&&idx===7)visitDining(clamp(Math.trunc(Number(query.get('floor'))||0),0,4))
+ if(sceneMode==='dining'&&idx===7)visitDining(clamp(Math.trunc(Number(query.get('floor'))||0),0,5))
  if(sceneMode==='room')visitRoom()
  if(idx===24&&sceneMode!=='room'&&query.has('floor'))visitVSB(+query.get('floor'),query.get('zone')||'middle')
  if(isSuite(idx)&&sceneMode!=='room'&&query.has('floor'))visitSuite(+query.get('floor'),query.get('zone')||'common',idx)

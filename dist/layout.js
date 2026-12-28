@@ -201,7 +201,14 @@ export function arcadeLevel(x,z,previous){
  }
  return previous>.92?null:undefined
 }
+// Centre of mapped lot 1369533820.
+export const mph=frame(595.185,-80.1,.046)
 export function walkLevel(x,z){
+ if(x>560&&x<630&&z> -102&&z< -58){
+  const [i,j]=mph.inverse(x,z)
+  if(Math.abs(i)<=31&&Math.abs(j)<=17)return .73
+  if(Math.abs(i)<=6&&j>17&&j<19.1)return .57-.15*Math.floor((j-17)/.7)
+ }
  if(x>215&&x<266&&Math.abs(z+113)<28){
   const level=lrcLevel(...lrc.inverse(x,z))
   if(level!==undefined)return level

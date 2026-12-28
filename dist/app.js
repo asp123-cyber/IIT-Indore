@@ -153,6 +153,7 @@ function setup(s){
   if(libraryLabel)region=libraryLabel
   if(s.sport>0){name=sportsViews[s.sport].name;region='Sports Complex'}
   if(s.deck)region=s.deck===1?'First floor · Dining':'Second floor · Dining'
+  if(s.feature==='mph'){region='Near Central Dining Hall';name='Multi-Purpose Hall'}
   if(s.feature==='court'){region=name;name='Badminton court'}
   if(s.feature==='shade'){region='PODs · DAH · CVR';name='Covered walk'}
   $('name').textContent=name;$('name').classList.toggle('long',name.length>18);$('region').textContent=region

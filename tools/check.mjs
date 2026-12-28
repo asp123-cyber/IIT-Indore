@@ -22,7 +22,7 @@ assert.equal(world.meshes.length,30)
 assert.equal(world.instances.length,world.plants)
 assert.ok(!world.clear(47,-33),'Fountain collision')
 assert.equal(rounded(world.instances),'fcf9015949c602d900977e3408fb77eb0f50dab1b7d41cf6f8361ddc93a7ec20')
-assert.equal(rounded(world.solids),'b507e47caffa86a8ee251aba67ed78f7df02aceb764e47bb5781639401752933')
+assert.equal(rounded(world.solids),'bdbc58cba2af86868160bb4c764290aa75fd6d4682121e73d05a2aa58a006863')
 const grove=groves(world,api)
 for(const m of grove.models){
  assert.equal(m.vertices.length%30,0)
@@ -33,7 +33,7 @@ for(let q=0;q<4;q++){
  assert.ok(models.some(m=>m.vertices.length>30000),'Missing 3D trees')
  for(const m of models)assert.ok(m.instances.subarray(0,m.count*8).every(Number.isFinite))
 }
-import {lrc,lrcDeck,messSite,arcadeLevel,deckHeight,halls,cafes,areaPose,shade,parking,walks,residenceAt} from '../dist/layout.js'
+import {mph,walkLevel,lrc,lrcDeck,messSite,arcadeLevel,deckHeight,halls,cafes,areaPose,shade,parking,walks,residenceAt} from '../dist/layout.js'
 import {places,hostelPins,anchors,firstCafe} from '../dist/places.js'
 assert(world.count>1100000&&world.count<1380000)
 import {sportsViews} from '../dist/sports.js'
@@ -199,6 +199,11 @@ for(const x of [-5.5,5.5]){
  assert(world.clear(...canopy.at(x,1)),'Clear walking lane by cycles')
 }
 for(let x=-17;x<=17;x+=.25)assert(world.clear(...vsb.site.at(x,-23)),'VSB rear garden')
+assert(world.clear(...mph.at(4,25)))
+for(let j=20;j>=0;j-=.25)assert(world.clear(...mph.at(0,j)),'MPH entry '+j)
+assert(world.ceiling(...mph.at(0,0))>=12)
+assert(!world.clear(...mph.at(9,16)))
+assert.deepEqual([18.8,18,17.3,15].map(j=>Math.round(walkLevel(...mph.at(0,j))*100)),[27,42,57,73])
 for(let v=44;v>=29;v-=.25)assert(world.clear(...messSite.at(0,v)),'Dining portico approach '+v)
 for(const [u,v] of [[5.4,19],[0,32],[-32,40]])assert(world.clear(...messSite.at(u,v)),'Dining entry')
 for(let v=42;v>=12.7;v-=.25)assert(world.clear(...messSite.at(-32,v)),'Amul aisle '+v)
@@ -246,7 +251,7 @@ for(const duration of [.61,.99])for(const dir of [-1,1]){
 }
 assert(world.clear(...shade.at(0,0))&&world.ceiling(...shade.at(0,0))>3)
 assert(world.clear(...parking.at(0,0))&&world.ceiling(...parking.at(5.42,0))>3)
-assert.equal(world.solids.length,17741)
+assert.equal(world.solids.length,17780)
 assert(world.count+world.templates<api.triangleCapacity()&&world.templates>30000&&world.plants<40000)
 import {suiteFloors,suiteY,suiteStairHeight,suitePose} from '../dist/suites.js'
 import {suiteFloor} from '../dist/layout.js'
