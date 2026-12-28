@@ -12,6 +12,8 @@ The sports entrance leads to coolers and the pool on the left, with the gym and 
 
 Use **Map → Hostels** to select a residence. **Walk** faces the entrance. Follow the central path or select **Common room** to go inside. Use **Entrance** to return outside. The [VSB / BH07 courtyard](https://asp123-cyber.github.io/IIT-Indore/?place=24) and [APJ common room](https://asp123-cyber.github.io/IIT-Indore/?place=27&mode=room) interpret the supplied photographs. Seven hostels have ground-floor lounges. VSB has a different floor plan.
 
+APJ, CVR, HJB, DAH North and DAH South have six sets per floor. J. C. Bose has four per floor and PM-AJAY has two facing the rear gallery. Each set has four bedrooms, a shared living room, a pantry, wardrobe storage and two washrooms. These layouts and set numbers are estimates. Use **Floor → Go to…** to choose a set, or open [APJ set 201](https://asp123-cyber.github.io/IIT-Indore/?place=27&floor=2&zone=U1). Walk through the doorway to explore. VSB retains its separate twin-room layout.
+
 [CVR Hostel](https://asp123-cyber.github.io/IIT-Indore/?place=8) uses the neighbouring DAH design. Its entrance faces the covered walk, with 24 bicycles parked beside the canopy.
 
 At the [Amul steps](https://asp123-cyber.github.io/IIT-Indore/?place=7&mode=dining&floor=3), HDFC is on the right. Follow the curved stairs on the left to the open landing or walk between the tables to Amul. Turn right between the tables to reach the dining hall. The Lobby, 1st and 2nd buttons take you to the three modelled dining levels. The floor count and dimensions are estimates. The Terrace button takes you to the open landing.
@@ -90,6 +92,7 @@ The earlier south J. C. Bose label on way 1369519125 remains searchable as a sep
 | dist/campus.json | ODbL map derivative with way IDs, source dates for polygons, roads, boundary and point references |
 | dist/terrain.bin | Smoothed, resampled signed 16-bit decimetres relative to 585 m, 221 square samples, little endian |
 | dist/world.js | Engine geometry, terrain, roads, lake, planting, collision checks |
+| dist/layout.js, dist/suites.js | Hostel plans, five-room sets, galleries, stairs and floor navigation |
 | dist/architecture.js, dist/detail.js | Landmark meshes, local frames and architectural details |
 | dist/gpu.js, dist/shaders.js | WebGL2 batches, maps, targets, render passes and GLSL ES 3.00 |
 | dist/groves.js | Instanced plant LOD, ground cover tiles and planting mask |

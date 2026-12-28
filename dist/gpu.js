@@ -31,7 +31,7 @@ function chunks(api,world){
   if(k>=5&&k<=14)continue
   const far=sqrt(f[i+18]),cell=far<60?12:64
   const x=floor(f[i]/cell),z=floor(f[i+2]/cell)
-  let key=k===54?'glazing':k<0?'water':(x+z*1024)+':'+far+':'+(k===1)
+  let key=k===54?'glazing:'+x+':'+z:k<0?'water':(x+z*1024)+':'+far+':'+(k===1)
   if(!batches.has(key))batches.set(key,{indices:[],far,water:k<0,glazing:k===54,land:k===1})
   batches.get(key).indices.push(i);count++
  }
@@ -228,7 +228,7 @@ export function accelerate(canvas,api,world){
   m.vertices=null
  }
  const terrain=chunks(api,world),plants=groves(world,api)
- const panes=terrain.groups.find(g=>g.glazing)
+ const glazing=terrain.groups.filter(g=>g.glazing)
  const lake=terrain.groups.find(g=>g.water)
  const lamps=gl.createVertexArray()
  gl.bindVertexArray(lamps);buffer(new Float32Array(world.lights.flat()))
@@ -329,10 +329,12 @@ export function accelerate(canvas,api,world){
   bind(scene)
   use('water',{...common,hasMirror:reflect===true})
   gl.bindVertexArray(terrain.vao);gl.drawArrays(gl.TRIANGLES,lake.first,lake.count);counters.triangles+=lake.count/3
-  if(panes&&hypot(cam.x-panes.x,cam.z-panes.z)<240){
+  if(glazing.length){
    gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false)
    use('terrain',common);gl.bindVertexArray(terrain.vao)
-   gl.drawArrays(gl.TRIANGLES,panes.first,panes.count);counters.triangles+=panes.count/3
+   for(const panes of glazing)if(hypot(cam.x-panes.x,cam.z-panes.z)<240){
+    gl.drawArrays(gl.TRIANGLES,panes.first,panes.count);counters.triangles+=panes.count/3
+   }
    gl.depthMask(true);gl.disable(gl.BLEND)
   }
   if(light===2||hypot(cam.x-47,cam.z+33)<235){

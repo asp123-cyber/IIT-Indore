@@ -22,7 +22,7 @@ assert.equal(world.meshes.length,30)
 assert.equal(world.instances.length,world.plants)
 assert.ok(!world.clear(47,-33),'Fountain collision')
 assert.equal(rounded(world.instances),'42a3d0cef851ca2af401ae924d7d4826839001e7953b664c39fbb484837d23f5')
-assert.equal(rounded(world.solids),'5a0305ebf98be5b6fdeb715a3b39f3f0381fe1aa5da6818b50eb02c1ec9bf389')
+assert.equal(rounded(world.solids),'b968a82e9692019fb116c4951229e832ef5580891b33aa5ef507e8832d9236a9')
 const grove=groves(world,api)
 for(const m of grove.models){
  assert.equal(m.vertices.length%30,0)
@@ -35,7 +35,7 @@ for(let q=0;q<4;q++){
 }
 import {messSite,arcadeLevel,deckHeight,halls,cafes,areaPose,shade,parking,walks,residenceAt} from '../dist/layout.js'
 import {places,hostelPins,anchors,firstCafe} from '../dist/places.js'
-assert(world.count>600000&&world.count<650000)
+assert(world.count>1100000&&world.count<1250000)
 import {sportsViews} from '../dist/sports.js'
 for(const {name,p:[x,z]} of sportsViews)assert(world.clear(x,z),name+' arrival')
 function route(x,z,X,Z){
@@ -230,8 +230,64 @@ for(const duration of [.61,.99])for(const dir of [-1,1]){
 }
 assert(world.clear(...shade.at(0,0))&&world.ceiling(...shade.at(0,0))>3)
 assert(world.clear(...parking.at(0,0))&&world.ceiling(...parking.at(5.42,0))>3)
-assert.equal(world.solids.length,5008)
+assert.equal(world.solids.length,17219)
 assert(world.count+world.templates<api.triangleCapacity()&&world.templates>30000&&world.plants<40000)
+import {suiteFloors,suiteY,suiteStairHeight,suitePose} from '../dist/suites.js'
+import {suiteFloor} from '../dist/layout.js'
+assert(!residenceAt(24).plan)
+for(const hall of halls.filter(h=>h.plan)){
+ const p=hall.plan,count=suiteFloors(hall),id=hall.index
+ assert.deepEqual([count,p.units.length,p.stairs.length,p.lifts.length],
+  id===22?[6,2,2,4]:id===10?[9,4,4,4]:[id===27?6:5,6,4,4])
+ for(let n=0;n<count;n++){
+  const tag=hall.name+' floor '+n+' '
+  const free=(x,z)=>suiteFloor(x,z,n,hall)&&world.clear(...hall.site.at(x,z),n)
+  const keys=['common','left','right','rear',...p.lifts.map((_,i)=>'L'+(i+1)),
+   ...p.stairs.map((_,i)=>'S'+(i+1)),...p.units.map(([slot])=>'U'+slot)]
+  for(const key of keys)assert(free(...suitePose(n,key,hall)),tag+key)
+  const mid=(p.inner+p.outer)/2
+  for(let x=-mid;x<=mid;x+=.25){
+   assert(free(x,p.front+1.3),tag+'front gallery '+x)
+   if(n||!p.gap||Math.abs(x)>p.gap+.55)assert(free(x,(p.rear+p.bridge)/2),tag+'bridge '+x)
+  }
+  for(let z=p.start+.65;z<p.end-.65;z+=.23)for(const s of [-1,1])
+   assert(free(s*mid,z),tag+'spine '+[s,z])
+  for(const [slot,x,z,a] of p.units){
+   const c=Math.cos(a),sn=Math.sin(a)
+   const uf=(u,v)=>free(x+c*u-sn*v,z+sn*u+c*v)
+   const set=tag+'set '+slot+' '
+   if(!n)assert.equal(world.floor(...hall.site.at(x+4*sn,z-4*c)),.64)
+   for(let v=1.2;v>=-10.8;v-=.2)if(v<-8.5||v>-6.3)assert(uf(0,v),set+'hall '+v)
+   for(const u of [-.8,.8])for(let v=-5.5;v>=-9.3;v-=.2)assert(uf(u,v),set+'sofa aisle '+[u,v])
+   for(let u=0;u>=-4.2;u-=.2)assert(uf(u,-2.55),set+'wardrobes '+u)
+   for(const v of [-.9,-2.7])for(let u=0;u<=4.6;u+=.2)assert(uf(u,v),set+'washroom '+[u,v])
+   for(const side of [-1,1])for(const v of [-5,-9.8])
+    for(let d=0;d<=3.8;d+=.2)assert(uf(side*d,v),set+'bedroom '+[side,v,d])
+   assert(!uf(0,-11.5)&&!uf(-5.6,-1.8)&&!uf(0,-7.4),set+'barriers')
+  }
+ }
+ for(const [x,z] of p.stairs){
+  assert(!world.clear(...hall.site.at(x-.95,z+.4),count-1),hall.name+' top-floor guard')
+  assert(world.clear(...hall.site.at(x+.95,z+.4),count-1),hall.name+' top-floor descent')
+  for(let n=0;n<count-1;n++)for(const up of [true,false]){
+   const path=[[-.95,.4],[-.95,4.8],[.95,4.8],[.95,.4]]
+   if(!up)path.reverse()
+   let y=suiteY(n+(up?0:1))
+   for(let j=1;j<path.length;j++)for(let i=1;i<=48;i++){
+    const [u,v]=path[j-1].map((p,m)=>p+(path[j][m]-p)*i/48)
+    let next=suiteStairHeight(x+u,z+v,y,hall)
+    if(next===undefined){
+     const lv=Math.round(y<4.25?(y-.64)/3.61:1+(y-4.25)/3.26)
+     assert(world.clear(...hall.site.at(x+u,z+v),lv),hall.name+' stair threshold')
+     next=suiteY(lv)
+    }
+    assert(next!==null&&Math.abs(next-y)<.12,hall.name+' broken stair '+[x,z,n,up,u,v])
+    y=next
+   }
+   assert(Math.abs(y-suiteY(n+(up?1:0)))<.001)
+  }
+ }
+}
 for(const [i,[id]] of Object.entries(hostelPins)){
  const p=geo.lots.find(row=>row[0]===id)[2]
  for(const j of [0,1]){
@@ -264,4 +320,4 @@ for(let mode of [0,1,2]){
  api.ripple(0)
  assert(actual.every((v,i)=>v===snapshot[i]),'Animation left stale pixels')
 }
-console.log('All 39 camera pairs, 8 walk-through hostels, 10 food stops, covered walk, courts, table tennis, collision, water, lighting and animation replay checks passed.')
+console.log('All 39 camera pairs, 8 walk-through hostels, 204 furnished sets, 10 food stops, covered walk, courts, table tennis, collision, water, lighting and animation replay checks passed.')

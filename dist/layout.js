@@ -7,6 +7,55 @@ export function frame(x,z,a=0){
  const rect=(l,t,w,d)=>[[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].map(([i,j])=>at(l+i*w/2,t+j*d/2))
  return {x,z,a,at,inverse,point,rect}
 }
+// One plan drives slabs, doors, destinations and the walkable outline.
+// Suites are 12 m across by 11.6 m deep. Rotate the narrow block's sets
+// towards its rear courtyard gallery instead of shrinking the bedrooms.
+export const unitDepth=11.6
+export const unitHalfW=6
+function suitePlan(index,D){
+ const narrow=index===22,short=index===10
+ const floors=short?9:narrow||index===27?6:5
+ const inner=narrow?14.8:short?27.6:20,outer=inner+2.4
+ const front=D-12,lobby=front+2.6
+ const rear=narrow?1+unitDepth-D:4.8-D,bridge=rear+(narrow?2.6:3.8)
+ // End the corridor just past the last doorway, flush with the rear bridge.
+ const end=narrow?lobby:D-5.4,start=rear
+ const gap=narrow?outer-12:4.6
+ const rearStair=narrow?0:short?15:7.6
+ const stairs=[[-15.2,lobby],[15.2,lobby]],lifts=[],units=[],galleries=[]
+ const rows=narrow?[]:short?[D-7,7-D]:[D-7,0,7-D]
+ for(const s of [-1,1]){
+  const side=s<0?'Left':'Right'
+  if(narrow)units.push([units.length+1,s*(outer-unitHalfW),rear,0,side])
+  else for(const z of rows){
+   const wing=z>0?'Front':z<0?'Rear':'Middle'
+   units.push([units.length+1,s*outer,z,s*Math.PI/2,wing+' · '+side])
+  }
+  for(const x of [9.975,12.125])lifts.push([s*x,lobby,Math.PI])
+  if(rearStair)stairs.push([s*rearStair,bridge])
+  // Rectangles use centre x, centre z, width, depth.
+  galleries.push([s*(inner+outer)/2,(start+end)/2,outer-inner,end-start],
+                 [s*(8.9+inner)/2,(front+lobby)/2,inner-8.9,lobby-front],
+                 [s*(gap+inner)/2,(rear+bridge)/2,inner-gap,bridge-rear])
+ }
+ const upper=[...galleries]
+ if(gap)upper.push([0,(rear+bridge)/2,2*gap,bridge-rear])
+ return {floors,units,stairs,lifts,galleries,upper,inner,outer,front,lobby,rear,bridge,
+         end,start,gap,rearStair,narrow,rows}
+}
+export function suiteFloor(x,z,n,h){
+ const p=h.plan
+ if(!p||n<0||n>=p.floors||Math.abs(x)>h.w/2||Math.abs(z)>h.d/2)return false
+ if(Math.abs(x)<=8.9&&z>=p.front&&z<=h.front)return true
+ for(const [u,v,w,d] of n?p.upper:p.galleries)
+  if(Math.abs(x-u)<=w/2+1e-6&&Math.abs(z-v)<=d/2+1e-6)return true
+ for(const [u,v] of p.stairs)if(Math.abs(x-u)<=2&&z>=v&&z<=v+5.6)return true
+ for(const [,u,v,a] of p.units){
+  const across=a?z-v:x-u,depth=a?Math.sign(a)*(x-u):v-z
+  if(Math.abs(across)<=unitHalfW&&depth>=0&&depth<=unitDepth)return true
+ }
+ return false
+}
 // The seven colour-coded pins use the student map key, plus the older southern Bose footprint.
 // Columns: place, way, centre, width/depth, distance to road, name in both scripts.
 // Use the line joining the mapped DAH centres as the common entrance axis.
@@ -27,7 +76,7 @@ export const halls=[
  const front=index===24?10:d/2,door=frame(...site.at(0,front),site.a)
  const distance=index===24?20:index===23?15:11
  const court=index===24?null:frame(x,z,site.a+(index===22?0:Math.PI/2))
- return {index,id,site,door,court,w,d,road,front,name,hi,slot,
+ return {plan:index===24?null:suitePlan(index,front),index,id,site,door,court,w,d,road,front,name,hi,slot,
          walk:[...door.at(0,distance),...door.point(0,1.92,0)]}
 })
 export const residenceAt=i=>halls.find(h=>h.index===i)
@@ -88,11 +137,14 @@ export const shadePose=[...row.point(155,167,-94),...row.point(161,0,47)]
 export const vsb=residenceAt(24)
 export const rise=3.65
 // Matching open walkways connect the central block to the two wings.
-export const wingEnd=26.5, stairZ=wingEnd-3, roomEnd=wingEnd-6
-export const roomStride=47, liftSign=7*roomStride
+export const wingEnd=26.5
+export const stairZ=wingEnd-3
+export const roomEnd=wingEnd-6
+export const roomStride=47
+export const liftSign=7*roomStride
 export function signUV(i){
- const u=i%20*25,v=240+Math.floor(i/20)*16
- return [u,v,u+25,v+16]
+ const u=i%21*24,v=240+Math.floor(i/21)*16
+ return [u,v,u+24,v+16]
 }
 export const link={start:16.1,end:19,x:17.55,length:2.9,half:1.35}
 export function outsideLink(x,z){
@@ -103,6 +155,12 @@ export function inRoom(h,cam){
  if(h===vsb){
   const [u,v]=vsbLounge.inverse(cam.x,cam.z)
   return cam.y>rise+.6&&cam.y<rise+3.91&&Math.abs(u)<8.9&&v<=.12&&v>=-12
+ }
+ if(h?.plan){
+  const [u,v]=h.door.inverse(cam.x,cam.z)
+  if(Math.abs(u)>=8.9||v>.15||v<-12)return false
+  if(cam.y<4)return true
+  return cam.y>=4.25&&cam.y<4.25+3.26*(h.plan.floors-1)
  }
  if(!h||cam.y>=4)return false
  const [u,v]=h.door.inverse(cam.x,cam.z)
@@ -140,8 +198,10 @@ export function walkLevel(x,z){
   if(Math.abs(i)<3.4&&j>10&&j<14)return .64-Math.max(0,j-12)*.25
   if(i>=3&&i<=11&&j>=10&&j<=12)return .64-(i-3)*.062
  }
- for(const {door,index} of halls){
-  if(index===24)continue
+ for(const h of halls){
+  const {site,door,index}=h
+  if(!h.plan)continue
+  if(Math.abs(x-site.x)<56&&Math.abs(z-site.z)<56&&suiteFloor(...site.inverse(x,z),0,h))return .64
   if(Math.abs(x-door.x)>20||Math.abs(z-door.z)>20)continue
   const [u,v]=door.inverse(x,z)
   if(Math.abs(u)<8.9&&v>=-12&&v<=.2)return .64

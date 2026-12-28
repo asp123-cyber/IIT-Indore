@@ -1,3 +1,4 @@
+import {buildSuite,isSuite} from './suites.js'
 import {buildVSB} from './vsb.js'
 import {sports} from './sports.js'
 import {halls} from './layout.js'
@@ -253,6 +254,14 @@ export function architecture(lib,geo){
    let staff=/Narmada|Kshipra/.test(name),long=name.startsWith('Jagdish'),pm=name.startsWith('PM')
    const hall=halls.find(row=>row.id===id)
    if(hall?.index===24){buildVSB(lib);continue}
+   if(isSuite(hall?.index)){
+    buildSuite(lib,hall)
+    lib.storey(0,0)
+    commonRoom(lib,hall,true)
+    lib.storey()
+    obstacles.push([x,z,w,d])
+    continue
+   }
    if(hall?.index===8||hall?.index>=23){
     cluster(lib,hall)
     commonRoom(lib,hall)

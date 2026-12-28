@@ -1,3 +1,4 @@
+import {isSuite,suiteFloors} from './suites.js'
 import {roomsOn} from './vsb.js'
 import {sportsViews} from './sports.js'
 import {firstCafe} from './places.js'
@@ -45,6 +46,25 @@ export function activities(s,clear){
  showRooms(s.vsbLevel)
  level.onchange=()=>{clear();s.visitVSB(+level.value);level.blur()}
  spot.onchange=()=>{clear();s.visitVSB(s.vsbLevel,spot.value);spot.value='';spot.blur()}
+ const sLevel=$('suiteLevel'),sSpot=$('suiteSpot')
+ for(const [key,name] of Object.entries({entry:'Entrance',common:'Common room',left:'Left corridor',right:'Right corridor',rear:'Rear corridor'}))sSpot.add(new Option(name,key))
+ for(let i=1;i<=4;i++)sSpot.add(new Option('Lift L'+i+' · '+(i<3?'Left':'Right'),'L'+i))
+ const stairStart=sSpot.length
+ let shownSuiteFloor=-1,shownSuiteHall=null
+ function showSuite(hall,n){
+  const count=suiteFloors(hall)
+  if(shownSuiteHall!==hall){
+   shownSuiteHall=hall;sLevel.length=0
+   for(let f=0;f<count;f++)sLevel.add(new Option(f?'Floor '+f:'Ground',f))
+   shownSuiteFloor=-1
+  }
+  if(shownSuiteFloor===n)return
+  shownSuiteFloor=n;sSpot.length=stairStart
+  for(let i=1;i<=hall.plan.stairs.length;i++)sSpot.add(new Option('Stairs S'+i+' · '+(i<3?'Front':'Rear'),'S'+i))
+  for(const [slot,,,,tag] of hall.plan.units)sSpot.add(new Option('Set '+(n||'G')+String(slot).padStart(2,'0')+' · '+tag,'U'+slot))
+ }
+ sLevel.onchange=()=>{clear();s.visitSuite(+sLevel.value,null,s.idx);sLevel.blur()}
+ sSpot.onchange=()=>{clear();s.visitSuite(s.suiteLevel,sSpot.value,s.idx);sSpot.value='';sSpot.blur()}
  const facility=$('facility')
  sportsViews.forEach(({name},i)=>facility.add(new Option(i?name:'Entrance',i)))
  const visit=i=>{clear();s.visitSport((i+sportsViews.length)%sportsViews.length);facility.blur()}
@@ -236,16 +256,23 @@ export function activities(s,clear){
   }
   court.hidden=!hall?.court||inside
   shade.hidden=inside||!(s.idx===9||s.idx===29)
-  $('ping').hidden=$('run').hidden=!inside
+  $('ping').hidden=!inside
+  $('run').hidden=!inside||s.suiteLevel>0
   level.hidden=spot.hidden=s.idx!==24||inside
   if(s.idx===24)showRooms(s.vsbLevel)
   if(s.idx===24&&+level.value!==s.vsbLevel)level.value=s.vsbLevel
+  const suite=isSuite(s.idx)&&hall
+  sLevel.hidden=sSpot.hidden=!suite
+  if(suite){
+   showSuite(hall,s.suiteLevel)
+   if(+sLevel.value!==s.suiteLevel)sLevel.value=s.suiteLevel
+  }
   const sports=s.idx>=11&&s.idx<=13
   facility.hidden=$('sportPrev').hidden=$('sportNext').hidden=!sports
   if(sports&&+facility.value!==s.sport)facility.value=s.sport
   const dining=s.idx===7||s.idx===firstCafe+7
   for(const b of decks)b.hidden=!dining
-  ride.hidden=s.idx===24||sports||dining||inside||(s.mode==='walk'?walkLevel(s.cam.x,s.cam.z)>.2:!hall&&!cafe&&s.idx!==9)
+  ride.hidden=s.idx===24||(suite&&s.suiteLevel>0)||sports||dining||inside||(s.mode==='walk'?walkLevel(s.cam.x,s.cam.z)>.2:!hall&&!cafe&&s.idx!==9)
   if(!court.hidden)label(court.lastElementChild,s.feature==='court'?'Hostel view':'Badminton court')
   if(!shade.hidden)label(shade.lastElementChild,s.feature==='shade'?'Hostel view':'Covered walk')
   row.hidden=s.tour||cycling||Array.from(row.children).every(b=>b.hidden)

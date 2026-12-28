@@ -10,7 +10,7 @@ typedef unsigned char B;
 #define MAP 3072
 #define FINE 1536
 #define DENSITY 13.f
-#define MAXTRI 700000
+#define MAXTRI 1300000
 #define GLAZING 54
 API int triangleCapacity(void){return MAXTRI;}
 typedef struct {float x,y,z,u,v;} Point;
@@ -508,7 +508,7 @@ static void meadow(void){
 }
 
 // Blend clear panes after opaque surfaces and foliage, including on idle frames.
-static int panes[2048],paneCount;
+static int panes[8192],paneCount;
 static void draw(int count){
  if(!mir&&!rippling)paneCount=0;
  float tanx=midX/focus,tany=midY/focus;
@@ -527,7 +527,7 @@ static void draw(int count){
   float dd=ox*ox+oz*oz+cy*cy;
   if(dd>tr->far||dd<tr->near)continue;
   if(tr->tex==GLAZING){
-   if(!mir&&!rippling&&paneCount<2048)panes[paneCount++]=i;
+   if(!mir&&!rippling&&paneCount<8192)panes[paneCount++]=i;
    continue;
   }
   if(w<970&&dd>480*480&&tr->tex>=5&&tr->tex<15&&mir)continue;

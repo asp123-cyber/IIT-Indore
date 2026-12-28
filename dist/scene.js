@@ -1,7 +1,8 @@
+import {isSuite,suiteFloors,suiteY,suiteStairHeight,suitePose} from './suites.js'
 import {vsb,vsbLounge,rise,wingEnd} from './layout.js'
 import {vsbPose,vsbFloor,stairHeight,lifts,stairs,inOpenView} from './vsb.js'
 import {sportsViews} from './sports.js'
-import {messSite,deckHeight,arcadeLevel,halls,residenceAt,walkLevel,inRoom,areaPose,shadePose,cafes,row} from './layout.js'
+import {suiteFloor,messSite,deckHeight,arcadeLevel,halls,residenceAt,walkLevel,inRoom,areaPose,shadePose,cafes,row} from './layout.js'
 import {accelerate} from './gpu.js'
 import {drift} from './air.js'
 import {build,clamp,smooth} from './world.js'
@@ -46,7 +47,7 @@ export async function boot(){
  function ride(){
   if(bike.active)return dismount()
   const h=residenceAt(idx),shop=cafes[idx-firstCafe]
-  if(vsbLevel||sport>=0||deck||idx===firstCafe+7||tour||inRoom(h,cam))return
+  if(vsbLevel||suiteLevel||sport>=0||deck||idx===firstCafe+7||tour||inRoom(h,cam))return
   if(transition){Object.assign(cam,transition.b);transition=null;bake();disturb();update()}
   if(mode==='fly'){
    if(!h&&!shop&&idx!==9)return
@@ -66,7 +67,7 @@ export async function boot(){
   Object.assign(cam,{x,y,z,yaw:atan2(Z-z,X-x),pitch:atan2(Y-y,hypot(Z-z,X-x))})
   fov=targetFov=angle;bake();disturb();update()
  }
- let vsbLevel=0
+ let vsbLevel=0,suiteLevel=0
  function visitVSB(level,where){
   if(!Number.isInteger(level)||level<0||level>6)return
   if(!where){
@@ -78,22 +79,44 @@ export async function boot(){
   if(where==='entry'||where==='mess'||where==='lobby')level=0
   if(where==='common')level=1
   const [a,b,c,d]=vsbPose(level,where)
-  dismount();deck=0;feature='';mode='walk';sport=-1;idx=24;vsbLevel=level
+  dismount();deck=0;feature='';mode='walk';sport=-1;idx=24;vsbLevel=level;suiteLevel=0
   const y=where==='entry'?1.81:2.32+level*rise
   const tilt=where.startsWith('S')?(level===6?-.31:.065):where==='entry'?.13:where.startsWith('L')?.14:where.startsWith('R')?.035:where==='common'?-.115:(where==='view'||where==='westView')?-.138:-.075
   const dest=vsb.site.point(c,y+Math.tan(tilt)*hypot(c-a,d-b),d)
   frameView([...vsb.site.point(a,y,b),...dest],where.startsWith('W')?92:where.startsWith('R')?82:76)
  }
+ function visitSuite(level,where,target=idx){
+  const h=residenceAt(isSuite(target)?target:27)
+  if(!h||!Number.isInteger(level)||level<0||level>=suiteFloors(h))return
+  if(!where){
+   const [a,b]=h.site.inverse(cam.x,cam.z)
+   const near=(items,r)=>items.findIndex(([x,z])=>hypot(x-a,z-b)<r)
+   const p=h.plan,l=near(p.lifts,2.5),t=near(p.stairs,2.8)
+   const unit=p.units.find(([,x,z,r])=>{
+    const depth=r?Math.sign(r)*(a-x):z-b
+    return depth>=-1.4&&depth<=11.6&&abs(r?b-z:a-x)<6
+   })
+   where=l>=0?'L'+(l+1):t>=0?'S'+(t+1):unit?'U'+unit[0]:
+         abs(a)>=p.inner?(a<0?'left':'right'):b<=p.bridge?'rear':'common'
+  }
+  if(where==='entry')level=0
+  const [a,b,c,d]=suitePose(level,where,h)
+  dismount();deck=0;feature='';mode='walk';sport=-1;idx=h.index;vsbLevel=0;suiteLevel=level
+  const y=where==='entry'?1.81:suiteY(level)+1.68
+  const tilt=where.startsWith('S')?(level===suiteFloors(h)-1?-.28:.06):where==='entry'?.11:where.startsWith('L')?.12:where.startsWith('U')?.035:-.04
+  const dest=h.site.point(c,y+Math.tan(tilt)*hypot(c-a,d-b),d)
+  frameView([...h.site.point(a,y,b),...dest],where.startsWith('U')?84:76)
+ }
  let sport=-1
  function visitSport(n){
   if(!sportsViews[n])return
-  vsbLevel=0;dismount();deck=0;feature='';mode='walk';sport=n
+  vsbLevel=0;suiteLevel=0;dismount();deck=0;feature='';mode='walk';sport=n
   idx=n===8?13:n===7?12:11
   const [x,z,X,Y,Z]=sportsViews[n].p
   frameView([x,world.floor(x,z)+1.68,z,X,Y,Z],72)
  }
  function visitDining(n){
-  sport=-1;vsbLevel=0
+  sport=-1;vsbLevel=0;suiteLevel=0
   dismount()
   idx=n>=3?firstCafe+7:7
   feature='';mode='walk';deck=n<3?n:0
@@ -108,7 +131,7 @@ export async function boot(){
   if(type==='court'&&!court)return
   dismount()
   if(feature===type){jump(idx,false);return}
-  feature=type;mode='fly'
+  vsbLevel=0;suiteLevel=0;feature=type;mode='fly'
   if(type==='court'){
    const small=idx===22,short=idx===10
    frameView([...court.point(small?4.4:short?4.9:6.1,small?10:8,small?8.8:11.6),...court.point(0,0,0)],innerWidth<innerHeight?82:68)
@@ -119,9 +142,9 @@ export async function boot(){
   const h=residenceAt(idx)
   if(!inRoom(h,cam))return
   const before={...cam},angle=fov,oldFeature=feature
-  const local=table?[-5.4-2.49*cos(.1),-8.12-2.49*sin(.1)]:[5.52-.46*sin(.24),-9.27+.46*cos(.24)]
+  const local=table?[-5.4-2.49*cos(.1),-8.12-2.49*sin(.1)]:[5.52-.46*sin(.24),(h.plan?-7.93:-9.27)+.46*cos(.24)]
   const [x,z]=(h===vsb?vsbLounge:h.door).at(...local)
-  const y=(table?2.35:2.55)+vsbLevel*rise,a=h.door.a+(table?.1:.24-PI/2)
+  const y=(table?2.35:2.55)+(h===vsb?vsbLevel*rise:suiteLevel?suiteY(suiteLevel)-.64:0),a=h.door.a+(table?.1:.24-PI/2)
   feature=''
   frameView([x,y,z,x+cos(a),y+Math.tan(table?-.384:-.36),z+sin(a)],table?60:68)
   const redraw=()=>{paint(false);wake=0;detail=1}
@@ -163,8 +186,8 @@ export async function boot(){
  function jump(i,animate=true,automatic=false,overview=false){
    dismount();feature=''
    sport=-1
-   if(vsbLevel)animate=false
-   vsbLevel=0
+   if(vsbLevel||suiteLevel)animate=false
+   vsbLevel=0;suiteLevel=0
    if(deck||inRoom(residenceAt(idx),cam))animate=false
    deck=0
    area=overview&&i>=firstCafe
@@ -199,7 +222,7 @@ export async function boot(){
   stop()
   if(m==='fly'){
    mode=m
-   if(vsbLevel||sport>=0||deck||idx===7||idx===firstCafe+7||inRoom(residenceAt(idx),cam))return jump(idx,false)
+   if(vsbLevel||suiteLevel||sport>=0||deck||idx===7||idx===firstCafe+7||inRoom(residenceAt(idx),cam))return jump(idx,false)
    const b={...cam,y:max(cam.y+14,world.ceiling(cam.x,cam.z)+4),pitch:-.21}
    if(reduced.matches)Object.assign(cam,b)
    else transition={a:{...cam},b,t:performance.now(),duration:700,lift:0}
@@ -208,6 +231,7 @@ export async function boot(){
    let x=cam.x,z=cam.z
    if(idx===11)return visitSport(0)
    if(idx===24)return visitVSB(0,'entry')
+   if(isSuite(idx))return visitSuite(0,'entry',idx)
    if(idx>=firstCafe||residenceAt(idx)||!world.clear(x,z)||cam.y>125||hypot(x-114.9,z+112.8)<58||(idx===0&&cam.y>10))jump(idx)
    else{
     const b={...cam,y:world.floor(x,z)+1.68,pitch:clamp(cam.pitch,-.1,.24)}
@@ -225,6 +249,7 @@ export async function boot(){
   if(!h)return
   dismount();feature='';stop();keys.clear();mode='walk'
   if(h===vsb)return visitVSB(1,inRoom(h,cam)?"entry":"common")
+  if(h.plan&&suiteLevel)return visitSuite(suiteLevel,inRoom(h,cam)?"entry":"common",idx)
   if(inRoom(h,cam))jump(idx,false)
   else{
    const [x,z]=h.door.at(-1.1,-10.3)
@@ -247,6 +272,28 @@ export async function boot(){
    if(abs(old-.64-vsbLevel*rise)>.32&&old>.88)return
    if(!world.clear(x,z,vsbLevel))return
    cam.x=x;cam.z=z;cam.y=vsbLevel?2.32+vsbLevel*rise:world.floor(x,z)+1.68
+   return
+  }
+  const sh=halls.find(h=>{
+   if(!h.plan)return false
+   const [u,v]=h.site.inverse(x,z)
+   return suiteLevel?idx===h.index:abs(u)<h.w/2&&abs(v)<h.d/2
+  })
+  if(sh){
+   const [u,v]=sh.site.inverse(x,z)
+   const old=cam.y-1.68
+   const stair=suiteStairHeight(u,v,old,sh)
+   if(stair===null)return
+   if(stair!==undefined){
+    const lv=stair<4.25?(stair-.64)/3.61:1+(stair-4.25)/3.26
+    suiteLevel=clamp(Math.round(lv),0,suiteFloors(sh)-1)
+    cam.x=x;cam.z=z;cam.y=stair+1.68
+    return
+   }
+   if(suiteLevel&&!suiteFloor(u,v,suiteLevel,sh))return
+   if(abs(old-suiteY(suiteLevel))>.36&&old>.88)return
+   if(!world.clear(x,z,suiteLevel))return
+   cam.x=x;cam.z=z;cam.y=suiteLevel?suiteY(suiteLevel)+1.68:world.floor(x,z)+1.68
    return
   }
   const [u,v]=messSite.inverse(x,z)
@@ -308,7 +355,7 @@ export async function boot(){
    travel(step*(f*cos(cam.yaw)-r*sin(cam.yaw)),step*(f*sin(cam.yaw)+r*cos(cam.yaw)),step*k('KeyE','KeyQ'))
    }
    const [vx,vz]=vsb.site.inverse(cam.x,cam.z)
-   const hall=mode==='walk'&&(vsbFloor(vx,vz,vsbLevel)?vsb:halls.find(h=>inRoom(h,cam)))
+   const hall=mode==='walk'&&(vsbFloor(vx,vz,vsbLevel)?vsb:halls.find(h=>(h.plan&&suiteFloor(...h.site.inverse(cam.x,cam.z),suiteLevel,h))||inRoom(h,cam)))
    if(hall){
     if(idx!==hall.index){idx=hall.index;update()}
    }else if(hypot(cam.x-anchors[idx][0],cam.z-anchors[idx][1])>65){
@@ -399,7 +446,7 @@ export async function boot(){
   }
   requestAnimationFrame(tick)
  }
- const state={visitVSB,get vsbLevel(){return vsbLevel},visitSport,get sport(){return sport},visitDining,get deck(){return deck},geo,cam,world,bike,ride,dismount,station,showFeature,get feature(){return feature},keys,stick,control,jump,disturb,manual,stop,travel,visitRoom,
+ const state={visitVSB,get vsbLevel(){return vsbLevel},visitSuite,get suiteLevel(){return suiteLevel},visitSport,get sport(){return sport},visitDining,get deck(){return deck},geo,cam,world,bike,ride,dismount,station,showFeature,get feature(){return feature},keys,stick,control,jump,disturb,manual,stop,travel,visitRoom,
   get area(){return area},
   toggleArea(){jump(idx,true,false,!area)},
   get info(){return info},get quality(){return quality},
@@ -425,6 +472,7 @@ export async function boot(){
  if(sceneMode==='dining'&&idx===7)visitDining(clamp(Math.trunc(Number(query.get('floor'))||0),0,4))
  if(sceneMode==='room')visitRoom()
  if(idx===24&&sceneMode!=='room'&&query.has('floor'))visitVSB(+query.get('floor'),query.get('zone')||'middle')
+ if(isSuite(idx)&&sceneMode!=='room'&&query.has('floor'))visitSuite(+query.get('floor'),query.get('zone')||'common',idx)
  if(sceneMode==='court'||(sceneMode==='shade'&&(idx===9||idx===29)))showFeature(sceneMode)
  if(sceneMode==='ride')ride()
  time=performance.now()*.001;paint(false)

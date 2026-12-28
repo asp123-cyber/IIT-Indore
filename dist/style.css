@@ -233,4 +233,4 @@ body.clean :is(#activities,#cycling),body.riding :is(#caption,nav,#lift),body:ha
 #activities option{background:#102322;color:#fff}
 #activities :is(#sportPrev,#sportNext){padding:0 10px}
 
-#vsbSpot{max-width:155px}#vsbLevel{max-width:104px}
+#vsbSpot,#suiteSpot{max-width:155px}#vsbLevel,#suiteLevel{max-width:104px}

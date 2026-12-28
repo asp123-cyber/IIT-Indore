@@ -94,8 +94,20 @@ export function build(api,geo,dem){
   box(x,y+4.78,z,.58,.16,.58,0xfff7d9,31)
   plane(x,z,.68,.68,y+4.95,0x3f494b);lod()
  }
+ // Spatial buckets keep walking and vegetation checks local even with
+ // hundreds of furnished sets. Include the largest query pad (5 m) on
+ // both rotated axes, so a single lookup also covers cell boundaries.
+ const cells=new Map(),cell=x=>Math.floor(x/24),cellKey=(i,j)=>i+j*1024
+ const localSolids=(x,z)=>cells.get(cellKey(cell(x),cell(z)))||[]
  function collider(x,z,w,d,h,a=0){
-  solids.push({x,z,w:w/2,d:d/2,h:h+offsetY,...(layer===null?{}:{layer}),c:cos(a),s:sin(a)})
+  const o={x,z,w:w/2,d:d/2,h:h+offsetY,...(layer===null?{}:{layer}),c:cos(a),s:sin(a)}
+  solids.push(o)
+  const dx=abs(o.c)*(o.w+5)+abs(o.s)*(o.d+5),dz=abs(o.s)*(o.w+5)+abs(o.c)*(o.d+5)
+  for(let i=cell(x-dx);i<=cell(x+dx);i++)for(let j=cell(z-dz);j<=cell(z+dz);j++){
+   const key=cellKey(i,j)
+   if(!cells.has(key))cells.set(key,[])
+   cells.get(key).push(o)
+  }
  }
  function plane(x,z,w,d,y,col,k=0,a=0,u=w/5,v=d/5){
   let s=sin(a),c=cos(a)
@@ -180,7 +192,7 @@ export function build(api,geo,dem){
  architecture(places,geo)
  dining(places)
  function onLot(x,z,pad=0,level=0){
-  for(let o of solids){
+  for(let o of localSolids(x,z)){
    if(o.layer!=null&&o.layer!==level)continue
    let a=x-o.x,b=z-o.z
    if(abs(a*o.c+b*o.s)<o.w+pad&&abs(b*o.c-a*o.s)<o.d+pad)return true
@@ -323,7 +335,7 @@ export function build(api,geo,dem){
    const [a,b]=o.frame.inverse(x,z)
    if(abs(a)<o.w/2&&abs(b)<o.d/2)height=max(height,o.h)
   }
-  for(let o of solids){
+  for(let o of localSolids(x,z)){
    let a=x-o.x,b=z-o.z
    if(abs(a*o.c+b*o.s)<o.w+1.5&&abs(b*o.c-a*o.s)<o.d+1.5)height=max(height,o.h)
   }return height
