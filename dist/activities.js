@@ -24,10 +24,10 @@ export function shot(from,to,direction,duration){
 }
 
 export function activities(s,clear){
- const row=$('activities'),ride=$('ride'),court=$('court'),shade=$('canopy')
+ const row=$('activities'),court=$('court'),shade=$('canopy')
  const dialog=$('training'),field=$('playfield'),g=field.getContext('2d')
  const begin=$('begin'),score=$('score'),cue=$('cue'),slower=$('slower'),faster=$('faster')
- const bike=s.bike,reduce=matchMedia('(prefers-reduced-motion: reduce)')
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)')
  let session,raf,previous,game
  const pressed=new Set()
  const libLevel=$('libraryLevel'),libSpot=$('librarySpot')
@@ -95,8 +95,7 @@ export function activities(s,clear){
  let lastPlan=''
  const decks=row.querySelectorAll('[data-dining]')
  for(const b of decks)b.onclick=()=>{clear();s.visitDining(+b.dataset.dining)}
- ride.onclick=()=>{if((!row.hidden&&!ride.hidden)||bike.active){clear();s.ride()}}
- $('park').onclick=()=>{clear();s.dismount()}
+
  court.onclick=()=>{clear();s.showFeature('court')}
  shade.onclick=()=>{clear();s.showFeature('shade')}
  $('ping').onclick=()=>open(true)
@@ -137,7 +136,7 @@ export function activities(s,clear){
   raf=requestAnimationFrame(loop)
  }
  function pause(){
-  pressed.clear();bike.speed=bike.steer=0
+  pressed.clear()
   if(game)game.pause()
  }
  addEventListener('blur',pause)
@@ -269,13 +268,7 @@ export function activities(s,clear){
   }
  }
  return (hall,cafe)=>{
-  const inside=inRoom(hall,s.cam),cycling=bike.active
-  $('cycling').hidden=!cycling
-  document.body.classList.toggle('riding',cycling)
-  if(cycling){
-   label($('odo'),(bike.speed*3.6).toFixed(1)+' km/h  ·  '+distance(bike.metres))
-   $('bars').style.setProperty('--lean',(reduce.matches?0:bike.steer*6)+'deg')
-  }
+  const inside=inRoom(hall,s.cam)
   court.hidden=!hall?.court||inside
   shade.hidden=inside||!(s.idx===9||s.idx===29)
   $('ping').hidden=!inside
@@ -309,9 +302,8 @@ export function activities(s,clear){
   }
   const dining=s.idx===7||s.idx===firstCafe+7
   for(const b of decks)b.hidden=!dining
-  ride.hidden=s.academicIndex>=0||s.idx===1||s.idx===24||(suite&&s.suiteLevel>0)||sports||dining||inside||(s.mode==='walk'?walkLevel(s.cam.x,s.cam.z)>.2:!hall&&!cafe&&s.idx!==9)
   if(!court.hidden)label(court.lastElementChild,s.feature==='court'?'Hostel view':'Badminton court')
   if(!shade.hidden)label(shade.lastElementChild,s.feature==='shade'?'Hostel view':'Covered walk')
-  row.hidden=s.tour||cycling||Array.from(row.children).every(b=>b.hidden)
+  row.hidden=s.tour||Array.from(row.children).every(b=>b.hidden)
  }
 }

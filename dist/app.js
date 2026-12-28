@@ -32,10 +32,10 @@ const shapes={
 }
 const icon=id=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+shapes[id]+'" '+(id==='play'||id==='pause'?'style="fill:currentColor"':'')+'/></svg>'
 document.querySelectorAll('[data-i]').forEach(el=>el.innerHTML=icon(el.dataset.i))
+music(icon)
 function setup(s){
  const canvas=$('view'),menu=$('lights'),help=$('help'),map=$('atlas'),presets=[['Daylight','sun'],['Golden hour','sunset'],['Twilight','moon']]
  const charts=atlas(s,icon)
- music(icon)
  let active=new Map(),lastDistance
  const quality=$('qualities'),levels=$('levels'),settings=$('graphics')
  for(const [i,name] of ['Low','Medium','High','Ultra'].entries()){
@@ -45,10 +45,33 @@ function setup(s){
   levels.append(button)
  }
  function hide(){quality.hidden=true;settings.setAttribute('aria-expanded','false');menu.hidden=true;$('lighting').setAttribute('aria-expanded','false')}
- function quiet(){let on=document.body.classList.toggle('clean');$('restore').hidden=!on;hide()}
+ const angle=$('angle'),speech=$('speech')
+ let saying=null,finish
+ function endLine(){
+  clearTimeout(finish);speech.hidden=true;s.player.speaking=false
+  if(saying){saying.onend=saying.onerror=null;window.speechSynthesis.cancel();saying=null}
+  s.disturb()
+ }
+ function quiet(){
+  document.body.classList.toggle('clean')
+  hide();endLine();s.disturb()
+ }
+ $('pure').onclick=quiet
+ angle.onchange=()=>{s.player.view=angle.selectedIndex;angle.blur();s.disturb()}
+ $('talk').onclick=()=>{
+  endLine()
+  const line='Welcome to '+$('name').textContent+'. '+(s.mode==='fly'?'Let’s explore IIT Indore from the sky!':'Let’s take a walk around campus.')
+  speech.textContent=line;speech.hidden=false;s.player.speaking=true;s.disturb()
+  finish=setTimeout(endLine,6500)
+  if(window.speechSynthesis&&window.SpeechSynthesisUtterance){
+   saying=new SpeechSynthesisUtterance(line);saying.lang='en-IN'
+   saying.onend=saying.onerror=()=>{s.player.speaking=false;saying=null}
+   window.speechSynthesis.speak(saying)
+  }
+ }
  function clear(){s.keys.clear();active.clear();s.stick.x=s.stick.y=0;$('stick').firstElementChild.style.transform=''}
  function panel(which){
-  hide();clear();s.dismount();s.stop();which.showModal()
+  hide();clear();s.stop();which.showModal()
   if(which===map)charts.open()
  }
  for(let modal of [map,help]){
@@ -95,20 +118,27 @@ function setup(s){
    if(e.code==='Home')$('home').click()
    if(e.code==='KeyM')panel(map)
    if(e.code==='KeyH')quiet()
-   if(e.code==='KeyC')$('ride').click()
-   if(e.code==='Escape'){s.dismount();hide();s.stop();if(document.body.classList.contains('clean'))quiet()}
+   if(e.code==='KeyV'){angle.selectedIndex=(angle.selectedIndex+1)%3;angle.onchange()}
+   if(e.code==='Escape'){hide();s.stop();if(document.body.classList.contains('clean'))quiet()}
   }
   if(/^(Key[WASDQE]|ShiftLeft|ShiftRight|Arrow.*)$/.test(e.code)){e.preventDefault();s.keys.add(e.code)}
  })
  addEventListener('keyup',e=>s.keys.delete(e.code))
  const gap=()=>{let [a,b]=active.values();return Math.hypot(a.x-b.x,a.y-b.y)}
+ let tap=null
  canvas.onpointerdown=e=>{
+  tap=active.size||e.button!==0?null:[e.clientX,e.clientY,performance.now()]
   canvas.setPointerCapture(e.pointerId);active.set(e.pointerId,{x:e.clientX,y:e.clientY})
   if(active.size===2)lastDistance=gap()
  }
- canvas.onpointerup=canvas.onpointercancel=e=>active.delete(e.pointerId)
+ canvas.onpointerup=canvas.onpointercancel=e=>{
+  active.delete(e.pointerId)
+  if(tap&&e.type==='pointerup'&&performance.now()-tap[2]<440&&Math.hypot(e.clientX-tap[0],e.clientY-tap[1])<7)quiet()
+  tap=null
+ }
  canvas.onpointermove=e=>{
   let p=active.get(e.pointerId);if(!p)return
+  if(tap&&Math.hypot(e.clientX-tap[0],e.clientY-tap[1])>=7)tap=null
   let dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY
   if(active.size===2){let d=gap();s.zoom((lastDistance-d)*.17);lastDistance=d}
   else s.look(dx*.0037,-dy*.0037)

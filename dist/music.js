@@ -28,6 +28,18 @@ export function music(icon){
  }
  function play(){
   if(document.hidden||!enabled)return
+  if(!started){
+   audio.volume=Number(volume.value)/400
+   audio.addEventListener('playing',()=>{
+    const start=performance.now()
+    function fade(){
+     const p=Math.min(1,(performance.now()-start)/550)
+     audio.volume=(.25+.75*p)*Number(volume.value)/100
+     if(p<1)requestAnimationFrame(fade)
+    }
+    fade()
+   },{once:true})
+  }
   started=true
   if(failed){failed=false;audio.load()}
   audio.play().catch(error=>{
@@ -60,12 +72,11 @@ export function music(icon){
  audio.addEventListener('pause',reflect)
  audio.addEventListener('error',()=>{failed=true;reflect()})
  // Play only after a deliberate interaction. Touch activates media on release.
- const view=document.getElementById('view')
- view.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')explore()})
- view.addEventListener('pointerup',explore)
- document.addEventListener('click',e=>{
-  if(e.target.closest('#tour,#prev,#next,#home,#walk,#fly,#list button,#bigmap,#up,#lower'))explore()
- })
+ const unlock=e=>{
+  if(!e.target.closest('#music,#volume')&&!document.querySelector('dialog[open]'))explore()
+ }
+ document.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')unlock(e)},true)
+ document.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')unlock(e)},true)
  document.addEventListener('keydown',e=>{
   if(e.repeat||e.altKey||e.metaKey||e.ctrlKey||document.querySelector('dialog[open]')||e.target===volume)return
   if(e.code==='KeyB')toggle.click()

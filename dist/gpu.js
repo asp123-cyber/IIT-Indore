@@ -253,19 +253,24 @@ export function accelerate(canvas,api,world){
   }
  }
  gl.texImage2D(tex,0,gl.R8,size,size,0,gl.RED,gl.UNSIGNED_BYTE,pool)
+ const visitor={vertices:new Float32Array(0)};mesh(visitor,false)
  mesh(terrain,false);plants.models.forEach(m=>mesh(m,true))
  const empty=gl.createVertexArray()
  const full=()=>{gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3)}
  let snapshot={},cache=[],mirrorKey=''
  const maxSize=gl.getParameter(gl.MAX_TEXTURE_SIZE)
  const effective=world.instances.reduce((n,[id])=>n+plants.models[id].faces,terrain.faces)
- function frame(cam,quality,light,seconds,focus,moving,reflect){
+ function frame(cam,quality,light,seconds,focus,moving,reflect,actor){
+  if(actor){
+   gl.bindBuffer(gl.ARRAY_BUFFER,visitor.buffer)
+   gl.bufferData(gl.ARRAY_BUFFER,actor.vertices,gl.STREAM_DRAW)
+  }
   const w=canvas.width,h=canvas.height,tx=w/(2*focus),ty=h/(2*focus),sun=suns[light]
   const view=camera(cam),q=quality
   // Elevate the near plane at altitude so the thin kerbs, pool and track
   // stay separated from the terrain in a 24-bit depth buffer.
   const ground=world.ground(cam.x,cam.z),altitude=max(0,cam.y-ground-75)
-  const nearClip=max(.16,min(35,altitude*.06))
+  const nearClip=actor?.13:max(.16,min(35,altitude*.06))
   const mirrorY=reflect===2?cam.y-1.68:.3
   const common={...view,mirrorY,nearClip,light,sun,seconds,quality,slope:[tx,ty],mirror:false,viewport:[w,h],delta:[1/w,1/h]}
   const counters={triangles:0,trees:0,tufts:0,passes:0,effective}
@@ -277,6 +282,11 @@ export function accelerate(canvas,api,world){
    for(const item of list){
     gl.drawArrays(gl.TRIANGLES,item.first,item.count)
     if(pass==='main')counters.triangles+=item.count/3
+   }
+   if(actor&&pass==='main'){
+    gl.bindVertexArray(visitor.vao)
+    gl.drawArrays(gl.TRIANGLES,0,actor.vertices.length/10)
+    counters.triangles+=actor.vertices.length/30
    }
    const models=plants.visible(cam,level,tx,ty,pass)
    use(shadow?'canopy':'trees',params)

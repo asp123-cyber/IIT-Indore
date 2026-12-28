@@ -1,3 +1,4 @@
+import {explorer,drawExplorer} from './explorer.js'
 import {academicSites,levelY,bays,podStep,stairCentre} from './academic.js'
 import {libraryDisplay,libraryY,libraryStep,inLibrary,libraryRooms,libraryPose} from './library.js'
 import {isSuite,suiteFloors,suiteY,suiteStairHeight,suitePose} from './suites.js'
@@ -39,31 +40,6 @@ export async function boot(){
  let keys=new Set(),stick={x:0,y:0}
  const bake=()=>{nearCenter=origin=[cam.x,cam.z];if(!gpu)api.bake(world.count,...origin,light)}
  let deck=0,area=false,feature=''
- const bike={active:false,speed:0,metres:0,steer:0}
- function dismount(){
-  if(!bike.active)return
-  bike.active=false;bike.speed=bike.steer=0
-  cam.y=world.floor(cam.x,cam.z)+1.68
-  fov=targetFov=60;keys.clear();disturb();update()
- }
- function ride(){
-  if(bike.active)return dismount()
-  const h=residenceAt(idx),shop=cafes[idx-firstCafe]
-  if(academicIndex>=0||libraryLevel||inLibrary(...lrc.inverse(cam.x,cam.z))||vsbLevel||suiteLevel||sport>=0||deck||idx===firstCafe+7||tour||inRoom(h,cam))return
-  if(transition){Object.assign(cam,transition.b);transition=null;bake();disturb();update()}
-  if(mode==='fly'){
-   if(!h&&!shop&&idx!==9)return
-   const [x,z]=feature==='shade'||idx===9?row.at(45,22.7):
-    h?h.door.at(3.8,Math.max(5,(h.road-h.front)*.55)):shop.site.at(2.5,shop.i<5?11.55:10.8)
-   if(!world.clear(x,z))return
-   Object.assign(cam,{x,z,yaw:feature==='shade'||idx===9?row.a:h?h.door.a+PI/2:shop.site.a+PI/2})
-  }
-  if(walkLevel(cam.x,cam.z)>.2||!world.clear(cam.x,cam.z))return
-  area=false;feature='';mode='walk';keys.clear()
-  bike.active=true;bike.metres=0
-  cam.y=world.floor(cam.x,cam.z)+1.58;cam.pitch=-.12
-  fov=targetFov=67;bake();disturb();update()
- }
  function frameView([x,y,z,X,Y,Z],angle){
   transition=null;area=false;tour=false;keys.clear()
   Object.assign(cam,{x,y,z,yaw:atan2(Z-z,X-x),pitch:atan2(Y-y,hypot(Z-z,X-x))})
@@ -86,7 +62,7 @@ export async function boot(){
  }
  function inspectLibrary(view,n=libraryLevel){
   if(!['isolate','section','open','explode','orbit'].includes(view))return visitLibrary(n)
-  dismount();sport=-1;idx=1;deck=0;vsbLevel=suiteLevel=0;feature='';mode='fly'
+  sport=-1;idx=1;deck=0;vsbLevel=suiteLevel=0;feature='';mode='fly'
   libraryLevel=n;libraryView=view;transition=null;area=false;tour=false;keys.clear()
   displayLibrary(view,n)
   const [h,r,b,a]={
@@ -104,7 +80,7 @@ export async function boot(){
   const [u,v]=lrc.inverse(cam.x,cam.z)
   if(!where&&mode==='walk'&&abs(abs(u)-4.42)<1.7&&v>8&&v<11.8)where=u>0?'liftR':'liftL'
   if(![...libraryRooms[n],'entry','left','right','liftL','liftR'].includes(where))where=libraryRooms[n][0]
-  dismount();deck=0;feature='';mode='walk';sport=-1;idx=1;vsbLevel=0;suiteLevel=0;libraryLevel=n
+  deck=0;feature='';mode='walk';sport=-1;idx=1;vsbLevel=0;suiteLevel=0;libraryLevel=n
   frameView(libraryPose(n,where),where==='atrium'?79:74)
  }
  function visitVSB(level,where){
@@ -118,7 +94,7 @@ export async function boot(){
   if(where==='entry'||where==='mess'||where==='lobby')level=0
   if(where==='common')level=1
   const [a,b,c,d]=vsbPose(level,where)
-  dismount();deck=0;feature='';mode='walk';sport=-1;idx=24;vsbLevel=level;suiteLevel=0
+  deck=0;feature='';mode='walk';sport=-1;idx=24;vsbLevel=level;suiteLevel=0
   const y=where==='entry'?1.81:2.32+level*rise
   const tilt=where.startsWith('S')?(level===6?-.31:.065):where==='entry'?.13:where.startsWith('L')?.14:where.startsWith('R')?.035:where==='common'?-.115:(where==='view'||where==='westView')?-.138:-.075
   const dest=vsb.site.point(c,y+Math.tan(tilt)*hypot(c-a,d-b),d)
@@ -140,7 +116,7 @@ export async function boot(){
   }
   if(where==='entry')level=0
   const [a,b,c,d]=suitePose(level,where,h)
-  dismount();deck=0;feature='';mode='walk';sport=-1;idx=h.index;vsbLevel=0;suiteLevel=level
+  deck=0;feature='';mode='walk';sport=-1;idx=h.index;vsbLevel=0;suiteLevel=level
   const y=where==='entry'?1.81:suiteY(level)+1.68
   const tilt=where.startsWith('S')?(level===suiteFloors(h)-1?-.28:.06):where==='entry'?.11:where.startsWith('L')?.12:where.startsWith('U')?.035:-.04
   const dest=h.site.point(c,y+Math.tan(tilt)*hypot(c-a,d-b),d)
@@ -149,7 +125,7 @@ export async function boot(){
  let sport=-1
  function visitSport(n){
   if(!sportsViews[n])return
-  vsbLevel=0;suiteLevel=0;dismount();deck=0;feature='';mode='walk';sport=n
+  vsbLevel=0;suiteLevel=0;deck=0;feature='';mode='walk';sport=n
   idx=n===8?13:n===7?12:11
   const [x,z,X,Y,Z]=sportsViews[n].p
   frameView([x,world.floor(x,z)+1.68,z,X,Y,Z],72)
@@ -167,7 +143,7 @@ export async function boot(){
  function visitAcademic(i,n=0,room=-1){
   const q=campuses[i]
   if(!q||![0,1,2].includes(n))return
-  dismount();closeInspection();libraryLevel=deck=vsbLevel=suiteLevel=0
+  closeInspection();libraryLevel=deck=vsbLevel=suiteLevel=0
   sport=-1;feature='';mode='walk';idx=q.lecture?4:3
   academicIndex=i;academicFloor=n
   const y=levelY(n)+1.68,b=bays(q,n)[room]
@@ -182,7 +158,6 @@ export async function boot(){
  }
  function visitDining(n){
   sport=-1;vsbLevel=0;suiteLevel=0
-  dismount()
   idx=n>=3?firstCafe+7:7
   feature='';mode='walk';deck=n<3?n:0
   if(n===5){idx=7;feature='mph';return frameView([...mph.point(4,1.8,25),...mph.point(-2,4,11)],80)}
@@ -195,7 +170,6 @@ export async function boot(){
  function showFeature(type){
   const court=residenceAt(idx)?.court
   if(type==='court'&&!court)return
-  dismount()
   if(feature===type){jump(idx,false);return}
   vsbLevel=0;suiteLevel=0;feature=type;mode='fly'
   if(type==='court'){
@@ -252,7 +226,7 @@ export async function boot(){
  function jump(i,animate=true,automatic=false,overview=false){
    if(academicIndex>=0)animate=false
    academicIndex=-1;academicFloor=0
-   dismount();feature=''
+   feature=''
    sport=-1
    if(libraryView||libraryLevel||vsbLevel||suiteLevel)animate=false
    closeInspection()
@@ -276,7 +250,6 @@ export async function boot(){
  }
  function control(m){
   if(libraryView)return m==='walk'?visitLibrary(libraryLevel):jump(1,false)
-  dismount()
   const court=residenceAt(idx)?.court
   if(feature==='court'&&m==='walk'&&court){
    mode='walk';feature=''
@@ -320,7 +293,7 @@ export async function boot(){
  function visitRoom(){
   const h=residenceAt(idx)
   if(!h)return
-  dismount();feature='';stop();keys.clear();mode='walk'
+  feature='';stop();keys.clear();mode='walk'
   if(h===vsb)return visitVSB(1,inRoom(h,cam)?"entry":"common")
   if(h.plan&&suiteLevel)return visitSuite(suiteLevel,inRoom(h,cam)?"entry":"common",idx)
   if(inRoom(h,cam))jump(idx,false)
@@ -409,16 +382,9 @@ export async function boot(){
   if(mode==='walk'){
    const n=Math.ceil(hypot(dx,dz)/.23)||1
    for(let j=0;j<n;j++){
-    if(bike.active){
-     const x=cam.x+dx/n,z=cam.z+dz/n
-     if(!world.clear(x,z)||walkLevel(x,z)>.2){bike.speed=0;break}
-     cam.x=x;cam.z=z;bike.metres+=hypot(dx/n,dz/n)
-     continue
-    }
     walkTo(cam.x+dx/n,cam.z)
     walkTo(cam.x,cam.z+dz/n)
    }
-   if(bike.active)cam.y=world.floor(cam.x,cam.z)+1.58
   }else {
    let x=cam.x+dx,z=cam.z+dz
    if(world.ceiling(x,z)<cam.y-1.3){cam.x=x;cam.z=z}
@@ -448,27 +414,17 @@ export async function boot(){
    }
    return
   }
-  if(keys.size||stick.x||stick.y||bike.speed||bike.steer){
+  if(keys.size||stick.x||stick.y){
    manual()
    const k=(a,b)=>(keys.has(a)?1:0)-(keys.has(b)?1:0)
-   if(bike.active){
-    const push=clamp(k('KeyW','KeyS')+k('ArrowUp','ArrowDown')-stick.y,-1,1)
-    const turn=clamp(k('KeyD','KeyA')+k('ArrowRight','ArrowLeft')+stick.x,-1,1)
-    bike.steer+=(turn-bike.steer)*min(1,11*dt)
-    if(abs(bike.steer)<.002)bike.steer=0
-    bike.speed=clamp(bike.speed+dt*(push>0?push*4.6:push<0?push*8:-1.7),0,9)
-    cam.yaw+=bike.steer*dt*(1.3+.09*bike.speed)
-    travel(dt*bike.speed*cos(cam.yaw),dt*bike.speed*sin(cam.yaw),0)
-   }else{
    cam.yaw+=k('ArrowRight','ArrowLeft')*dt*1.48;cam.pitch=clamp(cam.pitch+k('ArrowUp','ArrowDown')*dt*1.3,-1.53,1.51)
    let step=dt*(mode==='walk'?(walkLevel(cam.x,cam.z)===.64?2.1:4.6):19+cam.y*.33)*(keys.has('ShiftLeft')||keys.has('ShiftRight')?2.5:1)
    let f=k('KeyW','KeyS')-stick.y,r=k('KeyD','KeyA')+stick.x
    travel(step*(f*cos(cam.yaw)-r*sin(cam.yaw)),step*(f*sin(cam.yaw)+r*cos(cam.yaw)),step*k('KeyE','KeyQ'))
-   }
    const [vx,vz]=vsb.site.inverse(cam.x,cam.z)
    const hall=mode==='walk'&&(vsbFloor(vx,vz,vsbLevel)?vsb:halls.find(h=>(h.plan&&suiteFloor(...h.site.inverse(cam.x,cam.z),suiteLevel,h))||inRoom(h,cam)))
    if(mode==='walk'&&academicIndex>=0)return
-   if(mode==='walk'&&!bike.active&&xInAcademic()){
+   if(mode==='walk'&&xInAcademic()){
     idx=academicIndex===5?4:3;academicFloor=0;update();return
    }
    if(mode==='walk'&&inLibrary(...lrc.inverse(cam.x,cam.z))){
@@ -495,6 +451,8 @@ export async function boot(){
   location.replace(url)
  }
  let samples=[],movingLimit=732,lastRipple=0,buffer,stillMotion=false,focal=1,idleInterval=100
+ const player=explorer()
+ let actor=null
  function paint(moving){
   let t=performance.now()
   const wide=[1080,1440,1920,2560][quality],tall=[760,960,1250,1600][quality]
@@ -517,6 +475,9 @@ export async function boot(){
   if(!gpu&&hypot(cam.x-origin[0],cam.z-origin[1])>205&&!moving)bake()
   else if(!gpu&&!moving&&hypot(cam.x-nearCenter[0],cam.z-nearCenter[1])>26){nearCenter=[cam.x,cam.z];api.contact(...nearCenter)}
   const focus=focal=(innerWidth<innerHeight?max(w,h*.76):h)*.5/Math.tan(fov*PI/360)
+  actor=player.view&&!tour&&!orbit&&!transition&&!document.body.classList.contains('clean')?
+   player.follow(cam,mode==='fly',world,reduced.matches?0:time,focus,h,academicFloor||libraryLevel||suiteLevel||vsbLevel):null
+  const eye=actor?.eye||cam
   const d=hypot(cam.x-115,cam.z+113,cam.y)
   const ahead=cos(cam.yaw)*(115-cam.x)+sin(cam.yaw)*(-113-cam.z)
   let reflects=d<(gpu?1530:706)&&(ahead> -56 || cam.pitch<-.73 || w/focus>2.3)
@@ -525,14 +486,14 @@ export async function boot(){
   if(mode==='walk'&&abs(cam.y-2.32-vsbLevel*rise)<.01&&vsbFloor(...vsb.site.inverse(cam.x,cam.z),vsbLevel))reflects=2
   if(gpu){
    try{
-    const result=gpu.frame(cam,quality,light,reduced.matches?0:time,focus,moving,reflects)
+    const result=gpu.frame(eye,quality,light,reduced.matches?0:time,focus,moving,actor?false:reflects,actor)
     info={renderer:'WebGL2',quality,moving,...result}
    }catch(e){console.warn('GPU frame failed',e);recover()}
    return
   }
-  api.frame(w,h,cam.x,cam.y,cam.z,cos(cam.yaw),sin(cam.yaw),cos(cam.pitch),sin(cam.pitch),focus,time,reflects,+moving)
+  api.frame(w,h,eye.x,eye.y,eye.z,cos(eye.yaw),sin(eye.yaw),cos(eye.pitch),sin(eye.pitch),focus,time,actor?0:reflects,+moving)
   const data=new Uint8ClampedArray(api.memory.buffer,api.address(-3),w*h*4)
-  buffer=new ImageData(data,w,h);g.putImageData(buffer,0,0);stillMotion=(d<180&&ahead>0)||api.geometry()>0
+  buffer=new ImageData(data,w,h);g.putImageData(buffer,0,0);if(actor)drawExplorer(g,actor,focus);stillMotion=(d<180&&ahead>0)||api.geometry()>0
   info={renderer:'WASM',quality,moving,width:w,height:h,triangles:world.count+api.geometry()}
   let cost=performance.now()-t
   if(moving){
@@ -556,16 +517,17 @@ export async function boot(){
     paint(moving);wake=0;detail=+!moving;update(true);lastRipple=now
    }else if(gpu&&!reduced.matches&&now-lastRipple>=[94,66,41,32][quality]){
     paint(false);lastRipple=now
-   }else if(!gpu&&stillMotion&&detail&&now-lastRipple>idleInterval&&!reduced.matches){
+   }else if(!gpu&&actor&&!reduced.matches&&now-lastRipple>200){paint(false);lastRipple=now
+   }else if(!gpu&&!actor&&stillMotion&&detail&&now-lastRipple>idleInterval&&!reduced.matches){
     const start=performance.now()
     api.ripple(time);g.putImageData(buffer,0,0)
     lastRipple=performance.now();idleInterval=clamp((lastRipple-start)*.85,44,350)
    }
-   air?.(cam,focal,time,light,detail||!moving)
+   air?.(actor?.eye||cam,focal,time,light,detail||!moving)
   }
   requestAnimationFrame(tick)
  }
- const state={visitAcademic,campuses,get academicIndex(){return academicIndex},get academicFloor(){return academicFloor},inspectLibrary,get libraryView(){return libraryView},visitLibrary,get libraryLevel(){return libraryLevel},visitVSB,get vsbLevel(){return vsbLevel},visitSuite,get suiteLevel(){return suiteLevel},visitSport,get sport(){return sport},visitDining,get deck(){return deck},geo,cam,world,bike,ride,dismount,station,showFeature,get feature(){return feature},keys,stick,control,jump,disturb,manual,stop,travel,visitRoom,
+ const state={visitAcademic,campuses,get academicIndex(){return academicIndex},get academicFloor(){return academicFloor},inspectLibrary,get libraryView(){return libraryView},visitLibrary,get libraryLevel(){return libraryLevel},visitVSB,get vsbLevel(){return vsbLevel},visitSuite,get suiteLevel(){return suiteLevel},visitSport,get sport(){return sport},visitDining,get deck(){return deck},geo,cam,world,player,station,showFeature,get feature(){return feature},keys,stick,control,jump,disturb,manual,stop,travel,visitRoom,
   get area(){return area},
   toggleArea(){jump(idx,true,false,!area)},
   get info(){return info},get quality(){return quality},
@@ -597,7 +559,7 @@ export async function boot(){
  if(idx===24&&sceneMode!=='room'&&query.has('floor'))visitVSB(+query.get('floor'),query.get('zone')||'middle')
  if(isSuite(idx)&&sceneMode!=='room'&&query.has('floor'))visitSuite(+query.get('floor'),query.get('zone')||'common',idx)
  if(sceneMode==='court'||(sceneMode==='shade'&&(idx===9||idx===29)))showFeature(sceneMode)
- if(sceneMode==='ride')ride()
+
  time=performance.now()*.001;paint(false)
  if(gpu){
   canvas.addEventListener('webglcontextlost',recover,{once:true})
