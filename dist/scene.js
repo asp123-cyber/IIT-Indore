@@ -80,7 +80,7 @@ export async function boot(){
   const [a,b,c,d]=vsbPose(level,where)
   dismount();deck=0;feature='';mode='walk';sport=-1;idx=24;vsbLevel=level
   const y=where==='entry'?1.81:2.32+level*rise
-  const tilt=where==='entry'?.13:where.startsWith('R')?.27:where==='common'?-.115:-.075
+  const tilt=where==='entry'?.13:where.startsWith('L')?.14:where.startsWith('R')?.27:where==='common'?-.115:-.075
   const dest=vsb.site.point(c,y+Math.tan(tilt)*hypot(c-a,d-b),d)
   frameView([...vsb.site.point(a,y,b),...dest],74)
  }

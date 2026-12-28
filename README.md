@@ -4,7 +4,11 @@
 
 [Explore the Sports Complex](https://asp123-cyber.github.io/IIT-Indore/?place=11&sport=1). Choose a facility from the dropdown or use its arrows to follow the tour. You can walk from the main entrance to the badminton courts or turn down the passage for the gym, squash and pool. The building and outdoor facilities follow the supplied video. Court counts, distances and connections between cuts are approximate.
 
-Use **Map → Hostels** to select a residence. **Walk** faces the entrance. Follow the central path or select **Common room** to go inside. Use **Entrance** to return outside. The [BH07 courtyard](https://asp123-cyber.github.io/IIT-Indore/?place=8) and [APJ common room](https://asp123-cyber.github.io/IIT-Indore/?place=27&mode=room) interpret the supplied photographs. All eight hostel locations share an approximate ground-floor layout.
+[VSB floor selector](https://asp123-cyber.github.io/IIT-Indore/?place=24&floor=1) covers ground through level 6. Each level has 20 rooms in the middle and 9 per wing. Use **Go to…** for rooms 01–38, L1–L6, four end stairs, emergency stairs or either wing. Changing floors beside a lift keeps you at the same lift. The mess is on G and the common room is directly above it on 1. Dimensions and room numbers interpret student sketches.
+
+The sports entrance leads to coolers and the pool on the left, with the gym and badminton on the right. Use the second front gate for squash.
+
+Use **Map → Hostels** to select a residence. **Walk** faces the entrance. Follow the central path or select **Common room** to go inside. Use **Entrance** to return outside. The [BH07 courtyard](https://asp123-cyber.github.io/IIT-Indore/?place=8) and [APJ common room](https://asp123-cyber.github.io/IIT-Indore/?place=27&mode=room) interpret the supplied photographs. Seven hostels have ground-floor lounges. VSB has a different floor plan.
 
 [HJB](https://asp123-cyber.github.io/IIT-Indore/?place=23) faces BH07 across the road. Walk through BH07 to reach its matching rear garden.
 
@@ -12,7 +16,7 @@ At the [Amul steps](https://asp123-cyber.github.io/IIT-Indore/?place=7&mode=dini
 
 The [covered walk](https://asp123-cyber.github.io/IIT-Indore/?place=9&mode=shade) follows the hostel road from the PODs around VSB. Select **Walk** to stand under the canopy or [ride a cycle](https://asp123-cyber.github.io/IIT-Indore/?place=9&mode=ride). Pedal with W, steer with A and D, brake with S and dismount with C. On mobile use the joystick.
 
-Seven hostel courtyards have [badminton courts](https://asp123-cyber.github.io/IIT-Indore/?place=26&mode=court). Choose **Walk** to start at the baseline. These are proposed layouts with seating. All eight common rooms have two playable activities. In **Table tennis**, serve and move your bat with a mouse, touch or arrow keys. The first to five points wins. In **Treadmill**, start or pause, change speed with + and −, and track your distance. Exit returns you to the same spot in the room.
+Six hostel courtyards have [badminton courts](https://asp123-cyber.github.io/IIT-Indore/?place=26&mode=court). Choose **Walk** to start at the baseline. These are proposed layouts with seating. All eight common rooms have two playable activities. In **Table tennis**, serve and move your bat with a mouse, touch or arrow keys. The first to five points wins. In **Treadmill**, start or pause, change speed with + and −, and track your distance. Exit returns you to the same spot in the room.
 
 Pages loads the modules in `dist`. The checked-in standalone page and screenshots are from the earlier V3 release. Run `npm run build` to export a fresh offline copy before opening **IIT-Indore.html** directly in a desktop browser. This single file contains the campus, fonts, textures, shaders, controls, background music and WebAssembly binary. It runs offline. The **screenshots** folder contains direct 1920 × 1080 captures. **baseline-v2.zip** preserves the original V2 project.
 
@@ -47,7 +51,7 @@ Open [the local explorer](http://127.0.0.1:8033/). Use [the software renderer](h
 
 ### V3 renderer
 
-The GPU path reads the same 20-word triangle records and procedural nursery as the C renderer. The updated scene uses 486,015 static triangles, 32,634 shared prototype triangles and 35,919 plant placements. Trees are regenerated deterministically around the updated courtyards and paths. Actual submissions depend on frustum, view distance, altitude, field of view, movement and preset. `window.simrol.info` reports the main pass separately from that estimate.
+The GPU path reads the same 20-word triangle records and procedural nursery as the C renderer. The updated scene uses 464,961 static triangles, 32,634 shared prototype triangles and 35,346 plant placements. Trees are regenerated deterministically around the updated courtyards and paths. Actual submissions depend on frustum, view distance, altitude, field of view, movement and preset. `window.simrol.info` reports the main pass separately from that estimate.
 
 | Preset | Render limit | Near / wide shadow sizes | Ground cover range | Still reflection scale |
 | --- | --- | --- | --- | --- |

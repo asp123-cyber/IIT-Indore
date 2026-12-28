@@ -252,11 +252,11 @@ export function vsbPose(n,where){
  if(where==='left'||where==='right')return [where==='left'?-26:26,16,where==='left'?-26:26,-17]
  if(where.startsWith('L')){
   const i=Number(where.slice(1))-1
-  if(lifts[i]){[X,Z]=lifts[i];x=X;z=Z+(i<2?.85:-1.6)}
+  if(lifts[i]){[X,Z]=lifts[i];x=i<2?X+.86:X;z=Z+(i<2?.83:-2.24)}
  }
  if(where.startsWith('S')){
   const i=Number(where.slice(1))-1
-  if(stairs[i]){[x,z]=stairs[i];X=x+5;Z=z+=n===6?.84:-.84}
+  if(stairs[i]){[x,z]=stairs[i];X=x+5;z+=n===6?.84:-.84;Z=z}
  }
  if(where.startsWith('R')){
   const r=rooms[Number(where.slice(1))-1]
