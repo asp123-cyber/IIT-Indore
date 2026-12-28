@@ -6,8 +6,12 @@
 
 - `3309480` introduced the APJ prototype. Its room design was adapted in `9cf681e` to the individual hostel plans.
 - `4f3a053` includes the hostel work and adds the five-storey library. The VSB / BH07 plan remains separate.
-- The Node checks passed for 39 camera pairs, five library floors, eight residences and 204 furnished sets. Run `npm test` to repeat them.
+- The Node checks passed for 38 camera pairs, five library floors, eight residences and 204 furnished sets. Run `npm test` to repeat them.
 - The previous deployment is retained in Git at `e991ff7`. Generate offline files locally with `npm run build`.
+
+## Dining Hall correction · 28 December 2026
+
+The Amul arcade now has a raised, folded roof with forked supports. Juicilicious moved to the road junction. The extra GCEC kiosk, its collision box and its map entry have been removed. The nine remaining food stops retain their IDs. Coordinates and canopy heights are estimates from the annotated view and two ground photos.
 
 ## Earlier local release 3.0.1
 

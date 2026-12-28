@@ -72,7 +72,6 @@ export function graphics(g,save){
  fill(256,272,256,56,'#063a79')
  fill(265,280,40,40,'#ec2435');fill(273,288,24,24,white);fill(279,294,12,12,blue)
  type('HDFC BANK',407,301,185,31,white)
- fill(256,328,256,56,'#382219');type('GCEC  CAFÉ',384,356,231,36,'#ffce73')
  fill(256,384,128,128,'#c61532');disc(320,439,51,'#fff4dc')
  type('KitKat',320,442,98,33,red,'italic bold')
  type('Have a break',320,501,113,12,white)

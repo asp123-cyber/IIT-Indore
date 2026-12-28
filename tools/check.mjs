@@ -21,8 +21,8 @@ assert.equal(hash(file('places.js').toString().replaceAll('\r','')),'db29a7010be
 assert.equal(world.meshes.length,30)
 assert.equal(world.instances.length,world.plants)
 assert.ok(!world.clear(47,-33),'Fountain collision')
-assert.equal(rounded(world.instances),'2f9a433622f47ccd2bd5960003866d30405ee695e3c7257c2cb7e2339355a5f2')
-assert.equal(rounded(world.solids),'c357fcb8e8d45a12e1bd17d1445f79b539a0740ad5da3120d68f8b7e07e42d28')
+assert.equal(rounded(world.instances),'85560a99fa2668ef5bd8616bba3a1160053cdb5f0a1a4e3181b6cf1a0936189c')
+assert.equal(rounded(world.solids),'6e526e9cdfdba387795b39fb12f32ab0bb0b8d2fecfa2930174f9d111f4d8156')
 const grove=groves(world,api)
 for(const m of grove.models){
  assert.equal(m.vertices.length%30,0)
@@ -146,9 +146,9 @@ for(const [x,z,a] of stairs)for(let n=0;n<6;n++)for(const up of [true,false]){
 assert(!world.clear(-110,-210),'Pool water')
 assert.equal(geo.lots.length,47)
 assert.equal(geo.roads.length,86)
-assert.equal(places.length,39)
+assert.equal(places.length,38)
 assert.equal(halls.length,8)
-assert.equal(cafes.length,10)
+assert.equal(cafes.length,9)
 for(const {name,index,door,road,front,site} of halls){
  if(index===24){
   for(let z=road;z>=-19;z-=.2)assert(world.clear(...site.at(0,z)),'VSB entrance')
@@ -164,6 +164,9 @@ for(const {name,index,door,road,front,site} of halls){
   assert(!world.clear(...door.at(...pos)),name+' missing room collision '+pos)
  assert.deepEqual(places[index][3].slice(2),door.point(0,1.92,0))
 }
+assert(world.clear(532,-163)&&world.clear(501,-190),'Former kiosks should be clear')
+assert(world.ceiling(...messSite.at(-41,40))>=14.2,'Raised arcade roof clearance')
+assert.deepEqual(anchors[firstCafe+8],[509.85,-168.1])
 for(const {site,i,name} of cafes){
  assert.deepEqual(anchors[firstCafe+i],site.at(0,0))
  assert(!world.clear(site.x,site.z),name+' kiosk collision')
@@ -230,7 +233,7 @@ for(const duration of [.61,.99])for(const dir of [-1,1]){
 }
 assert(world.clear(...shade.at(0,0))&&world.ceiling(...shade.at(0,0))>3)
 assert(world.clear(...parking.at(0,0))&&world.ceiling(...parking.at(5.42,0))>3)
-assert.equal(world.solids.length,17748)
+assert.equal(world.solids.length,17740)
 assert(world.count+world.templates<api.triangleCapacity()&&world.templates>30000&&world.plants<40000)
 import {suiteFloors,suiteY,suiteStairHeight,suitePose} from '../dist/suites.js'
 import {suiteFloor} from '../dist/layout.js'
@@ -391,4 +394,4 @@ for(let mode of [0,1,2]){
  api.ripple(0)
  assert(actual.every((v,i)=>v===snapshot[i]),'Animation left stale pixels')
 }
-console.log('All 39 camera pairs, 5 library floors, 8 walk-through hostels, 204 furnished sets, 10 food stops, covered walk, courts, table tennis, collision, water, lighting and animation replay checks passed.')
+console.log('All 38 camera pairs, 5 library floors, 8 walk-through hostels, 204 furnished sets, 9 food stops, covered walk, courts, table tennis, collision, water, lighting and animation replay checks passed.')

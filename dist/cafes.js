@@ -2,7 +2,7 @@ import {cafes,parking,walks,row} from './layout.js'
 import {kit,rack,cycle,iron,chalk,oak,aluminium,slate} from './fittings.js'
 const pair=[-1,1],red=0xb82931,blue=0x095586,cream=0xffebc7,navy=0x163449
 const {PI,sin,cos}=Math
-const pigments=[0x096499,0x0c699b,0x257468,0xbb412c,0xe8a934,0x126394,0x983929,0x167abe,0x983529,0x493a30]
+const pigments=[0x096499,0x0c699b,0x257468,0xbb412c,0xe8a934,0x126394,0x983929,0x167abe,0x983529]
 function seating(k,x,z,color,parasol=true,y=.16){
  const {C,Q,B,sub,solid}=k
  if(parasol){
@@ -80,11 +80,11 @@ function pitchedRoof(k){
 function kiosk(k,i){
  const {B,C,solid,face,Q,plant,lib}=k
  const pizza=i===5,coffee=i===6,juice=i===8,tea=i===0,amul=i===7
- const color=pigments[i],w=pizza?8.15:coffee?4.85:juice?4.65:6.25
+ const color=pigments[i],w=pizza?8.15:coffee?4.85:juice?3.84:6.25
  const timber=coffee||juice,skin=pizza?0x23638a:timber?0xb5733d:chalk
  const y=pizza?.57:.16,h=pizza?3.13:2.79,z=1.72
  const hatch=tea?1.36:coffee?-.51:juice?0:pizza?-1.96:-1.31
- const width=coffee?2.65:juice?3.28:3.02
+ const width=coffee?2.65:juice?2.91:3.02
  solid(0,0,w,3.7,y+h+.76)
  B(0,y,-.33,w,h,2.85,skin)
  B(0,y+h,0,w+.22,.19,3.75,timber?slate:skin)
@@ -145,10 +145,12 @@ function kiosk(k,i){
  for(let s of pair)plant(s*(w/2+.42),y,1.51,.95,i===8?blue:0x935638)
  if(juice){
   for(let j=0;j<3;j++)plant(-1.66+j*.54,y,2.19,.72,[iron,0x256656,blue][j])
-  B(3.71,3.09,.88,2.58,.18,4.8,0xbba986)
-  B(4.86,y,3.05,.091,2.96,.091,iron)
-  B(3.62,y,-1.51,2.78,1.67,.14,slate)
-  for(let j=0;j<6;j++)k.rod([2.33+j*.41,y,-1.42],[2.72+j*.41,1.8,-1.42],.029,chalk)
+  // Open side shade beside the striped hatch. No enclosed second shop.
+  B(2.95,3.09,.53,1.95,.14,4.51,0xd0c7b6)
+  B(3.83,y,2.66,.082,2.96,.082,iron)
+  B(2.93,y,-1.51,1.98,1.38,.12,slate)
+  for(let j=0;j<8;j++)B(2.93,y+.12+j*.16,-1.43,1.98,.024,.05,aluminium)
+  for(let j=0;j<11;j++)B(2.05+j*.18,3.16,.53,.046,.04,4.51,cream)
  }
  C(w/2+.87,y,3,.26,.74,0x15746d);C(w/2+.87,y+.74,3,.282,.125,0x214947)
 }
@@ -270,21 +272,10 @@ export function dining(lib){
   lib.lod(490)
   lib.obstacles.push([...site.at(0,4),20,20])
   if(i===7)continue // Built into the covered mess arcade.
-  if(i===9){
-   k.B(0,.14,0,5.4,2.82,3.5,0x352b28)
-   k.solid(0,0,5.4,3.5,3.7)
-   k.B(0,2.92,.3,6.1,.18,4.48,iron)
-   k.face(0,1,1.77,4.74,1.65,0xffbd62,31)
-   k.face(0,1.16,1.79,4.46,1.38,0x845136)
-   for(let j=-2;j<=2;j++)k.B(j,1,1.82,.064,1.66,.078,iron)
-   for(const y of [1.23,1.83]){
-    k.B(0,y,1.86,4.48,.036,.15,0xffd58b,31)
-    for(let i=0;i<12;i++)k.face(-1.84+i*.33,y+.02,1.855,.16,.24,i%3?0xffeab9:0xd86b37)
-   }
-   k.B(0,.96,1.93,5,.12,.67,oak)
-   k.face(0,2.52,2.56,3.73,.79,chalk,40,[256,328,512,384])
-   k.B(0,2.48,2.53,3.82,.85,.04,0xffce78,31)
-   k.lamp(-3.2,1.8)
+  if(i===8){
+   // Fit the forecourt between the three kerbs, with a clear approach to the hatch.
+   k.floor(.76,.61,6.62,5.42,.143,0xf6e8d4,4)
+   kiosk(k,i)
    continue
   }
   if(i===6)k.floor(0,19.5,3.58,20,.142,0xf1e5d4,4)

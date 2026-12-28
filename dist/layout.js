@@ -105,8 +105,7 @@ export const cafes=[
  ["Domino’s",'POD 1E · Pizza',frame(478,-69,.048),'dominos domino pizza parking'],
  ['Nescafé','POD 1E · Coffee',frame(427,-74,.048),'nescafe coffee kitkat'],
  ['Amul','Dining arcade · HDFC ATM & bank',frame(...messSite.at(-32,10),messSite.a),'milk ice cream bank hdfc atm'],
- ['Juicilicious Café','Near the dining hall bend',frame(501,-190,-1.23),'juicilicious cafe juice'],
- ['GCEC Café','Roadside · Central Dining Hall',frame(...messSite.at(-15,42),messSite.a),'gcec cafe coffee']
+ ['Juicilicious Café','Near the dining hall bend',frame(509.85,-168.1,-1.74),'juicilicious cafe juice']
 ].map(([name,tag,site,alias],i)=>{
  const pizza=i===5
  const fly=i===7?messSite.point(-32,3.15,43):site.point(pizza?9:i<5?-3.65:5,pizza?5.1:i<5?4.3:3.6,pizza?18:i<5?13.6:10.7)
@@ -182,6 +181,7 @@ export function inRoom(h,cam){
 export function areaPose(i){
  if(i<5)return [294,43,-210,245,0,-233]
  if(i===5)return [446,34,-6,478,1,-49]
+ if(i===8)return [483,35,-182,536,3,-167]
  if(i===6)return [450,36,-19,454,1,-64]
  return [470,54,-216,551,3,-164]
 }

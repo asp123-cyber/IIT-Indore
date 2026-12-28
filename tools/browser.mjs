@@ -99,11 +99,11 @@ async function controls(p){
  assert.equal(await p.evaluate(()=>simrol.light),2)
  await p.keyboard.press('m');await p.click('#plus');await p.click('#minus');await p.click('#centre')
  await p.click('[data-layer=food]')
- assert.equal(await p.locator('#list button').count(),10)
+ assert.equal(await p.locator('#list button').count(),9)
  await p.click('[data-layer=halls]')
  assert.equal(await p.locator('#list button').count(),8)
  await p.click('[data-layer=all]')
- for(const [term,wanted] of [['dominos',1],['nescafe',1],['as canteen',1],['bh07',1],['dah',3],['pmajay',1],['jc bose',1],['apj',1],['hjb',1],['gcec',1],['hdfc',1],['badminton',7],['cvr',1],['bh 07',1],['vsb',1]]){
+ for(const [term,wanted] of [['dominos',1],['nescafe',1],['as canteen',1],['bh07',1],['dah',3],['pmajay',1],['jc bose',1],['apj',1],['hjb',1],['gcec',0],['juicilicious',1],['hdfc',1],['badminton',7],['cvr',1],['bh 07',1],['vsb',1]]){
   await p.fill('#filter',term)
   assert.equal(await p.locator('#list button').count(),wanted,term)
   if(['bh07','bh 07','vsb'].includes(term))assert.match(await p.locator('#list button').textContent(),/VSB HostelBH07/)

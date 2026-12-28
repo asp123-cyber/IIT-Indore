@@ -110,16 +110,38 @@ function arcade(k){
  B(-33,.08,23.5,16,.45,31,0xd9d4c9)
  floor(-33,23.5,16,31,.54,cream,4)
  for(let i=0;i<4;i++)B(-33,.09,39.25+i*.5,15,.355-i*.095,.509,0xbfbab1)
- B(-32.5,9.87,24,19.5,.54,34,0xe8e7e0)
- B(-32.5,10.36,24,19.8,.17,34.4,slate)
- for(const z of [13,24,37.8]){
-  const x=z===13?-38:-40.6
-  B(x,.14,z,.36,9.81,.36)
-  solid(x,z,.36,.36,10)
-  for(const s of [-1,1])rod([x,5.14,z],[x,9.94,z+s*3.15],.25,chalk)
+ // Fold the canopy along its diagonal. The tip over the outer stair rises
+ // above the eave while the building-side edge stays at its original height.
+ const height=(x,z)=>9.87+3.95*Math.max(0,(-23-x)/19.4+(z-6.8)/34.4-1)
+ const pt=(x,z,dy=0)=>[x,height(x,z)+dy,z]
+ const rim=[[-42.4,6.8],[-23,6.8],[-23,41.2],[-42.4,41.2]]
+ const skin=(dy,col,L)=>{
+  const v=rim.map(([x,z])=>k.P(...pt(x,z,dy)))
+  lib.tri(v[0],v[1],v[2],col,0,L)
+  lib.tri(v[0],v[2],v[3],col,0,L*.78)
  }
- for(const x of [-38,-33,-28])for(const z of [30,36])B(x,9.47,z,1.35,.09,.22,light,31)
- for(const x of [-38,-33,-28])B(x,9.56,24,.17,.35,33)
+ skin(0,0xb39b81,.54);skin(.38,0x545860,.94)
+ for(let i=0;i<4;i++){
+  const a=rim[i],b=rim[(i+1)%4]
+  Q(pt(...a),pt(...b),pt(...b,.38),pt(...a,.38),0xe0d4bf)
+  rod(pt(...a,.38),pt(...b,.38),.075,iron)
+ }
+ rod(pt(...rim[0],.38),pt(...rim[2],.38),.1,aluminium)
+ for(const z of [13,24,37.8]){
+  const x=z===13?-38:-40.6,h=height(x,z)
+  k.C(x,.14,z,.18,h-.14,chalk,12)
+  solid(x,z,.36,.36,h)
+  for(const s of [-1,1]){
+   const end=z+s*3.12
+   rod([x,5.14,z],pt(x,end),.15,chalk)
+   rod([x,8.1,z],[x,8.1,z+s*3.12*2.96/(height(x,end)-5.14)],.077,steel)
+  }
+ }
+ for(const x of [-38,-33,-28]){
+  const fold=6.8+34.4*(x+42.4)/19.4
+  for(const z of [30,36])B(x,height(x,z)-.31,z,1.35,.09,.22,light,31)
+  for(const [a,b] of [[6.8,fold],[fold,41.2]])rod(pt(x,a,-.21),pt(x,b,-.21),.215,cream)
+ }
  B(-32.8,4.59,18.26,15.5,.34,20.52)
  floor(-32.8,18.26,15.5,20.52,4.94,cream,4)
  for(const [x,z,w,d] of [[-31,28.45,11.65,.08],[-40.44,18.28,.08,20.32],[-32.8,8.12,15.5,.08]]){
@@ -182,7 +204,7 @@ export function mess(lib){
  const k=kit(lib,messSite)
  k.floor(0,0,57,90,.131,cream,4)
  lib.obstacles.push([574,-155,98,78])
- for(const [x,z,w,d,h] of [[0,-1,51,71,14],[-33,24,18,34,11],[0,21,9,6,18]])
+ for(const [x,z,w,d,h] of [[0,-1,51,71,14],[-32.7,24,19.6,34.6,14.4],[0,21,9,6,18]])
   lib.roofs.push({frame:frame(...k.at(x,z),messSite.a),w,d,h})
  hall(k);arcade(k)
 }

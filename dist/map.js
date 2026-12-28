@@ -82,7 +82,7 @@ export function atlas(s,icon){
    const label=number?number+'  '+['Yevle','A-S Canteen','Juice','Rolls','Sandwich'][i]:name
    const d=Math.min(span,g.measureText(label).width+28),r=step*.42
    const X=clamp(x+(left?-d-26:26),6,w-d-6)
-   const Y=clamp(y+(i===9?step*1.63:number?(4-i)*offset-lift:(left?-1:1)*step*.54),r+5,h-r-5)
+   const Y=clamp(y+(number?(4-i)*offset-lift:(left?-1:1)*step*.54),r+5,h-r-5)
    g.strokeStyle=fg;g.lineWidth=3
    g.beginPath();g.moveTo(x,y);g.lineTo(left?X+d:X,Y);g.stroke()
    g.beginPath();g.arc(x,y,hot?13:9,0,7);g.fillStyle=fg;g.fill();g.strokeStyle='#203527';g.stroke()
