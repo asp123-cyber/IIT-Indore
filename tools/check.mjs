@@ -21,8 +21,8 @@ assert.equal(hash(file('places.js').toString().replaceAll('\r','')),'db29a7010be
 assert.equal(world.meshes.length,30)
 assert.equal(world.instances.length,world.plants)
 assert.ok(!world.clear(47,-33),'Fountain collision')
-assert.equal(rounded(world.instances),'85560a99fa2668ef5bd8616bba3a1160053cdb5f0a1a4e3181b6cf1a0936189c')
-assert.equal(rounded(world.solids),'6e526e9cdfdba387795b39fb12f32ab0bb0b8d2fecfa2930174f9d111f4d8156')
+assert.equal(rounded(world.instances),'fcf9015949c602d900977e3408fb77eb0f50dab1b7d41cf6f8361ddc93a7ec20')
+assert.equal(rounded(world.solids),'8dc908643857c04580bc4ff3ba6c7f1f716907de9d6f85a33ce28314959fdc98')
 const grove=groves(world,api)
 for(const m of grove.models){
  assert.equal(m.vertices.length%30,0)
@@ -166,7 +166,19 @@ for(const {name,index,door,road,front,site} of halls){
 }
 assert(world.clear(532,-163)&&world.clear(501,-190),'Former kiosks should be clear')
 assert(world.ceiling(...messSite.at(-41,40))>=14.2,'Raised arcade roof clearance')
-assert.deepEqual(anchors[firstCafe+8],[509.85,-168.1])
+assert.deepEqual(anchors[firstCafe+8],[509.85,-169.6])
+// Allow for both the carriageway and the 1.8 m pavement on the three sides.
+for(const [id,,path] of geo.roads){
+ if(![987953069,1201592400,1201592401].includes(id))continue
+ for(let j=1;j<path.length;j++){
+  const [x,z]=path[j-1],[X,Z]=path[j],n=Math.ceil(Math.hypot(X-x,Z-z)*10)
+  for(let i=0;i<=n;i++){
+   const [u,v]=cafes[8].site.inverse(x+(X-x)*i/n,z+(Z-z)*i/n)
+   const gap=Math.hypot(Math.max(0,Math.abs(u-.76)-3.31),Math.max(0,Math.abs(v-.61)-2.71))
+   assert(gap>(id===987953069?3.65:2.7)+1.85,'Cafe encroaches on footway '+id)
+  }
+ }
+}
 for(const {site,i,name} of cafes){
  assert.deepEqual(anchors[firstCafe+i],site.at(0,0))
  assert(!world.clear(site.x,site.z),name+' kiosk collision')

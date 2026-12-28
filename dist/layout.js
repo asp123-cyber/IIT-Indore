@@ -105,7 +105,7 @@ export const cafes=[
  ["Domino’s",'POD 1E · Pizza',frame(478,-69,.048),'dominos domino pizza parking'],
  ['Nescafé','POD 1E · Coffee',frame(427,-74,.048),'nescafe coffee kitkat'],
  ['Amul','Dining arcade · HDFC ATM & bank',frame(...messSite.at(-32,10),messSite.a),'milk ice cream bank hdfc atm'],
- ['Juicilicious Café','Near the dining hall bend',frame(509.85,-168.1,-1.74),'juicilicious cafe juice']
+ ['Juicilicious Café','Near the dining hall bend',frame(509.85,-169.6,-1.74),'juicilicious cafe juice']
 ].map(([name,tag,site,alias],i)=>{
  const pizza=i===5
  const fly=i===7?messSite.point(-32,3.15,43):site.point(pizza?9:i<5?-3.65:5,pizza?5.1:i<5?4.3:3.6,pizza?18:i<5?13.6:10.7)
