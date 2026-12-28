@@ -15,9 +15,9 @@ export function sportsAtlas(g){
   g.font='bold 33px Arial';g.fillStyle=i?'#ffffff':'#ffcf58'
   g.fillText(s.toUpperCase(),256,i*48+25,487)
  })
- for(let i=0;i<liftSign+9;i++){
+ for(let i=0;i<liftSign+10;i++){
   const [x,y]=signUV(i),j=i-liftSign
-  const t=j<0?(Math.floor(i/roomStride)||'G')+String(1+i%roomStride).padStart(2,'0'):j<6?'L'+(j+1):['WC','MESS','LOUNGE'][j-6]
+  const t=j<0?(Math.floor(i/roomStride)||'G')+String(1+i%roomStride).padStart(2,'0'):j<6?'L'+(j+1):['WC','MESS','LOUNGE','BATH'][j-6]
   g.fillStyle=j<0?'#154c50':'#873334';g.fillRect(x,y,25,16)
   g.font='bold 11px Arial';g.fillStyle='#fff';g.fillText(t,x+12.5,y+8,21)
  }

@@ -32,6 +32,7 @@ export function activities(s,clear){
  for(const [key,name] of Object.entries({entry:'Entrance',lobby:'Central lobby · G',westView:'Left open view',view:'Right open view',middle:'Middle corridor',left:'Left wing',right:'Right wing',mess:'Mess · G',common:'Common room · 1'}))spot.add(new Option(name,key))
  for(let i=1;i<=6;i++)spot.add(new Option('Lift L'+i+' · '+(i<3?'Mess':i<5?'Right':'Left'),'L'+i))
  for(let i=1;i<=5;i++)spot.add(new Option(i===5?'Emergency stairs':'Stairs '+i,'S'+i))
+ for(let i=1;i<=4;i++)spot.add(new Option('Washroom · Stairs '+i,'W'+i))
  const roomStart=spot.length
  let displayed
  function showRooms(n){

@@ -82,7 +82,7 @@ export async function boot(){
   const y=where==='entry'?1.81:2.32+level*rise
   const tilt=where==='entry'?.13:where.startsWith('L')?.14:where.startsWith('R')?.035:where==='common'?-.115:(where==='view'||where==='westView')?-.138:-.075
   const dest=vsb.site.point(c,y+Math.tan(tilt)*hypot(c-a,d-b),d)
-  frameView([...vsb.site.point(a,y,b),...dest],where.startsWith('R')?82:76)
+  frameView([...vsb.site.point(a,y,b),...dest],where.startsWith('W')?92:where.startsWith('R')?82:76)
  }
  let sport=-1
  function visitSport(n){

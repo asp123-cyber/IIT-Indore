@@ -13,6 +13,119 @@ export function dado(k,x,z,w){
 export function sign(k,i,x,y,z,w=.65,h=.33){
  k.face(x,y,z,w,h,chalk,30,signUV(i))
 }
+// Local -Z goes from the stair lobby into the 6 x 5.4 m washroom.
+export function washroom(k,wcSign){
+ const {sub,solid,face,floor,B,lib}=k
+ const porcelain=0xfafaf6,teal=0x255e60,steel=0x576973
+ // A single high frosted window in the courtyard wall, with a recessed frame.
+ solid(0,-5.4,6,.1,4)
+ face(0,.64,-5.4,6,1.89,ivory)
+ face(0,3.61,-5.4,6,.68,ivory)
+ for(const s of sides)face(1.85*s,2.53,-5.4,2.3,1.08,ivory)
+ B(0,2.53,-5.42,1.4,1.08,.19,steel)
+ for(const s of sides){
+  const window=sub(0,0,s>0?0:pi),z=-s*5.42+.105
+  window.face(0,2.61,z,1.25,.91,0x839faa)
+  for(let j=1;j<6;j++)window.face(0,2.61+j*.15,z+.009,1.26,.023,aluminium)
+  window.face(0,2.6,z+.012,.044,.93,porcelain)
+ }
+ floor(0,-5.47,1.51,.42,2.54,steel)
+ // Keep the central doorway clear and place the WC plaque over it.
+ for(const s of sides){
+  dado(k,1.94*s,0,2.12)
+  solid(1.94*s,0,2.12,.09,4)
+  B(.88*s,.64,0,.07,2.53,.16,teal)
+ }
+ face(0,3.14,0,1.76,1.15,ivory)
+ face(0,3.12,.03,1.82,.085,teal)
+ sign(k,wcSign,0,3.38,.04,.76,.34)
+ lib.lod(42)
+ floor(0,-2.7,5.98,5.39,.66,0xb3c5c5,46,5,5)
+ for(const z of [-1.22,-3.88])floor(0,z,.34,1.82,4.19,0xfffef4,31)
+ face(0,.66,-5.375,5.98,1.84,porcelain,51)
+ face(0,2.41,-5.36,5.98,.09,teal)
+ for(const s of sides){
+  const wall=sub(s*2.975,-2.7,s*pi/2)
+  for(const x of [-1.35,1.35])wall.face(x,.66,0,2.7,2.76,porcelain,51)
+  wall.face(0,2.41,.005,5.4,.09,teal)
+  wall.face(0,.66,.007,5.4,.12,steel)
+ }
+ // Three inset basins with individual taps under one wide illuminated mirror.
+ const vanity=sub(-2.96,-1.2,-pi/2)
+ vanity.B(0,.79,.28,2.26,.62,.53,teal)
+ vanity.B(0,1.41,.34,2.32,.085,.68,steel)
+ vanity.solid(0,.34,2.32,.68,1.5)
+ vanity.face(0,1.78,.04,2.26,1.28,steel)
+ // Tinted mirror glass and broad highlights, shared by the CPU and GPU paths.
+ vanity.face(0,1.82,.05,2.18,1.2,0xaec5d1)
+ vanity.face(0,2.67,.055,2.18,.35,0xd8e4e7)
+ vanity.face(0,2.48,.058,2.18,.052,0x73969d)
+ for(const [x,w] of [[-1,.29],[-.62,.055],[.18,.14],[.39,.04]]){
+  vanity.Q([x,1.83,.064],[x+w,1.83,.064],[x+w+.59,3.01,.064],[x+.59,3.01,.064],0xe1eef0)
+ }
+ vanity.face(0,3.09,.07,2.26,.047,porcelain,31)
+ for(const x of [-.75,0,.75]){
+  vanity.face(x+.35,.81,.55,.015,.57,iron)
+  vanity.B(x,1.49,.39,.58,.105,.41,porcelain)
+  vanity.floor(x,.39,.48,.34,1.598,0xbccdd1)
+  vanity.floor(x,.39,.057,.057,1.607,steel)
+  vanity.B(x,1.49,.13,.045,.29,.045,steel)
+  vanity.rod([x,1.75,.13],[x,1.75,.32],.043,aluminium)
+ }
+ // Urinals and privacy fins immediately to the right.
+ for(const z of [-.66,-1.73]){
+  const u=sub(2.95,z,pi/2)
+  u.B(0,1.02,.085,.46,.81,.16,porcelain)
+  u.face(0,1.27,.17,.32,.48,0xc8d7db)
+  u.B(0,1.05,.25,.48,.22,.43,porcelain)
+  u.floor(0,.29,.34,.24,1.275,0x9aaeb4)
+  u.floor(0,.23,.07,.075,1.278,steel)
+  for(const edge of sides)u.face(edge*.185,1.24,.177,.035,.47,porcelain)
+  u.face(0,1.91,.04,.15,.21,steel)
+  u.solid(0,.24,.48,.47,1.85)
+ }
+ B(2.61,.94,-1.19,.68,1.42,.045,teal)
+ solid(2.61,-1.19,.68,.05,2.36)
+ // Two pairs of stalls along a shared aisle. Doors are folded back inside.
+ for(const s of sides){
+  for(const z of [-2.4,-3.9]){
+   B(1.94*s,.78,z,2.08,2.18,.06,0xd2dfdc)
+   solid(1.94*s,z,2.08,.06,3)
+  }
+  sign(k,s<0?wcSign:wcSign+3,s*1.93,2.32,-2.361,.66,.29)
+  face(s*1.94,.81,-2.36,2.08,.15,teal)
+  face(s*1.94,2.88,-2.36,2.08,.07,steel)
+  for(const z of [-3.15,-4.65]){
+   const stall=sub(2.96*s,z,s*pi/2)
+   for(const edge of sides){
+    stall.face(edge*.667,.78,2.06,.17,2.18,teal)
+    stall.solid(edge*.667,2.06,.17,.05,3)
+   }
+   stall.face(0,2.93,2.06,1.5,.055,steel)
+   stall.B(.588,.82,1.51,.045,2.04,1.09,teal)
+   stall.solid(.588,1.51,.045,1.09,3)
+   stall.B(.54,1.71,1.09,.08,.075,.14,aluminium)
+   if(s<0){
+    stall.B(0,1.12,.14,.52,.43,.25,porcelain)
+    stall.B(0,.66,.42,.34,.33,.43,porcelain)
+    stall.C(0,.98,.47,.26,.14,porcelain,10)
+    stall.C(0,1.121,.47,.174,.009,0x8199a6,10)
+    stall.face(0,1.37,.275,.115,.052,steel)
+    stall.solid(0,.37,.5,.72,1.6)
+   }else{
+    stall.face(0,1.46,.04,.035,1.46,steel)
+    stall.face(0,1.55,.06,.26,.105,aluminium)
+    stall.rod([0,2.9,.04],[0,2.9,.42],.04,steel)
+    stall.B(0,2.85,.42,.26,.063,.26,steel)
+    stall.floor(0,.43,.18,.18,.667,steel)
+    for(let j=-2;j<=2;j++)stall.floor(j*.031,.43,.012,.15,.669,aluminium)
+    for(const edge of sides)stall.face(edge*.095,1.56,.07,.041,.06,edge>0?0x367caf:0xb24d37)
+   }
+  }
+ }
+ lib.lod()
+}
+
 // Solid edges around a real opening. The grille has its own walk barrier.
 function windowBay(k,w,d,id){
  const {face,Q,solid,floor}=k,z=-d,half=Math.min(1.44,w*.412)
@@ -97,13 +210,20 @@ export function bedroom(k,w,d,id){
  for(const s of sides){
   const b=s*(x-.48),z=-d+1.16,c=s===1?shade:fabrics[(id+3)%6]
   solid(b,z,.88,2.04,1.23)
-  B(b,.65,z,.9,.32,2.08,0x925735)
-  face(b,.88,z-1.048,.906,.52,0xa87555,49)
-  B(b,.97,z,.89,.18,2.06,ivory,50)
+  // Draw only exposed faces. The long outside edge sits against the room wall.
+  const aisle=sub(b-s*.45,z,-s*pi/2)
+  aisle.face(0,.65,0,2.08,.32,0x925735)
+  aisle.face(0,.97,0,2.06,.18,ivory,50)
+  face(b,.65,z+1.04,.9,.32,0x925735)
+  face(b,.97,z+1.03,.9,.18,ivory,50)
+  face(b,.65,z-1.048,.906,.75,0xa87555,49)
+  floor(b,z,.9,2.06,1.15,ivory,50)
   B(b,1.15,z-.66,.68,.095,.39,0xfff9e8,50)
   if(occupied){
-   B(b,1.155,z+.40,.90,.045,1.24,c,50)
-   B(b,1.20,z-.13,.9,.027,.17,ivory,50)
+   floor(b,z+.40,.90,1.24,1.20,c,50)
+   aisle.face(-s*.40,1.15,.003,1.24,.05,c,50)
+   face(b,1.15,z-.22,.90,.05,c,50)
+   floor(b,z-.13,.90,.17,1.205,ivory,50)
    face(b,.88,z+1.044,.902,.322,c,50)
   }
   // Workstations sit against opposite walls at the feet of the beds.

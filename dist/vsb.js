@@ -1,7 +1,7 @@
 import {kit,iron,chalk,aluminium} from './fittings.js'
 import {frame,vsb,vsbLounge,rise,link,outsideLink,wingEnd,stairZ,roomEnd,roomStride,liftSign} from './layout.js'
 import {loungeInterior,visvesvaraya} from './halls.js'
-import {bedroom,dado,sign,entrance} from './residence.js'
+import {bedroom,dado,sign,entrance,washroom} from './residence.js'
 const pair=[-1,1],red=0xa5313a,cream=0xf4eee1,pi=Math.PI
 // Lift coordinates are the door plane and the direction of its outward normal.
 const liftWidth=2.17,bankCentre=link.end+liftWidth
@@ -148,9 +148,11 @@ function wing(k,s){
  for(const end of pair){
   const a=sub(26*s,stairZ*end,0)
   for(const t of pair){
-   const side=a.sub(t*7,0,t*pi/2)
-   dado(side,0,0,6)
-   side.solid(0,0,6,.08,4)
+   if(t===s){
+    const side=a.sub(t*7,0,t*pi/2)
+    dado(side,0,0,6)
+    side.solid(0,0,6,.08,4)
+   }else washroom(a.sub(-s*1.6,0,-s*pi/2),liftSign+6)
    const x=26*s+4.3*t
    dado(sub(x,roomEnd*end,end<0?pi:0),0,0,5.4)
    solid(x,roomEnd*end,5.4,.06,4)
@@ -296,6 +298,10 @@ export function vsbPose(n,where){
  if(where.startsWith('L')){
   const i=Number(where.slice(1))-1
   if(lifts[i]){[X,Z]=lifts[i];x=X+(i<2?2.1:0);z=Z+(i<2?0:2.1)}
+ }
+ if(/^W[1-4]$/.test(where)){
+  const [u,v]=stairs[Number(where[1])-1],s=Math.sign(u)
+  return [u-s*1.1,v,u-s*6,v]
  }
  if(where.startsWith('S')){
   const i=Number(where.slice(1))-1

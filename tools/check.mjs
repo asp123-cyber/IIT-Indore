@@ -22,7 +22,7 @@ assert.equal(world.meshes.length,30)
 assert.equal(world.instances.length,world.plants)
 assert.ok(!world.clear(47,-33),'Fountain collision')
 assert.equal(rounded(world.instances),'1f88ce8c5b3714c05a5edb1a855f00db036e80805bca88113acc53ee27eed690')
-assert.equal(rounded(world.solids),'939ccfd71dfadb3f4e220d1efe38148de98526521bd5495dd411cceaa47c21f7')
+assert.equal(rounded(world.solids),'65f10c7af292df8505bc2ae6fa612197143a32da82cead41320c2732f180d014')
 const grove=groves(world,api)
 for(const m of grove.models){
  assert.equal(m.vertices.length%30,0)
@@ -52,7 +52,7 @@ route(-95,-184,-95,-238)
 import {roomsOn,stairs,lifts,vsbPose,vsbFloor,stairHeight} from '../dist/vsb.js'
 import {vsb,vsbLounge,rise,inRoom,wingEnd,stairZ,signUV,liftSign} from '../dist/layout.js'
 assert.deepEqual([stairs.length,lifts.length],[5,6])
-for(let i=0;i<liftSign+9;i++){
+for(let i=0;i<liftSign+10;i++){
  const [u,v,x,y]=signUV(i)
  assert(u>=0&&v>=240&&x<=512&&y<=512)
 }
@@ -83,7 +83,7 @@ for(let n=0;n<=6;n++){
  }
  assert(!free(-3.72,-1.85),'Gap beside central lifts')
  for(const x of [29.7,31,32.4])for(let z=-4;z<=4;z+=.1)assert(free(x,z),'Clear right landing '+[x,z,n])
- for(const key of ['lobby','view','westView','left','right','middle','L1','L2','L3','L4','L5','L6','S1','S2','S3','S4','S5'])assert(free(...vsbPose(n,key)),key+' floor '+n)
+ for(const key of ['lobby','view','westView','left','right','middle','L1','L2','L3','L4','L5','L6','S1','S2','S3','S4','S5','W1','W2','W3','W4'])assert(free(...vsbPose(n,key)),key+' floor '+n)
  for(let x=-26;x<26;x+=.2)assert(free(x,0),'Middle '+x)
  for(const s of [-1,1])for(let z=-stairZ;z<stairZ;z+=.2)assert(free(26*s,z),'Wing '+z)
  for(const s of [-1,1]){
@@ -93,7 +93,15 @@ for(let n=0;n<=6;n++){
   if(n)assert(!free(1.5*s,3.8),'Front room partition')
   if(n>1)assert(free(-1.08+1.68*s,-9),'Clear rear overlook')
   for(const e of [-1,1]){
-   assert(free(s*(26-3.56),e*(wingEnd-.65)),'Clear wing landing')
+   const inside=(right,depth)=>free(s*(24.4-depth),e*stairZ-s*right)
+   for(let d=-1.6;d<4.95;d+=.1)assert(inside(0,d),'Washroom aisle '+[s,e,n,d])
+   for(const d of [3.15,4.65]){
+    for(let x=-1.75;x<2.4;x+=.1)assert(inside(x,d),'Stall doorway '+[s,e,n,x,d])
+    assert(!inside(-2.5,d),'Toilet fixture')
+   }
+   assert(!inside(0,5.4),'Frosted window')
+   assert(!inside(-2.7,1.2)&&!inside(2.7,.66),'Basin and urinal')
+   assert(!inside(1.4,3.9)&&!inside(-1.4,3.9),'Stall partitions')
    assert(free(s*26,e*(wingEnd-.65)),'End landing')
    assert(!free(s*26,e*wingEnd),'Solid end wall')
    assert(!free(s*30,e*wingEnd),'Stair grille')
@@ -206,7 +214,7 @@ for(const duration of [.61,.99])for(const dir of [-1,1]){
 }
 assert(world.clear(...shade.at(0,0))&&world.ceiling(...shade.at(0,0))>3)
 assert(world.clear(...parking.at(0,0))&&world.ceiling(...parking.at(5.42,0))>3)
-assert.equal(world.solids.length,4330)
+assert.equal(world.solids.length,5002)
 assert(world.count+world.templates<api.triangleCapacity()&&world.templates>30000&&world.plants<40000)
 for(const [i,[id]] of Object.entries(hostelPins)){
  const p=geo.lots.find(row=>row[0]===id)[2]
