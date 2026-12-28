@@ -57,6 +57,7 @@ function setup(s){
   hide();endLine();s.disturb()
  }
  $('pure').onclick=quiet
+ angle.selectedIndex=s.player.view
  angle.onchange=()=>{s.player.view=angle.selectedIndex;angle.blur();s.disturb()}
  $('talk').onclick=()=>{
   endLine()

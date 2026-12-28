@@ -18,7 +18,9 @@ export async function boot(){
   fetch('render.wasm').then(t=>t.arrayBuffer()).then(t=>WebAssembly.instantiate(t,{})),
   fetch('campus.json').then(t=>t.json()),fetch('terrain.bin').then(t=>t.arrayBuffer())])
  let api=wasm.instance.exports,canvas=$('view'),g,gpu,info={},quality=2,scaleGPU=.86,frames=[],then=0
- await textures(api)
+ const pic=new Image(),name='student'
+ pic.src='media/'+name+'.jpg'
+ await Promise.all([textures(api),pic.decode()])
  const world=build(api,geo,new Int16Array(dem))
  const query=new URLSearchParams(location.search)
  try{
@@ -420,6 +422,9 @@ export async function boot(){
    cam.yaw+=k('ArrowRight','ArrowLeft')*dt*1.48;cam.pitch=clamp(cam.pitch+k('ArrowUp','ArrowDown')*dt*1.3,-1.53,1.51)
    let step=dt*(mode==='walk'?(walkLevel(cam.x,cam.z)===.64?2.1:4.6):19+cam.y*.33)*(keys.has('ShiftLeft')||keys.has('ShiftRight')?2.5:1)
    let f=k('KeyW','KeyS')-stick.y,r=k('KeyD','KeyA')+stick.x
+   if(player.view&&mode==='walk'){
+    step=dt*(keys.has('ShiftLeft')||keys.has('ShiftRight')?3.85:1.55)/max(1,hypot(f,r))
+   }
    travel(step*(f*cos(cam.yaw)-r*sin(cam.yaw)),step*(f*sin(cam.yaw)+r*cos(cam.yaw)),step*k('KeyE','KeyQ'))
    const [vx,vz]=vsb.site.inverse(cam.x,cam.z)
    const hall=mode==='walk'&&(vsbFloor(vx,vz,vsbLevel)?vsb:halls.find(h=>(h.plan&&suiteFloor(...h.site.inverse(cam.x,cam.z),suiteLevel,h))||inRoom(h,cam)))
@@ -451,7 +456,9 @@ export async function boot(){
   location.replace(url)
  }
  let samples=[],movingLimit=732,lastRipple=0,buffer,stillMotion=false,focal=1,idleInterval=100
- const player=explorer()
+ const player=explorer(pic)
+ player.view=['first','behind','front'].indexOf(query.get('camera'))
+ if(player.view<0)player.view=0
  let actor=null
  function paint(moving){
   let t=performance.now()
@@ -476,7 +483,7 @@ export async function boot(){
   else if(!gpu&&!moving&&hypot(cam.x-nearCenter[0],cam.z-nearCenter[1])>26){nearCenter=[cam.x,cam.z];api.contact(...nearCenter)}
   const focus=focal=(innerWidth<innerHeight?max(w,h*.76):h)*.5/Math.tan(fov*PI/360)
   actor=player.view&&!tour&&!orbit&&!transition&&!document.body.classList.contains('clean')?
-   player.follow(cam,mode==='fly',world,reduced.matches?0:time,focus,h,academicFloor||libraryLevel||suiteLevel||vsbLevel):null
+   player.follow(cam,mode==='fly',world,time,focus,h,academicFloor||libraryLevel||suiteLevel||vsbLevel,!!gpu&&quality>0,reduced.matches):null
   const eye=actor?.eye||cam
   const d=hypot(cam.x-115,cam.z+113,cam.y)
   const ahead=cos(cam.yaw)*(115-cam.x)+sin(cam.yaw)*(-113-cam.z)
@@ -493,7 +500,9 @@ export async function boot(){
   }
   api.frame(w,h,eye.x,eye.y,eye.z,cos(eye.yaw),sin(eye.yaw),cos(eye.pitch),sin(eye.pitch),focus,time,actor?0:reflects,+moving)
   const data=new Uint8ClampedArray(api.memory.buffer,api.address(-3),w*h*4)
-  buffer=new ImageData(data,w,h);g.putImageData(buffer,0,0);if(actor)drawExplorer(g,actor,focus);stillMotion=(d<180&&ahead>0)||api.geometry()>0
+  buffer=new ImageData(data,w,h)
+  if(actor)drawExplorer(buffer,new Float32Array(api.memory.buffer,api.address(-4),w*h),actor,focus,light)
+  g.putImageData(buffer,0,0);stillMotion=(d<180&&ahead>0)||api.geometry()>0
   info={renderer:'WASM',quality,moving,width:w,height:h,triangles:world.count+api.geometry()}
   let cost=performance.now()-t
   if(moving){

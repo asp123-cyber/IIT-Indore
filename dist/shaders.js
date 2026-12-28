@@ -497,7 +497,77 @@ void main(){
  float d=length(gl_PointCoord-.5);
  pixel=vec4(tint,alpha*(.12/(.075+6.*d*d))*(1.-smoothstep(.12,.5,d)));
 }`
+// The campus mesh is static. Only this small indexed mesh is skinned.
+const studentVS=head+`
+layout(location=0)in vec3 position;
+layout(location=1)in vec3 normal;
+layout(location=2)in vec3 color;
+layout(location=3)in vec3 joints;
+layout(location=4)in vec3 surface;
+uniform mat4 bones[15];
+uniform vec3 origin;
+uniform vec2 basis;
+out vec3 pos, N, tint, rest;
+out vec2 uv;
+flat out int material;
+vec3 orient(vec3 p){
+ return vec3(basis.x*p.z-basis.y*p.x,p.y,basis.y*p.z+basis.x*p.x);
+}
+void main(){
+ mat4 bone=bones[int(joints.x)]*(1.-joints.z)+bones[int(joints.y)]*joints.z;
+ pos=origin+orient((bone*vec4(position,1.)).xyz);
+ N=orient(mat3(bone)*normal);
+ rest=position;tint=color;uv=surface.xy;material=int(surface.z);
+ vec3 v=pos-eye;
+ float z=dot(v,forwardDir);
+ gl_Position=vec4(dot(v,rightDir)/slope.x,dot(v,upDir)/slope.y,projectedDepth(z),z);
+}`
+const studentFS=head+shadow+`
+in vec3 pos,N,tint,rest;
+in vec2 uv;
+flat in int material;
+uniform sampler2D portrait;
+uniform float blink,mouth;
+out vec4 pixel;
+void main(){
+ if(material==6){
+  vec2 xy=(uv-.5)*vec2(5.,4.);
+  pixel=vec4(0.012,0.015,0.022,.64*exp(-dot(xy,xy)));
+  return;
+ }
+ vec3 n=normalize(N),v=normalize(eye-pos),albedo=tint;
+ if(dot(n,v)<0.)n=-n;
+ if(material==3){
+  vec2 p=uv;
+  float lid=1.-smoothstep(.052,.082,abs(abs(p.x-.503)-.133));
+  p.y-=blink*lid*.049*(1.-smoothstep(.021,.039,abs(p.y-.452)));
+  float lip=1.-smoothstep(.066,.108,abs(p.x-.509));
+  float gap=mouth*.012*lip;
+  p.y-=gap*smoothstep(.739,.746,p.y)*(1.-smoothstep(.76,.805,p.y));
+  vec3 skin=texture(portrait,p).rgb;
+  skin=mix(skin,vec3(.18,.07,.055),lip*step(.742,uv.y)*step(uv.y,.742+gap));
+  albedo=mix(vec3(.665,.384,.258),skin,tint.r);
+ }
+ if(material==4){
+  albedo*=.91+.12*sin(uv.x*650.+uv.y*29.+2.*sin(uv.x*75.+uv.y*14.));
+ }
+ float direct=max(0.,dot(n,sun))*visibility(pos,n);
+ float rim=pow(1.-sat(dot(v,n)),3.);
+ vec3 ambient=vec3(.77,.81,.87)+vec3(.19,.17,.13)*n.y;
+ vec3 key=light==1?vec3(.58,.38,.24):vec3(.41,.40,.37);
+ float gloss=material==5?.63:material==1?.26:material==4?.09:.038;
+ float highlight=pow(sat(dot(n,normalize(v+sun))),material==1?44.:19.);
+ vec3 col=albedo*(ambient+key*direct)+gloss*(highlight*.86+rim*.38);
+ if(material==0){
+  float thread=sin(rest.y*1870.)*sin((rest.x+rest.z)*2050.);
+  col*=1.+.038*thread*(1.-smoothstep(.0008,.0026,length(fwidth(rest))));
+  col+=vec3(.055,.073,.093)*rim;
+ }
+ if(light==2)col*=vec3(.64,.70,.85);
+ pixel=vec4(.695*col,1.);
+}`
 export const shaders={
+ student:[studentVS,studentFS],
  lanterns:[particleSource(false),spark],jets:[particleSource(true),spark],
  terrain:[vertex(false,false),surface],trees:[vertex(true,false),surface],
  solids:[vertex(false,true),depthFS],canopy:[vertex(true,true),depthFS],

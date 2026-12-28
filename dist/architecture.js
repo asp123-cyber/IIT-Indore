@@ -1,3 +1,5 @@
+import {kit} from './fittings.js'
+import {frame} from './layout.js'
 import {academic,academicSites} from './academic.js'
 import {buildSuite,isSuite} from './suites.js'
 import {buildVSB} from './vsb.js'
@@ -583,7 +585,7 @@ export function architecture(lib,geo){
    for(let i=3;i<33;i++){
     let [u,v]=at(0,j*i)
     if(name.endsWith('1B')&&j<0)continue
-    tree(u,v,1.24+r()*.45,12,1.32)
+    tree(u,v,(j>0?.33:1.24)+r()*.45,12,1.32)
    }
    for(let k of [-1,1]){
     for(let i=0;i<5;i++){
@@ -592,6 +594,18 @@ export function architecture(lib,geo){
     }
    }
   }
-  obstacles.push([x,z,85,36]);B(-21,g,1,8,2.37,1.5,0x39434a);sign(-21,g+.69,1.82,7.52,22)
+  obstacles.push([x,z,85,36])
+  // Both nameplates face the road. Leave the approach lanes clear.
+  const gate=kit(lib,frame(x,z,a))
+  B(0,g,1.14,6.7,2.68,.76,white)
+  B(0,g+.12,1.54,6.52,2.42,.12,0x133f96)
+  gate.face(0,g+.18,1.61,6.43,2.29,white,22,[0,0,512,256])
+  solid(0,1.12,6.7,1.03,g+2.68)
+  B(14.4,g,5.04,11.24,.89,1.14,0x25232a)
+  B(14.4,g+.89,5.03,10.74,2.91,.56,0x211e1b)
+  gate.face(14.4,g+.96,5.324,10.51,2.75,white,22,[0,256,512,512])
+  for(const dx of [-5.55,5.55])B(14.4+dx,g,5,.44,4.97,.98,white)
+  B(14.4,g+4.77,5,11.54,.49,.98,white)
+  solid(14.4,5,11.54,1.19,g+5.26)
  }
 }

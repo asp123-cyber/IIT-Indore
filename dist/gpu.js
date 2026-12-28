@@ -130,7 +130,7 @@ export function accelerate(canvas,api,world){
   gl.linkProgram(program)
   programs[name]={program,stages}
  }
- const units={atlas:0,relief:1,panorama:2,waves:3,nearMap:4,farMap:5,reflected:6,bed:7,scene:8,zBuf:9,glow:10,pools:11}
+ const units={atlas:0,relief:1,panorama:2,waves:3,nearMap:4,farMap:5,reflected:6,bed:7,scene:8,zBuf:9,glow:10,pools:11,portrait:12}
  for(const [name,{program,stages}] of Object.entries(programs)){
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))
     throw Error(name+' '+gl.getProgramInfoLog(program)+stages.map(s=>gl.getShaderInfoLog(s)).join('\n'))
@@ -253,7 +253,40 @@ export function accelerate(canvas,api,world){
   }
  }
  gl.texImage2D(tex,0,gl.R8,size,size,0,gl.RED,gl.UNSIGNED_BYTE,pool)
- const visitor={vertices:new Float32Array(0)};mesh(visitor,false)
+ const visitors=new Map()
+ const portraitTexture=texture('portrait',tex,true)
+ gl.texImage2D(tex,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([180,118,85,255]))
+ gl.generateMipmap(tex)
+ let portraitReady=false
+ function drawStudent(actor,params){
+  const {mesh,portrait,origin,basis,bones,blink,mouth}=actor
+  if(portrait&&!portraitReady){
+   gl.activeTexture(gl.TEXTURE0+units.portrait)
+   gl.bindTexture(tex,portraitTexture)
+   gl.texImage2D(tex,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,portrait)
+   gl.generateMipmap(tex)
+   portraitReady=true
+  }
+  if(!visitors.has(mesh)){
+   const vao=gl.createVertexArray()
+   visitors.set(mesh,vao);gl.bindVertexArray(vao)
+   buffer(mesh.data)
+   for(let i=0;i<5;i++){
+    gl.enableVertexAttribArray(i)
+    gl.vertexAttribPointer(i,3,gl.FLOAT,false,60,i*12)
+   }
+   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer())
+   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,mesh.indices,gl.STATIC_DRAW)
+  }
+  use('student',{...params,origin,basis,'bones[0]':bones,blink,mouth})
+  gl.bindVertexArray(visitors.get(mesh))
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
+  const body=mesh.indices.length-12
+  gl.drawElements(gl.TRIANGLES,body,gl.UNSIGNED_SHORT,0)
+  gl.depthMask(false)
+  gl.drawElements(gl.TRIANGLES,12,gl.UNSIGNED_SHORT,body*2)
+  gl.depthMask(true);gl.disable(gl.BLEND)
+ }
  mesh(terrain,false);plants.models.forEach(m=>mesh(m,true))
  const empty=gl.createVertexArray()
  const full=()=>{gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3)}
@@ -261,10 +294,6 @@ export function accelerate(canvas,api,world){
  const maxSize=gl.getParameter(gl.MAX_TEXTURE_SIZE)
  const effective=world.instances.reduce((n,[id])=>n+plants.models[id].faces,terrain.faces)
  function frame(cam,quality,light,seconds,focus,moving,reflect,actor){
-  if(actor){
-   gl.bindBuffer(gl.ARRAY_BUFFER,visitor.buffer)
-   gl.bufferData(gl.ARRAY_BUFFER,actor.vertices,gl.STREAM_DRAW)
-  }
   const w=canvas.width,h=canvas.height,tx=w/(2*focus),ty=h/(2*focus),sun=suns[light]
   const view=camera(cam),q=quality
   // Elevate the near plane at altitude so the thin kerbs, pool and track
@@ -284,9 +313,8 @@ export function accelerate(canvas,api,world){
     if(pass==='main')counters.triangles+=item.count/3
    }
    if(actor&&pass==='main'){
-    gl.bindVertexArray(visitor.vao)
-    gl.drawArrays(gl.TRIANGLES,0,actor.vertices.length/10)
-    counters.triangles+=actor.vertices.length/30
+    drawStudent(actor,params)
+    counters.triangles+=actor.mesh.indices.length/3
    }
    const models=plants.visible(cam,level,tx,ty,pass)
    use(shadow?'canopy':'trees',params)

@@ -21,8 +21,8 @@ assert.equal(hash(file('places.js').toString().replaceAll('\r','')),'db29a7010be
 assert.equal(world.meshes.length,30)
 assert.equal(world.instances.length,world.plants)
 assert.ok(!world.clear(47,-33),'Fountain collision')
-assert.equal(rounded(world.instances),'7bd7ee49822c5ef7fb5f5aa87cabf0dd57b31a886eec4afa3ab18f957c9a26c0')
-assert.equal(rounded(world.solids),'c5a6887fc3cdf63b41f2127bec17a48d7ead6eecbf9e0dea0293fdec904624af')
+assert.equal(rounded(world.instances),'156294cd7854dabfb5fde0e85fea6b5145def0394f14db8e976b03c6af182ac7')
+assert.equal(rounded(world.solids),'f672b7634d926d373c3f8a5046528476dce37170a8e3674a80342e39cc0a3606')
 import {academicSites,bays,stairCentre,podStep,levelY} from '../dist/academic.js'
 assert.equal(academicSites(geo).length,6)
 for(let z=50;z<65;z+=.25)assert(world.clear(384,z),"Lecture hall entrance")
@@ -288,7 +288,7 @@ for(const duration of [.61,.99])for(const dir of [-1,1]){
 }
 assert(world.clear(...shade.at(0,0))&&world.ceiling(...shade.at(0,0))>3)
 assert(world.clear(...parking.at(0,0))&&world.ceiling(...parking.at(5.42,0))>3)
-assert.equal(world.solids.length,18083)
+assert.equal(world.solids.length,18089)
 assert(world.count+world.templates<api.triangleCapacity()&&world.templates>30000&&world.plants<40000)
 import {suiteFloors,suiteY,suiteStairHeight,suitePose} from '../dist/suites.js'
 import {suiteFloor} from '../dist/layout.js'
@@ -450,3 +450,22 @@ for(let mode of [0,1,2]){
  assert(actual.every((v,i)=>v===snapshot[i]),'Animation left stale pixels')
 }
 console.log('All 38 camera pairs, 5 library floors, 8 walk-through hostels, 204 furnished sets, 9 food stops, covered walk, courts, table tennis, collision, water, lighting and animation replay checks passed.')
+
+import {explorer} from '../dist/explorer.js'
+function strideAt(fps,high){
+ const player=explorer(),cam={x:0,y:1.68,z:0,pitch:0,yaw:0}
+ player.view=2
+ let actor
+ for(let i=0;i<=fps;i++){
+  cam.x=i/fps*1.55
+  actor=player.follow(cam,false,{clear:()=>true},i/fps,540,540,0,high)
+  assert(actor.bones.every(Number.isFinite))
+ }
+ const {indices,data}=actor.mesh
+ assert(data.every(Number.isFinite)&&indices.every(i=>i<data.length/15))
+ assert(indices.length/3<(high?55000:16000))
+ assert.equal(player.follow(cam,false,{clear:()=>false},2,540,540,0,high),null)
+ return actor.bones
+}
+const slow=strideAt(30,false),fast=strideAt(90,true)
+assert(slow.every((x,i)=>Math.abs(x-fast[i])<.001),'Frame-rate independent walking')
