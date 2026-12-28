@@ -22,7 +22,7 @@ assert.equal(world.meshes.length,30)
 assert.equal(world.instances.length,world.plants)
 assert.ok(!world.clear(47,-33),'Fountain collision')
 assert.equal(rounded(world.instances),'e763759f469c09bd2564a21a6281f51a3748a4d2c38ba24ee539b1fd753c3e0a')
-assert.equal(rounded(world.solids),'f6a66737fa61e3719ebfe64bbe0b61c31f22fe8c76339b23dbf6a54e78dc66bb')
+assert.equal(rounded(world.solids),'c524385448df749f50e075b7469587b160d3a0b31f5a1bcf97414e6550a73c2b')
 const grove=groves(world,api)
 for(const m of grove.models){
  assert.equal(m.vertices.length%30,0)

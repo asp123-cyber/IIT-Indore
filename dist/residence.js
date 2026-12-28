@@ -72,17 +72,17 @@ export function washroom(k,wcSign){
   vanity.B(x,1.49,.13,.045,.29,.045,steel)
   vanity.rod([x,1.75,.13],[x,1.75,.32],.043,aluminium)
  }
- // Urinals and privacy fins immediately to the right.
- for(const z of [-.66,-1.73]){
-  const u=sub(2.95,z,pi/2)
-  u.B(0,1.02,.085,.46,.81,.16,porcelain)
-  u.face(0,1.27,.17,.32,.48,0xc8d7db)
-  u.B(0,1.05,.25,.48,.22,.43,porcelain)
-  u.floor(0,.29,.34,.24,1.275,0x9aaeb4)
-  u.floor(0,.23,.07,.075,1.278,steel)
-  for(const edge of sides)u.face(edge*.185,1.24,.177,.035,.47,porcelain)
-  u.face(0,1.91,.04,.15,.21,steel)
-  u.solid(0,.24,.48,.47,1.85)
+ // Heights above the finished floor. The lower fixture is nearest the door.
+ for(const [z,height] of [[-.66,.48],[-1.73,.66]]){
+  const u=sub(2.95,z,pi/2),rim=.66+height
+  u.B(0,rim-.25,.085,.46,.81,.16,porcelain)
+  u.face(0,rim,.17,.32,.48,0xc8d7db)
+  u.B(0,rim-.22,.25,.48,.22,.43,porcelain)
+  u.floor(0,.29,.34,.24,rim+.005,0x9aaeb4)
+  u.floor(0,.23,.07,.075,rim+.008,steel)
+  for(const edge of sides)u.face(edge*.185,rim-.03,.177,.035,.47,porcelain)
+  u.face(0,rim+.64,.04,.15,.21,steel)
+  u.solid(0,.24,.48,.47,rim+.56)
  }
  B(2.61,.94,-1.19,.68,1.42,.045,teal)
  solid(2.61,-1.19,.68,.05,2.36)
