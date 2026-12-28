@@ -55,10 +55,10 @@ function stairwell(k,n,half){
  solid((back+start+.46)/2,0,back-start-.46,half*2,4)
  if(n===0)floor((back+start)/2,0,back-start,half*2,.64,0x817c73)
  if(n===6)return
- const mid=.64+rise/2
+ const mid=.64+rise/2,soffit=step+.12
  floor((turn+back)/2,0,back-turn,2*half,mid,0xd3c9bb,46)
- face((turn+back)/2,mid-.17,half,back-turn,.17,cream)
- floor((turn+back)/2,0,back-turn,2*half,mid-.17,cream)
+ sub(turn,0,pi/2).face(0,mid-soffit,0,half*2,soffit,cream)
+ floor((turn+back)/2,0,back-turn,2*half,mid-soffit,cream)
  for(const s of pair){
   const base=.64+(s>0?rise:0),z=s*(half+.02)/2
   for(let i=0;i<10;i++){
@@ -66,21 +66,24 @@ function stairwell(k,n,half){
    floor(u+tread/2,z,tread+.002,width,h,0xded7c9,46,.23,1)
    floor(u+.019,z,.036,width,h+.004,0x45413e)
    sub(u,z,pi/2).face(0,Math.min(h,h+s*step),0,width,step,0x766f68)
-   if(i%2===0){
-    const post=sub(u+.045,s*.055,pi/2)
-    post.face(0,h-.14,0,.051,1.16,aluminium)
-    post.face(0,h-.14,.006,.012,1.16,chalk)
+   // Anchor each post on its tread and terminate at the sloping handrail.
+   if(i%2===0||i===9){
+    const t=i+.5,at=start+tread*t,top=base-s*t*step+.96
+    k.B(at,h,s*.055,.044,top-h,.044,aluminium)
+    rod([at,top,s*(half-.13)],[at,top,s*half],.035,aluminium)
    }
   }
-  Q([start,base-.18,s*.02],[start,base-.18,s*half],[turn,mid-.18,s*half],[turn,mid-.18,s*.02],cream)
-  Q([start,base+.19,s*.02],[start,base-.18,s*.02],[turn,mid-.18,s*.02],[turn,mid+.19,s*.02],0xbcb6ac)
+  // Keep the underside clear of the descending nosings, including at the lip.
+  sub(start,0,pi/2).face(z,base-soffit,0,width,soffit,cream)
+  Q([start,base-soffit,s*.02],[start,base-soffit,s*half],[turn,mid-soffit,s*half],[turn,mid-soffit,s*.02],cream)
+  Q([start,base+.19,s*.02],[start,base-soffit,s*.02],[turn,mid-soffit,s*.02],[turn,mid+.19,s*.02],0xbcb6ac)
   for(let j=0;j<4;j++){
    const h=.34+j*.207
    rod([start,base+h,s*.055],[turn,mid+h,s*.055],j===3?.062:.026,aluminium)
   }
   rod([start,base+.96,s*(half-.13)],[turn,mid+.96,s*(half-.13)],.052,aluminium)
  }
- sub(turn,0,pi/2).face(0,mid,0,.1,1,aluminium)
+ k.B(turn,mid,0,.065,1,.16,aluminium)
  floor(5.78,0,.22,1.26,mid+2.66,0xfff9e8,31)
 }
 // Only the narrow bridge needs side rails. Open landings have a perimeter grille.
