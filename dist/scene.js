@@ -1,4 +1,4 @@
-import {halls,residenceAt,walkLevel,inRoom,areaPose,shadePose,cafes,row} from './layout.js'
+import {messSite,deckHeight,arcadeLevel,halls,residenceAt,walkLevel,inRoom,areaPose,shadePose,cafes,row} from './layout.js'
 import {accelerate} from './gpu.js'
 import {drift} from './air.js'
 import {build,clamp,smooth} from './world.js'
@@ -32,7 +32,7 @@ export async function boot(){
  let update=()=>{}
  let keys=new Set(),stick={x:0,y:0}
  const bake=()=>{nearCenter=origin=[cam.x,cam.z];if(!gpu)api.bake(world.count,...origin,light)}
- let area=false,feature=''
+ let deck=0,area=false,feature=''
  const bike={active:false,speed:0,metres:0,steer:0}
  function dismount(){
   if(!bike.active)return
@@ -43,7 +43,7 @@ export async function boot(){
  function ride(){
   if(bike.active)return dismount()
   const h=residenceAt(idx),shop=cafes[idx-firstCafe]
-  if(tour||inRoom(h,cam))return
+  if(deck||idx===firstCafe+7||tour||inRoom(h,cam))return
   if(transition){Object.assign(cam,transition.b);transition=null;bake();disturb();update()}
   if(mode==='fly'){
    if(!h&&!shop&&idx!==9)return
@@ -62,6 +62,16 @@ export async function boot(){
   transition=null;area=false;tour=false;keys.clear()
   Object.assign(cam,{x,y,z,yaw:atan2(Z-z,X-x),pitch:atan2(Y-y,hypot(Z-z,X-x))})
   fov=targetFov=angle;bake();disturb();update()
+ }
+ function visitDining(n){
+  dismount()
+  idx=n>=3?firstCafe+7:7
+  feature='';mode='walk';deck=n<3?n:0
+  const p=messSite.point,y=1.85+deck*deckHeight
+  if(n===4)frameView([...p(-37.4,6.62,26),...p(-31,5.9,12)],72)
+  else if(n===3)frameView([...p(-32,2,40),...p(-32,2,15)],80)
+  else if(n===0)frameView([...p(0,y,32),...p(0,1.75,21)],70)
+  else frameView([...p(5.4,y,19),...p(-3,y-.62,-4)],68)
  }
  function showFeature(type){
   const court=residenceAt(idx)?.court
@@ -122,7 +132,8 @@ export async function boot(){
  }
  function jump(i,animate=true,automatic=false,overview=false){
    dismount();feature=''
-   if(inRoom(residenceAt(idx),cam))animate=false
+   if(deck||inRoom(residenceAt(idx),cam))animate=false
+   deck=0
    area=overview&&i>=firstCafe
    if(area)mode='fly'
    if(!automatic)tour=false
@@ -155,7 +166,7 @@ export async function boot(){
   stop()
   if(m==='fly'){
    mode=m
-   if(inRoom(residenceAt(idx),cam))return jump(idx,false)
+   if(deck||idx===7||idx===firstCafe+7||inRoom(residenceAt(idx),cam))return jump(idx,false)
    const b={...cam,y:max(cam.y+14,world.ceiling(cam.x,cam.z)+4),pitch:-.21}
    if(reduced.matches)Object.assign(cam,b)
    else transition={a:{...cam},b,t:performance.now(),duration:700,lift:0}
@@ -185,6 +196,13 @@ export async function boot(){
    fov=targetFov=73;bake();disturb();update()
   }
  }
+ function walkTo(x,z){
+  const [u,v]=messSite.inverse(x,z)
+  if(deck&&(abs(u)>23.85||v< -35||v>33.12))return
+  const level=deck?undefined:arcadeLevel(u,v,cam.y-1.68)
+  if(level===null||(level===undefined&&!world.clear(x,z)))return
+  cam.x=x;cam.z=z;cam.y=(level??world.floor(x,z)+deck*deckHeight)+1.68
+ }
  function travel(dx,dz,dh){
   if(mode==='walk'){
    const n=Math.ceil(hypot(dx,dz)/.23)||1
@@ -195,10 +213,10 @@ export async function boot(){
      cam.x=x;cam.z=z;bike.metres+=hypot(dx/n,dz/n)
      continue
     }
-    if(world.clear(cam.x+dx/n,cam.z))cam.x+=dx/n
-    if(world.clear(cam.x,cam.z+dz/n))cam.z+=dz/n
+    walkTo(cam.x+dx/n,cam.z)
+    walkTo(cam.x,cam.z+dz/n)
    }
-   cam.y=world.floor(cam.x,cam.z)+(bike.active?1.58:1.68)
+   if(bike.active)cam.y=world.floor(cam.x,cam.z)+1.58
   }else {
    let x=cam.x+dx,z=cam.z+dz
    if(world.ceiling(x,z)<cam.y-1.3){cam.x=x;cam.z=z}
@@ -326,7 +344,7 @@ export async function boot(){
   }
   requestAnimationFrame(tick)
  }
- const state={geo,cam,world,bike,ride,dismount,station,showFeature,get feature(){return feature},keys,stick,control,jump,disturb,manual,stop,travel,visitRoom,
+ const state={visitDining,get deck(){return deck},geo,cam,world,bike,ride,dismount,station,showFeature,get feature(){return feature},keys,stick,control,jump,disturb,manual,stop,travel,visitRoom,
   get area(){return area},
   toggleArea(){jump(idx,true,false,!area)},
   get info(){return info},get quality(){return quality},
@@ -348,6 +366,7 @@ export async function boot(){
  if(/^[0-2]$/.test(query.get('light')))light=Number(query.get('light'))
  jump(Number.isInteger(start)&&start>=0&&start<places.length?start:0,false,false,query.get('mode')==='area')
  const sceneMode=query.get('mode')
+ if(sceneMode==='dining'&&idx===7)visitDining(clamp(Math.trunc(Number(query.get('floor'))||0),0,4))
  if(sceneMode==='room')visitRoom()
  if(sceneMode==='court'||(sceneMode==='shade'&&(idx===9||idx===29)))showFeature(sceneMode)
  if(sceneMode==='ride')ride()

@@ -1,5 +1,6 @@
 import {halls} from './layout.js'
-import {commonRoom,visvesvaraya} from './halls.js'
+import {mess} from './mess.js'
+import {commonRoom,visvesvaraya,cluster,endBays} from './halls.js'
 import {library,tower,residence,pod,bridge,precinct} from './detail.js'
 import {random} from './materials.js'
 const {PI,sin,cos,hypot,atan2,round,max,min,abs}=Math,tau=PI*2
@@ -249,8 +250,9 @@ export function architecture(lib,geo){
   if(/Hostel|hostel|Hall of Residence|Narmada|Kshipra/.test(name)){
    let staff=/Narmada|Kshipra/.test(name),long=name.startsWith('Jagdish'),pm=name.startsWith('PM')
    const hall=halls.find(row=>row.id===id)
-   if(hall?.bh){
-    visvesvaraya(lib,hall)
+   if(hall?.bh||hall?.index>=23){
+    if(hall.bh)visvesvaraya(lib,hall)
+    else cluster(lib,hall)
     commonRoom(lib,hall)
     obstacles.push([x,z,w,d])
     continue
@@ -361,7 +363,7 @@ export function architecture(lib,geo){
     }
     lod()
    }
-   if(hall)commonRoom(lib,hall)
+   if(hall){endBays(lib,hall,h);commonRoom(lib,hall)}
    else{
     B(0,3.45,D*.5,16,.63,8)
     for(let s of [-1,1])column(7*s,0,D*.5+3,.28,3.52)
@@ -371,16 +373,7 @@ export function architecture(lib,geo){
    }
    plane(x,z,W+6,D+7,.094,0xfff3dc,4,theta);obstacles.push([x,z,w,d])
   }
-  if(name.startsWith('Central Dinn')){
-   let {block:B,sign,solid,column}=local(x,z,PI*.515)
-   B(0,0,-4,44,10,62,white,18,2.6,.5)
-   B(0,0,17,23,10.1,37,glass,2)
-   B(0,0,22,10,18,10);B(0,0,27.2,8,18,.53,white,2)
-   B(0,9.8,29,47,.98,19)
-   for(let i of [-1,1]){B(i*20,0,17,8.9,9,24,white,18,.5,.5);column(i*15,0,36,.41,10)}
-   B(0,0,36,8,4,1,steel,2);B(0,4,37,11,.23,1.42);sign(0,9.45,38.61,16,24);solid(0,-2,45,72,17)
-   plane(x,z,84,50,.075,white,4)
-  }
+  if(name.startsWith('Central Dinn'))mess(lib)
   if(name.startsWith('Multi Purpose')){
    let {block:B,pt,solid}=local(x,z,.046)
    for(let m of [-1,1]){

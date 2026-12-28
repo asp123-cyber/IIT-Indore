@@ -1,4 +1,4 @@
-import {cafes,halls,parking,walks,residenceAt} from './layout.js'
+import {messSite,cafes,halls,parking,walks,residenceAt} from './layout.js'
 import {places,hostelPins,anchors,firstCafe} from './places.js'
 import {clamp} from './world.js'
 const $=id=>document.getElementById(id)
@@ -26,9 +26,11 @@ export function atlas(s,icon){
   let color=/pond|Lake|Pool/.test(name)?'#549da8':/Ground|ground/.test(name)?'#719561':name.includes('Parking')?'#718277':'#dcdac4'
   let mark=Object.values(hostelPins).find(entry=>entry[0]===id)
   const bh=halls.find(h=>h.bh&&h.id===id)
-  if(bh)p=[[-34,-23],[34,-23],[34,24],[22,24],[22,-11],[-22,-11],[-22,24],[-34,24],[-34,-23]].map(v=>bh.site.at(...v))
+  if(bh)p=[[-34,-28],[-22,-28],[-22,-6],[22,-6],[22,-28],[34,-28],[34,28],[22,28],[22,6],[-22,6],[-22,28],[-34,28],[-34,-28]].map(v=>bh.site.at(...v))
   poly(p,mark?mark[1]+'c9':color,'#233528',1.5)
  }
+ poly(messSite.rect(0,-1,51,71),'#dedbc5','#233528',1.5)
+ poly(messSite.rect(-33,24,16,32),'#c0bba7','#233528',1.5)
  for(const {site,i} of cafes)poly(site.rect(0,0,i===5?15.7:6,i===5?11.4:4),'#f1b974','#4b4029',1)
  for(const {court} of halls)if(court){
   poly(court.rect(0,0,7,14),'#188278','#f1edd8',.85)
@@ -66,7 +68,7 @@ export function atlas(s,icon){
    const label=number?number+'  '+['Yevle','A-S Canteen','Juice','Rolls','Sandwich'][i]:name
    const d=Math.min(span,g.measureText(label).width+28),r=step*.42
    const X=clamp(x+(left?-d-26:26),6,w-d-6)
-   const Y=clamp(y+(number?(4-i)*offset-lift:(left?-1:1)*step*.54),r+5,h-r-5)
+   const Y=clamp(y+(i===9?step*1.63:number?(4-i)*offset-lift:(left?-1:1)*step*.54),r+5,h-r-5)
    g.strokeStyle=fg;g.lineWidth=3
    g.beginPath();g.moveTo(x,y);g.lineTo(left?X+d:X,Y);g.stroke()
    g.beginPath();g.arc(x,y,hot?13:9,0,7);g.fillStyle=fg;g.fill();g.strokeStyle='#203527';g.stroke()
@@ -92,7 +94,7 @@ export function atlas(s,icon){
    g.beginPath();g.arc(x,y,selected?16:10,0,7);g.fillStyle=selected?'#ffcb77':food?'#ffaf61':hostelPins[i]?.[1]||'#fffce8';g.fill();g.lineWidth=4;g.strokeStyle='#1c3931';g.stroke()
    pins.push([i,x-22,y-22,44,44])
    if(!food&&i%2===1&&i!==1&&!selected&&scale<1.3)continue
-   let text=food?({2:'Food street',5:'POD cafés',7:'Dining cafés'})[i-firstCafe]:({1:'Library',2:'Administration',5:'Nalanda',8:'BH07',7:'Dining',9:'Hostels',10:'Bose · South',11:'Sports',13:'Athletics',15:'Guest house',16:'Residences',17:'Workshop',22:'PM-AJAY',23:'APJ',24:'VSB',27:'JC Bose',28:'Sunset'})[i]||name
+   let text=food?({2:'Food street',5:'POD cafés',7:'Dining cafés'})[i-firstCafe]:({1:'Library',2:'Administration',5:'Nalanda',8:'BH07',7:'Dining',9:'Hostels',10:'Bose · South',11:'Sports',13:'Athletics',15:'Guest house',16:'Residences',17:'Workshop',22:'PM-AJAY',23:'HJB',24:'VSB',27:'APJ',28:'Sunset'})[i]||name
    g.font='600 27px DM, sans-serif';let d=g.measureText(text).width+24,X=clamp(x-d/2,1,w-d-1),Y=y-68
    if(used.some(([a,b,c])=>Math.abs(b-Y)<51&&a<X+d&&a+c>X))continue
    if(i!==high&&ids.some(j=>{
@@ -119,7 +121,7 @@ export function atlas(s,icon){
  const normalize=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f’']/g,'').replace(/[.\s-]+/g,' ').trim()
  function populate(){
   const q=normalize($('filter').value)
-  const aliases=['lake water','lrc library','admin','research','lhc','auditorium','','mess cdf','bh 07 hostel','hostels','hostels']
+  const aliases=['lake water','lrc library','admin','research','lhc','auditorium','','mess cdf lifts','bh 07 hostel','hostels','hostels']
   const results=places.map(([name,tag],i)=>[name,tag,i]).filter(([n,t,i])=>{
    const food=cafes[i-firstCafe],hall=residenceAt(i)
    const words=[n,t,hostelPins[i]?.[2],aliases[i],food&&('food cafe '+food.alias),hall&&('hostel common room '+hall.name+(hall.court?' badminton court':''))].join(' ')

@@ -2,7 +2,7 @@ import {cafes,parking,walks,row} from './layout.js'
 import {kit,rack,cycle,iron,chalk,oak,aluminium,slate} from './fittings.js'
 const pair=[-1,1],red=0xb82931,blue=0x095586,cream=0xffebc7,navy=0x163449
 const {PI,sin,cos}=Math
-const pigments=[0x096499,0x0c699b,0x257468,0xbb412c,0xe8a934,0x126394,0x983929,0x167abe,0x983529]
+const pigments=[0x096499,0x0c699b,0x257468,0xbb412c,0xe8a934,0x126394,0x983929,0x167abe,0x983529,0x493a30]
 function seating(k,x,z,color,parasol=true,y=.16){
  const {C,Q,B,sub,solid}=k
  if(parasol){
@@ -104,7 +104,7 @@ function kiosk(k,i){
  B(hatch,y,1.51,width,1,.57,timber?oak:color)
  B(hatch,base,1.68,width+.16,.088,.92,iron)
  face(hatch,base,1.109,width,h-1,0x14262d)
- face(hatch,base+.98,1.14,width*.88,.71,chalk,40,[256,216,512,380])
+ face(hatch,base+.98,1.14,width*.88,.71,chalk,40,[256,216,438,272])
  B(hatch,base+.03,1.35,width*.9,.26,.32,aluminium)
  B(hatch,base+.285,1.35,width*.9,.027,.36,iron)
  for(let j=0;j<8;j++){
@@ -259,6 +259,24 @@ export function dining(lib){
   const k=kit(lib,site)
   lib.lod(490)
   lib.obstacles.push([...site.at(0,4),20,20])
+  if(i===7)continue // Built into the covered mess arcade.
+  if(i===9){
+   k.B(0,.14,0,5.4,2.82,3.5,0x352b28)
+   k.solid(0,0,5.4,3.5,3.7)
+   k.B(0,2.92,.3,6.1,.18,4.48,iron)
+   k.face(0,1,1.77,4.74,1.65,0xffbd62,31)
+   k.face(0,1.16,1.79,4.46,1.38,0x845136)
+   for(let j=-2;j<=2;j++)k.B(j,1,1.82,.064,1.66,.078,iron)
+   for(const y of [1.23,1.83]){
+    k.B(0,y,1.86,4.48,.036,.15,0xffd58b,31)
+    for(let i=0;i<12;i++)k.face(-1.84+i*.33,y+.02,1.855,.16,.24,i%3?0xffeab9:0xd86b37)
+   }
+   k.B(0,.96,1.93,5,.12,.67,oak)
+   k.face(0,2.52,2.56,3.73,.79,chalk,40,[256,328,512,384])
+   k.B(0,2.48,2.53,3.82,.85,.04,0xffce78,31)
+   k.lamp(-3.2,1.8)
+   continue
+  }
   if(i===6)k.floor(0,19.5,3.58,20,.142,0xf1e5d4,4)
   if(i>5)k.floor(0,3.55,14,12.91,.143,0xf6e8d4,4)
   kiosk(k,i)

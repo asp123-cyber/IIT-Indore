@@ -1,3 +1,4 @@
+import {firstCafe} from './places.js'
 import {inRoom,walkLevel} from './layout.js'
 import {clamp} from './world.js'
 const $=id=>document.getElementById(id)
@@ -24,6 +25,8 @@ export function activities(s,clear){
  const bike=s.bike,reduce=matchMedia('(prefers-reduced-motion: reduce)')
  let session,raf,previous,game
  const pressed=new Set()
+ const decks=row.querySelectorAll('[data-dining]')
+ for(const b of decks)b.onclick=()=>{clear();s.visitDining(+b.dataset.dining)}
  ride.onclick=()=>{if((!row.hidden&&!ride.hidden)||bike.active){clear();s.ride()}}
  $('park').onclick=()=>{clear();s.dismount()}
  court.onclick=()=>{clear();s.showFeature('court')}
@@ -208,7 +211,9 @@ export function activities(s,clear){
   court.hidden=!hall?.court||inside
   shade.hidden=inside||!(s.idx===9||s.idx===29)
   $('ping').hidden=$('run').hidden=!inside
-  ride.hidden=inside||(s.mode==='walk'?walkLevel(s.cam.x,s.cam.z)>.2:!hall&&!cafe&&s.idx!==9)
+  const dining=s.idx===7||s.idx===firstCafe+7
+  for(const b of decks)b.hidden=!dining
+  ride.hidden=dining||inside||(s.mode==='walk'?walkLevel(s.cam.x,s.cam.z)>.2:!hall&&!cafe&&s.idx!==9)
   if(!court.hidden)label(court.lastElementChild,s.feature==='court'?'Hostel view':'Badminton court')
   if(!shade.hidden)label(shade.lastElementChild,s.feature==='shade'?'Hostel view':'Covered walk')
   row.hidden=s.tour||cycling||Array.from(row.children).every(b=>b.hidden)

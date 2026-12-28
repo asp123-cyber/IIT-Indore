@@ -141,6 +141,7 @@ function setup(s){
   if(cameraOnly)return
   ;[...levels.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(s.quality===i)))
   let [name,region]=places[s.idx]
+  if(s.deck)region=s.deck===1?'First floor · Dining':'Second floor · Dining'
   if(s.feature==='court'){region=name;name='Badminton court'}
   if(s.feature==='shade'){region='PODs · DAH · VSB';name='Covered walk'}
   $('name').textContent=name;$('name').classList.toggle('long',name.length>18);$('region').textContent=region

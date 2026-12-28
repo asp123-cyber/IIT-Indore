@@ -12,15 +12,15 @@ export function frame(x,z,a=0){
 export const halls=[
  [8,1595241771,518.495,-488.2,68,54,34,'Visvesvaraya Hall','विश्वेश्वरैया छात्रावास'],
  [22,1595241763,681.085,-398.74,37,43,26,'PM-AJAY Hostel','पी एम अजय छात्रावास'],
- [23,1369517385,488.48,-413.195,74,54,40,'A P J Abdul Kalam Hostel','ए पी जे अब्दुल कलाम छात्रावास'],
+ [23,1369517385,488.48,-413.195,74,54,40,'Homi Jehangir Bhabha Hostel','होमी जहाँगीर भाभा छात्रावास'],
  [24,1369523315,409.915,-450.235,74,50,32,'VSB Hostel','वी एस बी छात्रावास'],
  [25,1369517512,378.92,-380.23,74,54,38,'DAH North','डी ए एच उत्तर'],
  [26,1369516802,345.53,-304.41,74,54,47,'DAH South','डी ए एच दक्षिण'],
- [27,1369518080,428.215,-257.69,74,52,34,'J. C. Bose Hostel','जे सी बोस छात्रावास'],
+ [27,1369518080,428.215,-257.69,74,52,34,'A P J Abdul Kalam Hostel','ए पी जे अब्दुल कलाम छात्रावास'],
  [10,1369519125,579.02,26.45,87,38,31,'J. C. Bose · South','जे सी बोस दक्षिण']
 ].map(([index,id,x,z,w,d,road,name,hi],slot)=>{
  const site=frame(x,z,index===10?.053:.374+(index===23?Math.PI:0)),bh=index===8
- const front=bh?-11:d/2,door=frame(...site.at(0,front),site.a)
+ const front=bh?6:d/2,door=frame(...site.at(0,front),site.a)
  const distance=bh?24:index===23?15:11
  const court=bh?null:frame(x,z,site.a+(index===22?0:Math.PI/2))
  return {index,id,site,door,court,w,d,road,front,bh,name,hi,slot,
@@ -29,6 +29,8 @@ export const halls=[
 export const residenceAt=i=>halls.find(h=>h.index===i)
 export const row=frame(226,-208,-1.187)
 const stall=(i)=>frame(...row.at(i*15.6,0),row.a)
+export const messSite=frame(574,-148,Math.PI/2)
+export const deckHeight=4.4
 export const cafes=[
  ['Yevle Amruttulya','01 · Chai',stall(0),'yevle yevale yewale yevle tea'],
  ['A-S Canteen','02 · Snacks',stall(1),'as canteen a s canteen'],
@@ -37,14 +39,15 @@ export const cafes=[
  ['Sandwich stall','05 · Grilled sandwiches',stall(4),'toast'],
  ["Domino’s",'POD 1E · Pizza',frame(478,-69,.048),'dominos domino pizza parking'],
  ['Nescafé','POD 1E · Coffee',frame(427,-74,.048),'nescafe coffee kitkat'],
- ['Amul','Near Central Dining Hall',frame(545,-185,1.97),'milk ice cream'],
- ['Juicilicious Café','Near the dining hall bend',frame(501,-190,-1.23),'juicilicious cafe juice']
+ ['Amul','Dining arcade · HDFC ATM & bank',frame(...messSite.at(-32,10),messSite.a),'milk ice cream bank hdfc atm'],
+ ['Juicilicious Café','Near the dining hall bend',frame(501,-190,-1.23),'juicilicious cafe juice'],
+ ['GCEC Café','Roadside · Central Dining Hall',frame(...messSite.at(-15,42),messSite.a),'gcec cafe coffee']
 ].map(([name,tag,site,alias],i)=>{
  const pizza=i===5
- const fly=site.point(pizza?9:i<5?-3.65:5,pizza?5.1:i<5?4.3:3.6,pizza?18:i<5?13.6:10.7)
+ const fly=i===7?messSite.point(-32,3.15,43):site.point(pizza?9:i<5?-3.65:5,pizza?5.1:i<5?4.3:3.6,pizza?18:i<5?13.6:10.7)
  const look=site.point(0,pizza?2.25:1.75,1.5)
  return {name,tag,site,alias,i,number:i<5?i+1:null,
-   place:[name,tag,[...fly,...look],[...site.at(0,pizza?10:7.3),...look]]}
+   place:[name,tag,[...fly,...look],[...site.at(0,pizza?10:i===7?31.8:7.3),...look]]}
 })
 export const parking=frame(487,-16,.048)
 export const shade=frame(...row.at(31.2,22.7),row.a)
@@ -66,16 +69,40 @@ export function areaPose(i){
  if(i<5)return [294,43,-210,245,0,-233]
  if(i===5)return [446,34,-6,478,1,-49]
  if(i===6)return [450,36,-19,454,1,-64]
- return [507,31,-226,523,1,-189]
+ return [470,54,-216,551,3,-164]
+}
+// Local heights in the Amul wing. Keep the plaza usable underneath the landing.
+export function arcadeLevel(x,z,previous){
+ if(x< -42||x> -24||z<7||z>40)return
+ const u=-37.5-x,v=z-31,r=Math.hypot(u,v)
+ const upper=.54+deckHeight
+ if(previous>upper-.48){
+  const terrace=x> -40.1&&x< -25.8&&z>8.5&&z<28.22
+  const landing=u>=-.72&&u<=.05&&z>=28&&z<=29.57
+  if(terrace||landing)return upper
+ }
+ if(u>=0&&r>1.34&&r<2.93){
+  const level=.54+deckHeight*Math.atan2(u,v)/Math.PI
+  if(Math.abs(level-previous)<.44)return level
+ }
+ return previous>.92?null:undefined
 }
 export function walkLevel(x,z){
- for(const {door} of halls){
+ for(const {door,bh,index} of halls){
   if(Math.abs(x-door.x)>20||Math.abs(z-door.z)>20)continue
   const [u,v]=door.inverse(x,z)
   if(Math.abs(u)<8.9&&v>=-12&&v<=.2)return .64
+  if(bh&&Math.abs(u)<3.13&&v< -12&&v> -16.4)return .64-Math.max(0,-v-14.8)*.3
+  if(index===23&&v>0&&v<5){
+   if(Math.abs(u)<5.6)return .64-Math.max(0,v-2.6)*.21
+   if(u< -5.5&&u> -13&&v<2.6)return .64+(u+5.5)*.066
+  }
   if(Math.abs(u)<1.57&&v< -12&&v> -13.6)return .64+.32*(v+12)
   if(Math.abs(u)<3.13&&v>=0&&v<4.4)return .64-Math.max(0,v-2.8)*.3
  }
+ const [a,b]=messSite.inverse(x,z)
+ if(a>=-41&&a<=-25&&b>=8&&b<41)return .54-Math.max(0,b-39)*.2
+ if(a>=-25&&a<=25&&b>=-37&&b<=34)return .17
  const [u,v]=cafes[5].site.inverse(x,z)
  if(Math.abs(u)<7.3&&v>=-4.5&&v<5.6)return .57
  if(Math.abs(u+2)<1.75&&v>=5.6&&v<6.8)return .57-(v-5.6)*.33

@@ -2,31 +2,34 @@ import {frame} from './layout.js'
 import {kit,rack,iron,oak,aluminium,chalk,slate} from './fittings.js'
 const pair=[-1,1],olive=0x91a641,graphite=0x585454
 
-// Open south court. The northern cross-wing houses the common room.
+// A shared through-lobby joins two mirrored forecourts.
 export function visvesvaraya(lib,h){
  const {B,solid,floor,sub}=kit(lib,h.site)
  const y=23.8
- B(0,4.24,-17,68,y-4.24,12,chalk,41,0,3,1.5)
+ B(0,4.24,0,68,y-4.24,12,chalk,41,0,3,1.5)
  for(const s of pair){
-  B(s*21.45,0,-17,25.1,4.24,12,chalk,41,0,1.12,.25)
-  solid(s*21.45,-17,25.1,12,y+1)
-  B(s*28,0,6,12,y,34,chalk,41,0,.48,1.75)
-  solid(s*28,6,12,34,y+1)
-  B(s*28,y,6,12.5,.54,34.3)
-  B(s*28,y+.55,6,11.8,.11,33.4,0xb2b0a6)
-  B(s*30,y+.63,-7,4,2,5)
-  B(s*28,0,23,12,y+.62,1.5,chalk,19,0,.5,1.75)
-  B(s*33.4,0,23.8,.61,y+.71,.41,olive)
-  for(let f=0;f<8;f++)B(s*28,.14+3.4*f,23.86,11,.13,.28,graphite)
+  B(s*21.45,0,0,25.1,4.24,12,chalk,41,0,1.12,.25)
+  solid(s*21.45,0,25.1,12,y+1)
  }
- B(0,y,-17,68.44,.54,12.6)
- B(0,y+.55,-17,67.8,.09,11.9,0xb7b3a9)
+ for(const angle of [0,Math.PI])for(const s of pair){
+  const k=sub(0,0,angle)
+  k.B(s*28,0,17,12,y,22,chalk,41,0,.48,1.75)
+  k.solid(s*28,17,12,22,y+1)
+  k.B(s*28,y,17,12.5,.54,22.25)
+  k.B(s*28,y+.55,17,11.8,.11,21.5,0xb2b0a6)
+  k.B(s*30,y+.69,11,4,2,5)
+  k.B(s*28,0,28,12,y+.62,1.5,chalk,19,0,.5,1.75)
+  k.B(s*33.4,0,28.8,.61,y+.71,.41,olive)
+  for(let f=0;f<8;f++)k.B(s*28,.14+3.4*f,28.86,11,.13,.28,graphite)
+ }
+ B(0,y,0,68.44,.54,12.6)
+ B(0,y+.55,0,67.8,.09,11.9,0xb7b3a9)
  for(const x of [-25,-7,7,24]){
-  B(x,y+.64,-17,9,.36,5,0x3d515e)
-  for(let i=0;i<5;i++)B(x+i*1.8-3.6,y+1,-17,.06,.035,5,aluminium)
+  B(x,y+.64,0,9,.36,5,0x3d515e)
+  for(let i=0;i<5;i++)B(x+i*1.8-3.6,y+1,0,.06,.035,5,aluminium)
  }
- B(-29,y+.65,-16,4,2.9,5,olive)
- B(27,y+.65,-16,4,3.3,6)
+ B(-29,y+.65,0,4,2.9,5,olive)
+ B(27,y+.65,0,4,3.3,6)
  lib.lod(185)
  // A pale surround, projecting side cheeks and hood over each window.
  function bays(k,n,step,w,y0,rows){
@@ -42,16 +45,18 @@ export function visvesvaraya(lib,h){
    }
   }
  }
- bays(sub(0,-10.99,0),18,68/18,2.38,5.11,6)
- for(let s of pair){
-  // The long side uses an independent repeat rate along the inner façade.
-  const k=sub(21.97*s,6,s*Math.PI/2)
-  lib.wall(...k.at(-17,0),...k.at(17,0),0,y,chalk,41,1.5,1.75)
-  bays(k,9,34/9,2.4,.87,7)
-  for(const x of [-11.33,11.33])k.B(x,0,.055,.47,y,.21,0xf1ede8)
+ for(const angle of [0,Math.PI]){
+  const side=sub(0,0,angle)
+  bays(side.sub(0,6.01,0),18,68/18,2.38,5.11,6)
+  for(let s of pair){
+   const k=side.sub(21.97*s,17,s*Math.PI/2)
+   lib.wall(...k.at(-11,0),...k.at(11,0),0,y,chalk,41,1,1.75)
+   bays(k,6,22/6,2.4,.87,7)
+   k.B(0,0,.055,.47,y,.21,0xf1ede8)
+  }
  }
  lib.lod()
- floor(0,6,70,56,.132,0xfdf6ea,4)
+ floor(0,0,70,59,.132,0xfdf6ea,4)
 }
 // Low planted islands, painted kerb and cycle parking. Leave the middle path clear.
 function bed(K,x,z,w,d){
@@ -74,14 +79,16 @@ function court(lib,h){
  for(let s of pair){
   if(h.bh){
    bed(K,s*11.5,9,11,4)
-   bed(K,s*11.5,26,11,15)
+   bed(K,s*11.5,18.5,11,8)
    lamp(s*6.8,10.6);lamp(s*6.8,19)
    lib.lod(178)
    rack(K,s*19.35,8,5,Math.PI/2)
-   rack(K,s*16.7,35.8,6)
-   rack(K,s*19.5,29,4,Math.PI/2)
-   for(let i=0;i<5;i++)floor(s*13.7,5+i*7.5,16,.037,.155,0xaaa79c)
-   for(let i=0;i<3;i++)lib.tree(...at(s*18.7,38+i*2.2),4.3+i*.62,6)
+   rack(K,s*14.7,24.4,4)
+   rack(K,s*19.5,18,3,Math.PI/2)
+   for(let i=0;i<5;i++)floor(s*13.7,5+i*5,16,.037,.155,0xaaa79c)
+   for(let i=0;i<2;i++)lib.tree(...at(s*18.7,23+i*2.2),4.3+i*.62,6)
+  }else if(h.index===23){
+   bed(K,s*16,7,5,8);rack(K,s*9.6,8,4)
   }else{
    const depth=Math.min(6,reach-2.5)
    bed(K,s*10,reach/2+1,5.1,depth)
@@ -128,8 +135,13 @@ export function commonRoom(lib,h){
  lib.roofs.push({frame:frame(...at(0,-6),h.site.a),w:width,d:12,h:h.bh?25:h.index===10?31:22},
                 {frame:frame(...at(0,1.5),h.site.a),w:6.65,d:3.3,h:5.25})
  lib.lod(480)
- porch(lib,h,K)
- if(h.index===23)kalam(K)
+ if(h.bh){
+  const rear={...h,door:frame(...h.site.at(0,-6),h.site.a+Math.PI)}
+  court(lib,rear);lib.lod(480);porch(lib,rear,kit(lib,rear.door))
+ }
+ if(h.index===23)bhabha(K)
+ else porch(lib,h,K)
+ if(h.index===27)kalam(K)
  if(h.court)for(let i=0;i<4;i++){
   const y=.52-i*.12
   B(0,.09,-12.2-.4*i,3.11,y-.09,.41,0xd7d1c3)
@@ -157,10 +169,6 @@ export function commonRoom(lib,h){
     Q([u,1.28,fold(i)],[u+.132,1.28,fold(i+1)],[u+.132,3.56,fold(i+1)],[u,3.56,fold(i)],i%2?0x6385aa:0x47688e)
    }
   }
- }
- if(h.bh){
-  B(0,.62,-11.88,3.24,3.28,.14,chalk,2)
-  solid(0,-11.88,3.24,.14,4)
  }
  for(const z of [0,-11.91])B(0,3.14,z,3.22,.8,.18)
  lib.lod(108)
@@ -265,7 +273,7 @@ function furniture(K,h){
  }
  gym.B(0,1.81,-.64,1,.47,.19,black);gym.B(0,1.95,-.53,.44,.21,.035,0x297594)
  gym.solid(0,0,1,2,2.26)
- if(h.index===23){
+ if(h.index===27){
   // Bronze display plinth in the APJ lobby.
   const k=sub(2.78,-7,0)
   k.B(0,.65,0,.77,1.02,.77,0x584236)
@@ -291,7 +299,7 @@ function kalam(k){
  B(0,20.66,1.17,8.96,.38,3.86)
  B(0,3.72,1.55,8.97,.29,3.56)
  B(0,4,2.95,8.52,2.65,.51)
- face(0,4.58,3.218,7.92,1.55,chalk,37,[0,128,512,192])
+ face(0,4.58,3.218,7.92,1.55,chalk,37,[0,384,512,448])
  for(const s of pair){
   B(3.97*s,.13,1.39,.58,3.66,2.94)
   solid(3.97*s,1.39,.58,2.94,21)
@@ -365,4 +373,91 @@ function badminton(lib,h){
   }
  }
  lib.lod()
+}
+
+// Small projecting wings on two gallery spines, leaving a court and cross passages.
+function balcony(k,y,w=3.5){
+ const red=0xa81925
+ k.face(0,y,0,w*.82,2.4,0xa5b1b5,2,[0,0,145,110])
+ k.B(0,y-.19,.64,w,.23,1.48,red)
+ k.B(0,y+2.53,.36,w+.12,.13,.92)
+ k.face(0,y+.97,1.34,w,.075,iron)
+ k.face(0,y+.14,1.34,w,.062,red)
+ for(let i=0;i<=14;i++)k.face(w*(i/14-.5),y,1.34,.041,1,i%3?iron:red)
+ for(const s of pair){
+  k.Q([s*w/2,y,0],[s*w/2,y,1.34],[s*w/2,y+.96,1.34],[s*w/2,y+.96,0],red)
+ }
+}
+// The narrower PM-AJAY court and longer south block keep their own footprints.
+export function endBays(lib,h,height){
+ const k=kit(lib,h.site),narrow=h.index===22
+ for(const turn of [0,Math.PI])for(const s of pair){
+  const side=k.sub(0,0,turn),x=s*(h.w/2-3.6),z=h.front
+  side.B(x,0,z-.6,6.8,height+.7,5.4,chalk,19,0,.42,height/13.24)
+  side.solid(x,z-.6,6.8,5.4,height+.7)
+  side.B(x,height+.7,z-.6,7.1,.22,5.7)
+  const outer=side.sub(x,z+2.12,0)
+  for(let y=3.52;y<height-2.8;y+=6.62){
+   balcony(outer,y,3.25)
+   if(!narrow)balcony(side.sub(s*16,z+1.08,0),y,4.6)
+  }
+ }
+}
+export function cluster(lib,h){
+ const {B,solid,sub,floor}=kit(lib,h.site),D=h.front,H=h.index===27?20.65:17.04
+ const white=0xfafaf9
+ floor(0,0,47,2*D-8,.125,0xebe6dc,4)
+ B(0,4.24,D-6,17.8,H-4.24,12,white,19,0,1,(H-4.24)/12.8)
+ B(0,H,D-6,18,.53,12.3,white)
+ function wing(x,z,w,d,height=H,windows=19){
+  B(x,0,z,w,height,d,white,windows,0,0,height/13.3)
+  B(x,height,z,w+.25,.42,d+.25,white)
+  B(x,height+.42,z,w-.51,.07,d-.51,0xb3b3ad)
+  solid(x,z,w,d,height+.5)
+ }
+ B(0,4.1,7-D,9.2,H-4.6,4.8,white,18)
+ for(const s of pair){
+  wing(14.45*s,D-8,11.1,9,H-.42,18)
+  wing(23*s,0,6,2*D-9,H-.82,18)
+  wing(14*s,6-D,15,9,H-.6)
+  wing(7.6*s,8-D,6.3,13,H+.38,18)
+  for(let j=0;j<2;j++)balcony(sub(14.4*s,D-3.45,0),4.29+j*6.5,3.7)
+  for(const [i,z] of [D-7,0,7-D].entries()){
+   const x=s*(i===1?29:27),depth=i===1?12:14
+   wing(x,z,14,depth,H)
+   wing(x+5*s,z+2,5,depth-1,H+.62)
+   wing(x-4.2*s,z+2,4.6,depth-.35,H+.25)
+   B(x,H+.5,z-3,4,1.89,4)
+   lib.lod(295)
+   for(const k of [sub(x,z+depth/2+.03,0),sub(x+7.56*s,z+2,-s*Math.PI/2),sub(x,z-depth/2-.03,Math.PI)]){
+    for(let j=0;j<2;j++)balcony(k,4.29+j*6.5)
+   }
+   lib.lod()
+  }
+  // A glazed return connects the setback to the taller centre.
+  wing(9.95*s,D-4.3,2.1,7.9,H+.32,19)
+ }
+}
+function bhabha(k){
+ const {B,face,solid,rod,plant,Q}=k
+ const white=0xf9faf7
+ B(0,3.64,1.06,7,13.95,2.43,white)
+ for(const s of pair){
+  B(s*5.81,4.18,.4,4.93,13.2,1.23,white,19,s*.22,.3,1)
+  B(s*3.22,.61,1.09,.41,3.12,2.36,white)
+  solid(s*3.22,1.09,.41,2.36,4)
+  plant(s*3.69,.65,2.27,1.03)
+  for(const y of [5.14,8.41,11.66,14.91]){
+   face(s*2.74,y,2.29,.92,1.65,0xbacacf,2,[0,0,50,86])
+  }
+ }
+ balcony(k.sub(0,2.32,0),10.95,4.05)
+ face(0,3.71,2.32,5.74,1.07,chalk,37,[0,128,512,192])
+ B(0,0,1.25,11,.64,2.65,0xbdbab3)
+ for(let i=0;i<6;i++)B(0,.1,2.79+i*.4,8.1+i*.93,.46-.078*i,.406,0x454e55)
+ Q([-13,.15,.2],[-5.5,.64,.2],[-5.5,.64,2.55],[-13,.15,2.55],0xbabbb5)
+ for(const z of [.25,2.5]){
+  for(let j=0;j<4;j++)rod([-13,.44+j*.21,z],[-5.5,.94+j*.21,z],.044,slate)
+  for(let j=0;j<=5;j++)B(-13+j*1.5,.15+j*.098,z,.055,1,.055,slate)
+ }
 }

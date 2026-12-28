@@ -1,12 +1,16 @@
 # IIT Indore · Simrol 3D V3
 
-[Explore the latest campus on GitHub Pages](https://asp123-cyber.github.io/IIT-Indore/). Use **Map → Food** for the nine food stops. **Area view** shows the [numbered stalls and shade](https://asp123-cyber.github.io/IIT-Indore/?place=29&mode=area) or [Domino’s parking](https://asp123-cyber.github.io/IIT-Indore/?place=34&mode=area). The juice, rolls and sandwich stalls are illustrative. Shop positions and parking dimensions are estimated from the annotated views.
+[Explore the latest campus on GitHub Pages](https://asp123-cyber.github.io/IIT-Indore/). Use **Map → Food** for the ten food stops. **Area view** shows the [numbered stalls and shade](https://asp123-cyber.github.io/IIT-Indore/?place=29&mode=area) or [Domino’s parking](https://asp123-cyber.github.io/IIT-Indore/?place=34&mode=area). The juice, rolls and sandwich stalls are illustrative. Shop positions and parking dimensions are estimated from the annotated views.
 
-Use **Map → Hostels** to select a residence. **Walk** faces the entrance. Follow the central path or select **Common room** to go inside. Use **Entrance** to return outside. The [BH07 courtyard](https://asp123-cyber.github.io/IIT-Indore/?place=8) and [APJ common room](https://asp123-cyber.github.io/IIT-Indore/?place=23&mode=room) interpret the supplied photographs. All eight hostel locations share an approximate ground-floor layout.
+Use **Map → Hostels** to select a residence. **Walk** faces the entrance. Follow the central path or select **Common room** to go inside. Use **Entrance** to return outside. The [BH07 courtyard](https://asp123-cyber.github.io/IIT-Indore/?place=8) and [APJ common room](https://asp123-cyber.github.io/IIT-Indore/?place=27&mode=room) interpret the supplied photographs. All eight hostel locations share an approximate ground-floor layout.
 
-APJ now faces BH07 across the road. The [covered walk](https://asp123-cyber.github.io/IIT-Indore/?place=9&mode=shade) follows the hostel road from the PODs around VSB. Select **Walk** to stand under the canopy or [ride a cycle](https://asp123-cyber.github.io/IIT-Indore/?place=9&mode=ride). Pedal with W, steer with A and D, brake with S and dismount with C. On mobile use the joystick.
+[HJB](https://asp123-cyber.github.io/IIT-Indore/?place=23) faces BH07 across the road. Walk through BH07 to reach its matching rear garden.
 
-Seven enclosed courtyards have [badminton courts](https://asp123-cyber.github.io/IIT-Indore/?place=26&mode=court). Choose **Walk** to start at the baseline. These are proposed layouts with seating. All eight common rooms have two playable activities. In **Table tennis**, serve and move your bat with a mouse, touch or arrow keys. The first to five points wins. In **Treadmill**, start or pause, change speed with + and −, and track your distance. Exit returns you to the same spot in the room.
+At the [Amul steps](https://asp123-cyber.github.io/IIT-Indore/?place=7&mode=dining&floor=3), HDFC is on the right. Follow the curved stairs on the left to the open landing or walk between the tables to Amul. Turn right between the tables to reach the dining hall. The Lobby, 1st and 2nd buttons take you to the three modelled dining levels. The floor count and dimensions are estimates. The Terrace button takes you to the open landing.
+
+The [covered walk](https://asp123-cyber.github.io/IIT-Indore/?place=9&mode=shade) follows the hostel road from the PODs around VSB. Select **Walk** to stand under the canopy or [ride a cycle](https://asp123-cyber.github.io/IIT-Indore/?place=9&mode=ride). Pedal with W, steer with A and D, brake with S and dismount with C. On mobile use the joystick.
+
+Seven hostel courtyards have [badminton courts](https://asp123-cyber.github.io/IIT-Indore/?place=26&mode=court). Choose **Walk** to start at the baseline. These are proposed layouts with seating. All eight common rooms have two playable activities. In **Table tennis**, serve and move your bat with a mouse, touch or arrow keys. The first to five points wins. In **Treadmill**, start or pause, change speed with + and −, and track your distance. Exit returns you to the same spot in the room.
 
 Pages loads the modules in `dist`. The checked-in standalone page and screenshots are from the earlier V3 release. Run `npm run build` to export a fresh offline copy before opening **IIT-Indore.html** directly in a desktop browser. This single file contains the campus, fonts, textures, shaders, controls, background music and WebAssembly binary. It runs offline. The **screenshots** folder contains direct 1920 × 1080 captures. **baseline-v2.zip** preserves the original V2 project.
 
@@ -18,12 +22,12 @@ Pages loads the modules in `dist`. The checked-in standalone page and screenshot
 - Use W A S D to move and the arrow keys to look. Hold Shift for faster travel. Use E and Q for altitude in Fly.
 - Walk sets an eye-level view. Main building masses and water constrain movement. Foliage and smaller props are permeable.
 - The map and M open a searchable directory. Select a row or map point to travel. Drag or zoom the map. The compass button recentres it on the camera.
-- Use the forward and back buttons to change destinations. Start tour cycles through 38 presets. Movement stops the tour. Home returns to the lake. H hides the controls.
+- Use the forward and back buttons to change destinations. Start tour cycles through 39 presets. Movement stops the tour. Home returns to the lake. H hides the controls.
 - On a touchscreen, use the left joystick and the two altitude buttons. Tap the upper right sun for different lighting and the question mark for help.
 
 - The sliders button opens graphics settings. High is the default. Switch to Medium or Low on slower devices. The browser remembers the setting when storage is available.
 - The three lighting options are Daylight, Golden hour and Twilight. Reduced motion disables ambient movement, animated jumps and smooth zoom. Background tabs and open dialogs suspend rendering.
-- Search for Sunset to see the east-bank promenade. Use the map to find BH07, DAH, PM-AJAY, APJ, VSB or JC Bose.
+- Search for Sunset to see the east-bank promenade. Use the map to find BH07, DAH, PM-AJAY, HJB, APJ, VSB or JC Bose.
 
 ## GitHub folder
 
@@ -37,7 +41,7 @@ All runtime files are under `dist`. The modular page uses JavaScript modules, so
 python -m http.server 8033 --bind 127.0.0.1 --directory dist
 ```
 
-Open [the local explorer](http://127.0.0.1:8033/). Use [the software renderer](http://127.0.0.1:8033/?renderer=wasm) to compare the fallback. The modular app accepts `place=0..37`, `light=0..2`, `mode=walk` and `quality=0..3`. Use `mode=room` for hostels or `mode=area` for food stops. Other views include `mode=court` for enclosed courtyards, `mode=shade` at place 9 and `mode=ride` at hostels and food stops.
+Open [the local explorer](http://127.0.0.1:8033/). Use [the software renderer](http://127.0.0.1:8033/?renderer=wasm) to compare the fallback. The modular app accepts `place=0..38`, `light=0..2`, `mode=walk` and `quality=0..3`. Use `mode=room` for hostels or `mode=area` for food stops. Other views include `mode=court` for hostel courtyards, `mode=shade` at place 9 and `mode=ride` at hostels and food stops.
 
 ### V3 renderer
 
@@ -64,10 +68,10 @@ The colour-coded overlay follows the supplied 27 December aerial annotations. Th
 | --- | --- | --- |
 | Yellow | BH07 · Visvesvaraya | 1595241771 |
 | Green | PM-AJAY | 1595241763 |
-| Pink | APJ | 1369517385 |
+| Pink | HJB | 1369517385 |
 | Red-orange | VSB | 1369523315 |
 | Light blue | DAH North and South | 1369517512 and 1369516802 |
-| Beside DAH | J. C. Bose | 1369518080 |
+| Beside DAH | APJ | 1369518080 |
 
 The earlier south J. C. Bose label on way 1369519125 remains searchable as a separate destination pending confirmation.
 

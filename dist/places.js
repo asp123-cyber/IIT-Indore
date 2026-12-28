@@ -8,10 +8,10 @@ export const places=[
  ['Lecture Hall Complex','Teaching',[339,22,12,390,7,79],[347,38,391,6,80]],
  ['Nalanda Auditorium','Arts and events',[457,24,245,413,10,148],[429,219,410,9,149]],
  ['Seminar Hall Complex','Teaching',[510,31,32,452,7,95],[468,40,447,6,95]],
- ['Central Dining Hall','Student life',[498,15,-127,567,6,-148],[514,-145,573,5,-147]],
+ ['Central Dining Hall','Student life',[475,35,-204,559,5,-153],[529,-148,554,3,-148]],
  ['Visvesvaraya Hall','BH07 · Student residences',[456,44,-565,518,9,-486],[483,-546,512,8,-487]],
  ['Hostel courts','Student residences',[268,85,-208,435,6,-368],[393,-326,421,6,-260]],
- ['J. C. Bose Hall','South · Earlier map label',[537,34,114,580,10,32],[566,66,583,9,29]],
+ ['J. C. Bose Hall','South · JC Bose',[537,34,114,580,10,32],[566,66,583,9,29]],
  ['Sports Complex','Sports and recreation',[-152,36,-176,-52,5,-217],[-72,-167,-53,5,-211]],
  ['Cricket ground','Sports and recreation',[-179,49,-54,-60,1,-114],[-129,-82,-65,2,-113]],
  ['Athletics ground','Sports and recreation',[-141,65,-276,-55,1,-365],[-79,-295,-59,2,-367]],
@@ -24,22 +24,22 @@ export const places=[
  ['Gate 2','South approach',[-485,6,989,-430,3,988],[-468,992,-434,3,988]],
  ['Simrol campus','Aerial overview',[-609,708,423,276,0,43],[224,-170,232,8,-112]],
  ['PM-AJAY Hostel','Eastern residences',[608,38,-397,681.09,9,-398.74],[633,-371,681,9,-396]],
- ['APJ Hostel','North residences',[529,56,-334,488.48,8,-413.2],[488,-352,488,10,-413]],
+ ['HJB Hostel','Homi Jehangir Bhabha · North',[529,56,-334,488.48,8,-413.2],[488,-352,488,10,-413]],
  ['VSB Hostel','North residences',[360,56,-522,409.91,8,-450.24],[369,-520,410,10,-451]],
  ['DAH North','Hostel courts',[306,55,-430,378.92,8,-380.23],[439,-346,379,10,-380]],
  ['DAH South','Hostel courts',[279,48,-269,345.53,8,-304.41],[346,-243,345,10,-304]],
- ['J. C. Bose','Beside DAH · Hostel courts',[495,53,-211,428.22,8,-257.69],[428,-197,428,10,-258]],
+ ['APJ Hostel','Beside DAH · Hostel courts',[495,53,-211,428.22,8,-257.69],[428,-197,428,10,-258]],
  ['Sunset promenade','Amrit Sarovar · East bank',[178,6.9,-145,117,11,-114],[164,-139,114,6,-113]]
 ]
 // The colour key belongs to the map only. Source names remain in campus.json.
 export const hostelPins={
  8:[1595241771,'#f7cf50','bh07 bh 07 bh-07 hostel visvesvaraya vishweshwaraya'],
  22:[1595241763,'#75da75','pm ajay pmajay pm ajayu'],
- 23:[1369517385,'#fa87bf','apj abdul kalam'],
+ 23:[1369517385,'#fa87bf','hjb homi jehangir bhabha hostel'],
  24:[1369523315,'#ff8153','vsb'],
  25:[1369517512,'#63d8ed','dah da hostel'],
  26:[1369516802,'#63d8ed','dah da hostel'],
- 27:[1369518080,'#fdf4de','jc bose jcb jagdish chandra bose']
+ 27:[1369518080,'#fdf4de','apj abdul kalam']
 }
 // A view can be composed off-centre. Anchor the pin to the landmark instead.
 export const anchors=places.map(([, ,pose],i)=>
@@ -47,8 +47,8 @@ export const anchors=places.map(([, ,pose],i)=>
 export const firstCafe=places.length
 for(const h of halls){
  places[h.index][3]=h.walk
- if(h.index===23)places[h.index][2]=[...h.door.point(14,8,30),...h.door.point(0,6,1)]
- if(h.bh)places[h.index][2]=[...h.door.point(-14,22.5,41),...h.door.point(1,5,9)]
+ if(h.index===23||h.index===27)places[h.index][2]=[...h.door.point(12,9,36),...h.door.point(0,6,1)]
+ if(h.bh)places[h.index][2]=[...h.site.point(-9,108,15),...h.site.point(0,4,0)]
 }
 for(const cafe of cafes){
  places.push(cafe.place)
