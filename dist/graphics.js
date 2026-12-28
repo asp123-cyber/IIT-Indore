@@ -158,7 +158,15 @@ export function residenceGraphics(g,save,r){
   rect(x+28,y+23,18,18,'#495c68');disk(x+6,y+6,2,'#fc4b45')
   text('CAM '+(i+1),x+28,y+59,7,34)
  }
- for(let j=0;j<5;j++)for(let i=0;i<13;i++)rect(7+23*i,410+j*17,20,14,'#71828e')
+ // Direction plates at each half-landing, seen facing the return wall.
+ for(let i=0;i<6;i++){
+  const x=i%2*155,y=406+Math.floor(i/2)*35
+  rect(x,y,155,35,'#154549')
+  rect(x+48,y+6,1,23,'#719493');rect(x+106,y+6,1,23,'#719493')
+  text('↓ '+(i||'G'),x+25,y+18,21,37)
+  text('VSB',x+77,y+18,16,44,'#ffe0a2')
+  text((i+1)+' ↑',x+130,y+18,21,37)
+ }
  rect(315,406,194,104,'#eac17c')
  for(let x=324;x<510;x+=13)for(let y=414;y<505;y+=13)disk(x,y,4,'#b57524')
  save(48)

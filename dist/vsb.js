@@ -46,30 +46,79 @@ function lift(k,id){
 const start=1.48,run=3.52,turn=start+run,back=6.57,wingHalf=3,coreHalf=1.64
 const stairHalf=angle=>angle===-pi/2?coreHalf:wingHalf
 const tread=run/10,step=rise/20
+// Only the descending flight reaches the top landing. Protect the other half
+// and turn the handrail back onto the centre stringer.
+function topGuard(k,half){
+ const edge=k.sub(start-.065,0,pi/2),span=half-.11
+ edge.solid(-half/2,0,half,.1,1.12)
+ edge.B(-half/2,.64,0,half,.085,.115,iron)
+ const bays=Math.ceil(span/1.1)
+ for(let i=0;i<=bays;i++){
+  const x=-.055-i*span/bays
+  edge.B(x,.725,0,.053,.988,.053,aluminium)
+  edge.B(x,.725,0,.094,.058,.094,steel)
+ }
+ const bars=Math.ceil(span/.112)
+ for(let i=1;i<bars;i++){
+  const x=-.055-i*span/bars
+  if(Math.abs(i*bays/bars-Math.round(i*bays/bars))<.052)continue
+  edge.face(x,.81,0,.021,.886,steel)
+  edge.sub(x,0,pi/2).face(0,.81,0,.021,.886,iron)
+ }
+ edge.B(-half/2,.78,0,span,.042,.042,aluminium)
+ edge.B(-half/2,1.685,0,half,.066,.077,aluminium)
+ edge.face(-half/2,1.729,.04,half,.01,chalk)
+ edge.B(-.055,1.588,0,.061,.114,.061,aluminium)
+ k.rod([start-.065,1.588,-.055],[start,1.588,.055],.062,aluminium)
+}
 // Each storey owns both flights up to the next floor, including the half-landing.
 function stairwell(k,n,half){
  const width=half-.02
  const {floor,sub,rod,face,solid,Q}=k
  // Wing flights run between the existing room and facade walls.
  if(half===coreHalf)for(const s of pair){
-  dado(sub(0,s*half,s>0?pi:0),-s*(back+start)/2,0,back-start)
+  sub(0,s*half,s>0?pi:0).face(-s*(back+start)/2,.64,0,back-start,rise,cream)
   solid((back+start)/2,s*half,back-start,.06,4)
  }
- sub(back,0,pi/2).face(0,.64,0,half*2,rise,cream)
+ const rear=sub(back,0,pi/2)
+ rear.face(0,.64,0,half*2,rise,cream)
  solid(back,0,.06,half*2,4)
  solid((back+start+.46)/2,0,back-start-.46,half*2,4)
  if(n===0)floor((back+start)/2,0,back-start,half*2,.64,0x817c73)
- if(n===6)return
+ if(n===6){
+  topGuard(k,half)
+  k.B(3.9,4.17,0,.23,.08,1.34,steel)
+  floor(3.9,0,.18,1.28,4.166,chalk,31)
+  return
+ }
  const mid=.64+rise/2,soffit=step+.12
- floor((turn+back)/2,0,back-turn,2*half,mid,0xd3c9bb,46)
+ floor((turn+back)/2,0,back-turn,2*half,mid,0xf5f3ee,46,(back-turn)/1.8,half/1.8)
+ rear.face(0,mid,.009,2*half,1.23,0xe1dbce,51)
+ rear.face(0,mid+1.21,.014,2*half,.033,0x54443b)
+ rear.face(0,mid,.015,2*half,.106,iron)
+ const x=n%2*155,y=406+Math.floor(n/2)*35
+ rear.face(0,mid+1.44,.012,1.39,.331,iron)
+ rear.face(0,mid+1.46,.018,1.35,.291,chalk,48,[x,y,x+155,y+35])
+ rear.B(0,mid+2.24,.051,1.3,.154,.10,steel)
+ rear.face(0,mid+2.266,.105,1.21,.098,0xfff9e8,31)
+ rear.floor(0,.057,1.21,.08,mid+2.238,0xfff9e8,31)
  sub(turn,0,pi/2).face(0,mid-soffit,0,half*2,soffit,cream)
  floor((turn+back)/2,0,back-turn,2*half,mid-soffit,cream)
  for(const s of pair){
   const base=.64+(s>0?rise:0),z=s*(half+.02)/2
+  // The stairwell skirting follows each flight and levels off on the landing.
+  if(half===coreHalf){
+   const wall=s*(half-.012)
+   for(const [offset,h,color] of [[-.19,.46,iron],[.27,.954,0xd8d1c4],[1.224,.033,0x54443b]]){
+    const a=base+offset,b=mid+offset
+    Q([start,a,wall],[turn,b,wall],[turn,b+h,wall],[start,a+h,wall],color)
+    Q([turn,b,wall],[back,b,wall],[back,b+h,wall],[turn,b+h,wall],color)
+   }
+  }
   for(let i=0;i<10;i++){
    const u=start+tread*i,h=base-s*(i+1)*step
    floor(u+tread/2,z,tread+.002,width,h,0xded7c9,46,.23,1)
-   floor(u+.019,z,.036,width,h+.004,0x45413e)
+   floor(u+(s<0?.022:tread-.022),z,.041,width,h+.004,0x45413e)
    sub(u,z,pi/2).face(0,Math.min(h,h+s*step),0,width,step,0x766f68)
    // Anchor each post on its tread and terminate at the sloping handrail.
    if(i%2===0||i===9){
@@ -78,6 +127,7 @@ function stairwell(k,n,half){
     rod([at,top,s*(half-.13)],[at,top,s*half],.035,aluminium)
    }
   }
+  k.B(start+.022,base+(s>0?-.21:0),s*.055,.058,s>0?1.18:.97,.058,aluminium)
   // Keep the underside clear of the descending nosings, including at the lip.
   sub(start,0,pi/2).face(z,base-soffit,0,width,soffit,cream)
   Q([start,base-soffit,s*.02],[start,base-soffit,s*half],[turn,mid-soffit,s*half],[turn,mid-soffit,s*.02],cream)
@@ -89,7 +139,12 @@ function stairwell(k,n,half){
   rod([start,base+.96,s*(half-.13)],[turn,mid+.96,s*(half-.13)],.052,aluminium)
  }
  k.B(turn,mid,0,.065,1,.16,aluminium)
- floor(5.78,0,.22,1.26,mid+2.66,0xfff9e8,31)
+ // Close off the exposed ends of both round wall rails.
+ for(const s of pair){
+  const y=.64+(s>0?rise:0)+.96
+  rod([start,y,s*(half-.13)],[start,y,s*half],.052,aluminium)
+  rod([turn,mid+.96,s*(half-.13)],[turn,mid+.96,s*half],.052,aluminium)
+ }
 }
 // Only the narrow bridge needs side rails. Open landings have a perimeter grille.
 const steel=0x334451
@@ -273,6 +328,7 @@ export function stairHeight(x,z,old){
   const u=angle===-pi/2?b-z:dir*(x-a),v=angle===-pi/2?x-a:dir*(z-b)
   if(u<start||u>back+.42||Math.abs(v)>half+.42)continue
   if(Math.abs(v)>half-.31||u>back-.32||Math.abs(v)<.16&&u<turn+.18)return null
+  if(v<0&&old>=.64+6*rise-.01)return null
   const t=Math.max(0,Math.min(.5,(u-start)/(2*run)))
   const f=v<0?t:-t,level=Math.round((old-.64)/rise-f)+f
   const height=.64+rise*level

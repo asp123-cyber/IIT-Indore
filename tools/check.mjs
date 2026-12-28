@@ -22,7 +22,7 @@ assert.equal(world.meshes.length,30)
 assert.equal(world.instances.length,world.plants)
 assert.ok(!world.clear(47,-33),'Fountain collision')
 assert.equal(rounded(world.instances),'42a3d0cef851ca2af401ae924d7d4826839001e7953b664c39fbb484837d23f5')
-assert.equal(rounded(world.solids),'c524385448df749f50e075b7469587b160d3a0b31f5a1bcf97414e6550a73c2b')
+assert.equal(rounded(world.solids),'5a0305ebf98be5b6fdeb715a3b39f3f0381fe1aa5da6818b50eb02c1ec9bf389')
 const grove=groves(world,api)
 for(const m of grove.models){
  assert.equal(m.vertices.length%30,0)
@@ -118,6 +118,11 @@ for(let n=0;n<=6;n++){
  assert.equal(inRoom(vsb,{x:X,y:2.32+rise*n,z:Z}),n===1)
 }
 // Follow both lanes across every landing, including the rotated emergency staircase.
+for(const [x,z,a] of stairs){
+ const clear=(v,n)=>world.clear(...vsb.site.at(x+1.37*Math.cos(a)-v*Math.sin(a),z+1.37*Math.sin(a)+v*Math.cos(a)),n)
+ assert(!clear(-.83,6)&&clear(.83,6),'Guard only the open side at the top')
+ for(let n=0;n<6;n++)assert(clear(-.83,n),'Keep the ascending flight clear')
+}
 for(const [x,z,a] of stairs)for(let n=0;n<6;n++)for(const up of [true,false]){
  for(const lane of a===-Math.PI/2?[.83]:[.83,1.51,2.45]){
   const path=[[0,-lane],[5.81,-lane],[5.81,lane],[0,lane]]
@@ -225,7 +230,7 @@ for(const duration of [.61,.99])for(const dir of [-1,1]){
 }
 assert(world.clear(...shade.at(0,0))&&world.ceiling(...shade.at(0,0))>3)
 assert(world.clear(...parking.at(0,0))&&world.ceiling(...parking.at(5.42,0))>3)
-assert.equal(world.solids.length,5003)
+assert.equal(world.solids.length,5008)
 assert(world.count+world.templates<api.triangleCapacity()&&world.templates>30000&&world.plants<40000)
 for(const [i,[id]] of Object.entries(hostelPins)){
  const p=geo.lots.find(row=>row[0]===id)[2]
