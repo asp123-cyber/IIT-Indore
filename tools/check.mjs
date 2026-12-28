@@ -22,7 +22,7 @@ assert.equal(world.meshes.length,30)
 assert.equal(world.instances.length,world.plants)
 assert.ok(!world.clear(47,-33),'Fountain collision')
 assert.equal(rounded(world.instances),'fcf9015949c602d900977e3408fb77eb0f50dab1b7d41cf6f8361ddc93a7ec20')
-assert.equal(rounded(world.solids),'bdbc58cba2af86868160bb4c764290aa75fd6d4682121e73d05a2aa58a006863')
+assert.equal(rounded(world.solids),'86b2f0a76eb2f970d83825ebb87d73aaa57776cf43a8245c53213ddaf711658b')
 const grove=groves(world,api)
 for(const m of grove.models){
  assert.equal(m.vertices.length%30,0)
@@ -199,6 +199,10 @@ for(const x of [-5.5,5.5]){
  assert(world.clear(...canopy.at(x,1)),'Clear walking lane by cycles')
 }
 for(let x=-17;x<=17;x+=.25)assert(world.clear(...vsb.site.at(x,-23)),'VSB rear garden')
+for(const j of [-12,0,12]){
+ assert(!world.clear(...mph.at(-24,j)),'MPH west service block')
+ assert(world.clear(...mph.at(24,j)),'MPH east end open')
+}
 assert(world.clear(...mph.at(4,25)))
 for(let j=20;j>=0;j-=.25)assert(world.clear(...mph.at(0,j)),'MPH entry '+j)
 assert(world.ceiling(...mph.at(0,0))>=12)

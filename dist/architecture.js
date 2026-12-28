@@ -429,7 +429,7 @@ export function architecture(lib,geo){
     B(0,.54-i*.15,17.68+i*.7,12,.03,.06,stone)
     for(let u=-5;u<=5;u+=2)B(u,.46-i*.15,17.71+i*.7,.32,.055,.04,0xffdc9d,31)
    }
-   B(24,0,0,12,7,32,white,18);solid(24,0,12,32,7)
+   B(-24,0,0,12,7,32,white,18);solid(-24,0,12,32,7)
    // Raised central roof with glazed clerestory above the two lower eaves.
    for(const s of [-1,1]){
     const sheet=(a,h,b,H,col)=>{
