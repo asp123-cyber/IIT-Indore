@@ -110,12 +110,18 @@ export function residenceGraphics(g,save,r){
  rect(0,0,512,512,'#dedbd4')
  const tile=g.getImageData(0,0,512,512)
  for(let i=0;i<tile.data.length;i+=4){
-  const k=r(),v=k<.08?-42:k>.85?23:(r()-.5)*32
+  const k=r(),x=(i/4%512)*Math.PI/256,y=Math.floor(i/2048)*Math.PI/256
+  const grain=k<.042?-31:k>.93?18:(r()-.5)*18
+  const v=grain+3*Math.sin(x+2*y+Math.sin(5*x-y))+2*Math.sin(3*x-4*y)
   for(let j=0;j<3;j++)tile.data[i+j]+=v
  }
  g.putImageData(tile,0,0)
  for(let i=0;i<512;i+=256){
   rect(i,0,2,512,'#38353264');rect(0,i,512,2,'#38353264')
+ }
+ for(const i of [0,256]){
+  rect(i+2,0,2,512,'#ffffff8a');rect(0,i+2,512,2,'#ffffff8a')
+  rect(i+253,0,3,512,'#63574722');rect(0,i+253,512,3,'#63574722')
  }
  save(46)
  rect(0,0,512,512,'#edbd57')
@@ -125,7 +131,8 @@ export function residenceGraphics(g,save,r){
    const y=22+j*128
    rect(i+10,y+4,110,57,'#b97d31')
    rect(i+8,y,110,56,'#ffe898')
-   rect(i+8,y+6,106,50,'#ffcf66')
+   rect(i+8,y+6,106,50,grad(i+8,106,'#ffde83','#ffcf66','#f4b741'))
+   rect(i+13,y+52,96,3,'#d69439')
   }
  }
  save(47)
@@ -186,7 +193,11 @@ export function residenceGraphics(g,save,r){
  rect(0,0,512,512,'#f6f2e9')
  for(let j=0;j<512;j+=128){
   rect(0,j,512,2,'#b3ac9e')
-  for(let i=0;i<512;i+=256)rect(i,j,2,128,'#b3ac9e')
+  rect(0,j+2,512,3,'#ffffffdc');rect(0,j+124,512,4,'#6457441a')
+  for(const i of [0,256]){
+   rect(i,j,2,128,'#b3ac9e');rect(i+2,j+2,3,122,'#ffffffde')
+   rect(i+5,j+5,251,119,grad(i,256,'#796b5809','#ffffff5a','#7869500d'))
+  }
  }
  save(51)
  rect(0,0,512,512,'#33393d')
@@ -194,6 +205,8 @@ export function residenceGraphics(g,save,r){
   rect(x,6,245,502,grad(x,245,'#898e90','#e2e2db','#bebdb5','#959d9e'))
   for(let i=0;i<2100;i++)rect(x+r()*212,r()*499+7,32,1,'#ffffff10')
   rect(x,9,3,494,'#f7f2e7')
+  rect(x+239,6,6,502,'#343b4166')
+  rect(x,6,245,16,'#20283222');rect(x,494,245,14,'#282c3040')
  }
  save(52)
  rect(0,0,512,512,'#433331')

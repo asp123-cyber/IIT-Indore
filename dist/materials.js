@@ -74,9 +74,23 @@ export async function textures(api) {
  }))
  canvas.width=canvas.height=512;let r=random(6);
  const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)}
+ // Keep reflections and interior blinds independent of the facade layout seed.
+ const detail=random(731)
+ function pane(x,y,w,h){
+  const light=g.createLinearGradient(x,y,x,y+h)
+  light.addColorStop(0,'#09162788');light.addColorStop(.24,'#b0d8ef30')
+  light.addColorStop(.72,'#14374e12');light.addColorStop(1,'#07141d75')
+  rect(x,y,w,h,light)
+  rect(x,y,2,h,'#0c192b80');rect(x+w-1,y,1,h,'#d0ecff56')
+  if(detail()<.4){
+   const limit=h*(.15+.53*detail())
+   for(let d=2;d<limit;d+=4)rect(x+2,y+d,w-4,2,'#dfded82e')
+  }
+ }
  for(let y=0;y<8;y++)for(let x=0;x<8;x++){
   let t=r()*8+(r()<.12?16:0),X=x*64,Y=y*64;
   rect(X,Y,64,64,'rgb('+(23+t)+','+(69+t)+','+(98+t)+')')
+  pane(X+2,Y+2,62,62)
   rect(X,Y,2,64,'#233f54');rect(X,Y,64,2,'#304457')
   rect(X+2,Y+2,1,61,'#5e8697');rect(X+2,Y+2,61,1,'#52718a')
   if(r()<.23)rect(X+4,Y+3,59,7+r()*34,'rgba(165,191,198,.09)')
@@ -89,15 +103,19 @@ export async function textures(api) {
   rect(0,0,512,512,k===17?'#eae4d8':'#f3f3ed')
   for(let j=0;j<4;j++)for(let i=0;i<6;i++){
    let x=i*85.33,y=j*128
+   rect(x,y,86,1,'#6c60551a')
+   rect(x,y+1,86,1,'#ffffff66')
    if(k===16){
     if(r()<.2)continue
     let w=r()<.46?29:62,Y=r()<.4?30:72
     rect(x+11,y+Y-3,w+4,25,'#c3c2bd')
     rect(x+13,y+Y,w,19,r()<.5?'#303b43':'#415661')
+    pane(x+13,y+Y,w,19)
     rect(x+15+w*.48,y+Y,2,19,'#d8d9cf')
    }else if(k===17){
     rect(x,y,86,114,'#a3a29e');rect(x,y+7,86,96,'#727a7b')
     rect(x+13,y+13,33,84,'#37464e');rect(x+53,y+28,25,45,r()<.4?'#494039':'#253d4b')
+    pane(x+13,y+13,33,69);pane(x+53,y+28,25,45)
     rect(x,y,7,128,'#f4f2ef');rect(x,y+82,85,25,'#e1dfd6')
     for(let l=0;l<7;l++)rect(x+8+l*11,y+67,1.5,18,'#d7d3ce')
     rect(x,y+66,85,3,'#dfded7');rect(x,y+109,85,5,'#a6a4a1')
@@ -105,6 +123,9 @@ export async function textures(api) {
     let w=k===19?27:55
     rect(x+10,y+26,w+4,66,'#afada9')
     rect(x+12,y+30,w,60,r()<.25?'#405664':'#253e4a')
+    pane(x+12,y+30,w,60)
+    rect(x+9,y+96,w+8,5,'#50493b30');rect(x+9,y+101,w+8,3,'#50493b14')
+    rect(x+8,y+90,w+8,2,'#fffefa')
     rect(x+13+w/2,y+30,2,60,'#d5d3ce');rect(x+12,y+45,w,2,'#dedddc')
     rect(x+8,y+92,w+8,4,'#c5c6c3')
    }

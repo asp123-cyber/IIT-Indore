@@ -170,7 +170,9 @@ void main(){
  if(leaf&&paint.a<.395)discard;
  vec3 albedo=color;
  if(k!=31&&!blade&&(k!=0||stone))albedo*=paint.rgb;
- float rough=glass?.14:.69;
+ bool inset=k>=16&&k<=19&&paint.g<.395;
+ bool metal=k==52||(k==0&&all(lessThan(abs(color-vec3(180.,190.,194.)/255.),vec3(.001))));
+ float rough=glass?.14:inset?.23:metal?.32:k==46?.41:k==51?.48:.69;
  if(leaf){
   albedo/=max(.78,paint.a);
   float orange=step(.035,albedo.r-albedo.g);
@@ -189,7 +191,7 @@ void main(){
   albedo*=mix(vec3(.76,.87,1.),vec3(1.37,1.12,.88),patchiness);
   albedo=mix(albedo,vec3(.304,.472,.249),smoothstep(90.,1050.,distanceToEye)*.57);
  }
- if((stone||grass||wood||k==3||k==4||k==15||glass)&&distanceToEye<185.&&!mirror){
+ if(!metal&&(stone||grass||wood||k==3||k==4||k==15||glass)&&distanceToEye<185.&&!mirror){
   int layer=stone?5:wood?4:grass?0:glass?1:k==3?2:3;
   vec3 m=texture(relief,vec3(st,float(layer))).rgb;
   float fade=1.-smoothstep(92.,185.,distanceToEye);
@@ -219,6 +221,11 @@ void main(){
  vec3 radiance=albedo*albedo*(ambient*occlusion+sunlight*(nl*lit)*occlusion);
  if(!leaf&&!blade&&!grass&&k!=31&&!mirror)
     radiance+=sunlight*highlight(n,V,rough,glass?.075:.032)*lit;
+ if(inset&&!mirror&&distanceToEye<150.){
+  vec3 reflectedSky=sky(reflect(-V,n),false);
+  float fresnel=.055+.24*pow5(1.-sat(dot(n,V)));
+  radiance+=reflectedSky*reflectedSky*fresnel*(1.-smoothstep(85.,150.,distanceToEye))*smoothstep(.12,.31,paint.g);
+ }
  if(glass){
   vec3 refl=reflect(-V,n);
   float edge=pow5(1.-sat(dot(V,n)));
@@ -256,6 +263,13 @@ void main(){
   float fill=(.47+.14*loft)*(.8+.2*smoothstep(.66,1.28,pos.y));
   radiance+=albedo*albedo*vec3(1.,.92,.83)*fill*(night>.5?.98:.76);
  }
+ // Soft ceiling and sky reflections on stainless lift doors and handrails.
+ if(metal&&!mirror){
+  vec3 R=reflect(-V,n);
+  float band=smoothstep(-.12,.32,R.y)+.42*pow5(sat(1.-abs(R.y-.36)));
+  float edge=pow5(1.-sat(dot(n,V)));
+  radiance+=vec3(.73,.86,1.)*(.065+.17*edge)*band*(tone>1.10?1.:1.-.72*night);
+ }
  float density=mix(.00133,.00185,gold)/(1.+max(0.,abs(eye.y)-43.)*.0097);
  float fog=1.-exp(-distanceToEye*density);
  fog=mix(fog,1.,smoothstep(1830.,3160.,distanceToEye));
@@ -267,7 +281,7 @@ void main(){
   vec2 hit=gl_FragCoord.xy/viewport;
   hit.y=1.-hit.y;
   vec3 image=texture(reflected,hit).rgb/.695;
-  float polish=color.r<.75?.48:.125;
+  float polish=(color.r<.75?.48:.125)*smoothstep(.54,.83,paint.g);
   result=mix(result,image,polish*(1.-.68*sat(V.y)));
  }
  pixel=vec4(result*.695,1.);
