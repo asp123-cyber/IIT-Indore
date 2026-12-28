@@ -48,6 +48,7 @@ export const firstCafe=places.length
 for(const h of halls){
  places[h.index][3]=h.walk
  if(h.index===23||h.index===27)places[h.index][2]=[...h.door.point(12,9,36),...h.door.point(0,6,1)]
+ if(h.index===25||h.index===26)places[h.index][2]=[...h.door.point(9,22,23),...h.door.point(0,7,0)]
  if(h.index===24)places[h.index][2]=[...h.site.point(-9,108,15),...h.site.point(0,4,0)]
 }
 for(const cafe of cafes){

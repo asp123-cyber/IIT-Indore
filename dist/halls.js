@@ -402,7 +402,11 @@ export function cluster(lib,h){
   B(x,height+.42,z,w-.51,.07,d-.51,0xb3b3ad)
   solid(x,z,w,d,height+.5)
  }
- B(0,4.1,7-D,9.2,H-4.6,4.8,white,18)
+ // South has no public opening on the street behind its courtyard.
+ if(h.index===26){
+  B(0,0,7-D,9.2,H-.5,4.8,white,18)
+  solid(0,7-D,9.2,4.8,H-.5)
+ }else B(0,4.1,7-D,9.2,H-4.6,4.8,white,18)
  for(const s of pair){
   wing(14.45*s,D-8,11.1,9,H-.42,18)
   wing(23*s,0,6,2*D-9,H-.82,18)

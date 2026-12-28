@@ -9,17 +9,21 @@ export function frame(x,z,a=0){
 }
 // The seven colour-coded pins use the student map key, plus the older southern Bose footprint.
 // Columns: place, way, centre, width/depth, distance to road, name in both scripts.
+// Use the line joining the mapped DAH centres as the common entrance axis.
+const north=[378.92,-380.23],south=[345.53,-304.41]
+const dahAxis=Math.atan2(north[0]-south[0],south[1]-north[1])
 export const halls=[
  [8,1369523315,409.915,-450.235,74,54,43,'CVR Hostel','सी वी आर छात्रावास'],
  [22,1595241763,681.085,-398.74,37,43,26,'PM-AJAY Hostel','पी एम अजय छात्रावास'],
  [23,1369517385,488.48,-413.195,74,54,40,'Homi Jehangir Bhabha Hostel','होमी जहाँगीर भाभा छात्रावास'],
  [24,1595241771,518.495,-488.2,68,54,34,'VSB Hostel · BH07','विश्वेश्वरैया छात्रावास'],
- [25,1369517512,378.92,-380.23,74,54,38,'DAH North','डी ए एच उत्तर'],
- [26,1369516802,345.53,-304.41,74,54,47,'DAH South','डी ए एच दक्षिण'],
+ [25,1369517512,...north,74,54,38,'DAH North','डी ए एच उत्तर'],
+ [26,1369516802,...south,74,54,38,'DAH South','डी ए एच दक्षिण'],
  [27,1369518080,428.215,-257.69,74,52,34,'A P J Abdul Kalam Hostel','ए पी जे अब्दुल कलाम छात्रावास'],
  [10,1369519125,579.02,26.45,87,38,31,'J. C. Bose · South','जे सी बोस दक्षिण']
 ].map(([index,id,x,z,w,d,road,name,hi],slot)=>{
- const site=frame(x,z,index===10?.053:.374+(index===8||index===23?Math.PI:0))
+ const heading=index===25||index===26?dahAxis:index===10?.053:.374
+ const site=frame(x,z,heading+([8,23,26].includes(index)?Math.PI:0))
  const front=index===24?10:d/2,door=frame(...site.at(0,front),site.a)
  const distance=index===24?20:index===23?15:11
  const court=index===24?null:frame(x,z,site.a+(index===22?0:Math.PI/2))

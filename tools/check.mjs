@@ -17,12 +17,12 @@ const hash=x=>createHash('sha256').update(x).digest('hex')
 const rounded=x=>hash(JSON.stringify(x,(k,n)=>typeof n==='number'?Math.round(n*1e6)/1e6:n))
 assert.equal(hash(file('campus.json')),'da7a7d363c59610cd0503485cb1f43f4af80b26419f4789b3c869433a923679c')
 assert.equal(hash(file('terrain.bin')),'581c1b9c7594c15d98a8532bb8e88e2e950ed2cd24040bd271d7c512d6b26117')
-assert.equal(hash(file('places.js').toString().replaceAll('\r','')),'8175e1e36dd3a07d189a5e2e31d00c0350ee76984838063723b6be23ce3ccfdb')
+assert.equal(hash(file('places.js').toString().replaceAll('\r','')),'6e7e385dd967665895f035ce38348b9fc406ba53fc98c3a8a6ecf86546f8fd24')
 assert.equal(world.meshes.length,30)
 assert.equal(world.instances.length,world.plants)
 assert.ok(!world.clear(47,-33),'Fountain collision')
-assert.equal(rounded(world.instances),'1f88ce8c5b3714c05a5edb1a855f00db036e80805bca88113acc53ee27eed690')
-assert.equal(rounded(world.solids),'65f10c7af292df8505bc2ae6fa612197143a32da82cead41320c2732f180d014')
+assert.equal(rounded(world.instances),'e763759f469c09bd2564a21a6281f51a3748a4d2c38ba24ee539b1fd753c3e0a')
+assert.equal(rounded(world.solids),'f6a66737fa61e3719ebfe64bbe0b61c31f22fe8c76339b23dbf6a54e78dc66bb')
 const grove=groves(world,api)
 for(const m of grove.models){
  assert.equal(m.vertices.length%30,0)
@@ -194,6 +194,11 @@ assert.equal(arcadeLevel(-32,28.5,.54+deckHeight),null)
 const [lateral,forward]=vsb.door.inverse(hjb.door.x,hjb.door.z)
 assert(Math.abs(lateral)<1.5&&Math.abs(forward-44)<1,'HJB must face the BH07 forecourt')
 assert(Math.cos(vsb.site.a-hjb.site.a)<-.99)
+const north=residenceAt(25),south=residenceAt(26)
+const [across,gap]=north.door.inverse(south.door.x,south.door.z)
+assert(Math.abs(across)<.01&&gap>28&&gap<30&&Math.cos(north.site.a-south.site.a)<-.9999)
+for(let z=0;z<gap;z+=.1)assert(world.clear(...north.door.at(0,z)),'DAH gate-to-gate path')
+for(let x=-4;x<=4;x+=.2)assert(!world.clear(...south.site.at(x,-20)),'No street-side DAH South gate')
 assert.equal(halls.filter(h=>h.court).length,7)
 for(const {court,door,index} of halls){
  if(!court)continue
@@ -214,7 +219,7 @@ for(const duration of [.61,.99])for(const dir of [-1,1]){
 }
 assert(world.clear(...shade.at(0,0))&&world.ceiling(...shade.at(0,0))>3)
 assert(world.clear(...parking.at(0,0))&&world.ceiling(...parking.at(5.42,0))>3)
-assert.equal(world.solids.length,5002)
+assert.equal(world.solids.length,5003)
 assert(world.count+world.templates<api.triangleCapacity()&&world.templates>30000&&world.plants<40000)
 for(const [i,[id]] of Object.entries(hostelPins)){
  const p=geo.lots.find(row=>row[0]===id)[2]
