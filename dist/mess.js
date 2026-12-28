@@ -20,6 +20,42 @@ function table(k,x,z,y,ground){
  }
  if(ground)solid(x,z,3.38,1.91,1)
 }
+function entrance({B,C,face,rod,Q,solid}){
+ // Projecting white frame around the blue stair glazing.
+ B(12.5,0,32.4,7.3,19,5.4)
+ solid(12.5,34.55,7.3,1.1,19)
+ B(12.5,.16,35.13,6.35,18.32,.12,0x162f3a)
+ for(let i=-2;i<=2;i++)for(let j=0;j<15;j++)
+  face(12.5+i*1.24,.24+j*1.21,35.21,1.19,1.15,j<8?0x225468:0x40788b,2)
+ for(const x of [9.1,15.9])B(x,0,35.34,.5,19,.65)
+ B(12.5,18.51,35.34,7.3,.49,.65)
+ B(0,4.35,33.95,17.73,8.95,.28)
+ face(0,5.52,34.11,17.6,3.05,chalk,2)
+ face(0,9.15,34.11,17.6,2.9,chalk,2)
+ for(let i=-25;i<=5;i+=5)B(i,13.4,33.8,.32,1.68,.41)
+ B(-10,15,33.8,30.4,.44,.55)
+ B(-15,15.44,33.81,19,1.1,.13)
+ face(-15,15.44,33.9,19,1.1,chalk,24)
+ // Two shallow pitches with a continuous bronze soffit and a slim metal edge.
+ const h=x=>13.14-Math.abs(x-10)*(x<10?.215:.265)
+ for(const [a,b] of [[-13,10],[10,25.6]]){
+  const p=(x,z,t=0)=>[x,h(x)+t,z]
+  for(const [t,col] of [[0,0x886d54],[.41,0x46494a]])
+   Q(p(a,33,t),p(b,33,t),p(b,43,t),p(a,43,t),col)
+  Q(p(a,43),p(b,43),p(b,43,.41),p(a,43,.41),0xc4b39e)
+  for(const x of [a,b])if(x!==10)Q(p(x,33),p(x,43),p(x,43,.41),p(x,33,.41),steel)
+  rod(p(a,43,.41),p(b,43,.41),.087,iron)
+  for(let x=a+1;x<b;x+=2){
+   rod(p(x,33),p(x,43),.035,0x624e3d)
+   C(x,h(x)-.06,40,.11,.061,light,10,31)
+  }
+ }
+ for(const x of [-10,-4,9.8,21]){
+  C(x,0,41.1,.21,h(x)+.08,chalk,16)
+  C(x,.13,41.1,.29,.13,iron,16)
+  solid(x,41.1,.46,.46,h(x))
+ }
+}
 function hall(k){
  const {B,face,solid,lib,sub,C,floor}=k
  // The lift core stands free of the facade. The passages on either side remain open.
@@ -36,25 +72,28 @@ function hall(k){
   solid(24.8*s,28,1,12,14)
   B(24.8*s,3.94,19,1,9.43,6,chalk,18,0,0,.5)
   for(const z of [-29,-7,10])B(25.47*s,0,z,1.2,13.67,2.52)
-  B(17*s,0,33.55,16,13.39,.9,chalk,18,0,.92,.75)
+  B(17*s,0,33.55,16,13.39,.9)
   solid(17*s,33.55,16,.9,14)
-  B(17*s,4.13,34.1,16.7,.29,.88)
-  B(17*s,8.6,34.1,16.7,.29,.88)
-  for(const y of [4.12,8.58,12.96])B(17*s,y,34.37,16.6,.062,.18,light,31)
-  B(17*s,12.98,34.1,16.7,.52,.88)
-  B(8.86*s,0,34,.46,12.85,.48)
-  solid(8.86*s,34,.46,.48,13)
-  B(8.86*s,0,37,.38,9.24,.38)
-  solid(8.86*s,37,.38,.38,10)
+  for(let i=0;i<4;i++){
+   const x=s*(11+4*i)
+   B(x-1.94*s,0,34.09,.28,13.42,.32)
+   for(const y of [1.15,5.55]){
+    face(x,y,34.03,3.55,2.14,0x172129)
+    for(let j=-1;j<=1;j++){
+     face(x+1.14*j,y+.08,34.05,1.08,1.96,0x263743)
+     face(x+1.14*j,y+1.52,34.06,1.08,.51,0x344a55)
+    }
+    B(x,y+1.46,34.09,3.5,.06,.09,iron)
+    B(x,y-.06,34.12,3.58,.08,.26,aluminium)
+   }
+   face(x,9.15,34.04,3.6,2.87,chalk,2)
+  }
   B(12*s,13.47,-8,4,1.1,21,0xe8dbc0)
   B(12*s,14.57,-8,4.25,.12,21.5,steel)
   for(let z=-18;z<=2;z+=2)B(12*s,14.68,z,4.22,.09,.08)
  }
  B(0,13.28,-1.2,51.4,.22,71.3,0xd3d1c9)
- B(0,9.11,34.86,24,.47,9.64)
- B(0,9.58,33,17.7,3.7,1.94,chalk,2)
- face(0,8.43,39.71,13.2,1.18,chalk,24)
- B(0,8.39,39.58,13.46,1.26,.2,slate)
+ entrance(k)
  lib.lod(164)
  lib.interior(true)
  for(let j=0;j<3;j++){
@@ -204,7 +243,7 @@ export function mess(lib){
  const k=kit(lib,messSite)
  k.floor(0,0,57,90,.131,cream,4)
  lib.obstacles.push([574,-155,98,78])
- for(const [x,z,w,d,h] of [[0,-1,51,71,14],[-32.7,24,19.6,34.6,14.4],[0,21,9,6,18]])
+ for(const [x,z,w,d,h] of [[0,-1,51,71,14],[-32.7,24,19.6,34.6,14.4],[0,21,9,6,18],[12.5,32.4,7.3,5.5,19], [6.3,38,38.6,10,13.6]])
   lib.roofs.push({frame:frame(...k.at(x,z),messSite.a),w,d,h})
  hall(k);arcade(k)
 }

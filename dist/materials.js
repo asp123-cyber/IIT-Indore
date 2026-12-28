@@ -136,7 +136,7 @@ export async function textures(api) {
   rect(0,0,512,512,color);g.save();g.scale(1,8);g.font='bold 42px Arial';g.textAlign='center';g.fillStyle=ink;g.textBaseline='middle';g.fillText(text,256,34,486);g.restore();save(id)
  }
  sign(20,'LEARNING RESOURCE CENTER');sign(21,'ABHINANDAN BHAWAN');sign(22,'IIT INDORE','#213347','#f7f5e7');sign(23,'NALANDA AUDITORIUM')
- sign(24,'CENTRAL DINING HALL');sign(25,'POD 1');sign(26,'LECTURE HALL COMPLEX')
+ sign(24,'केंद्रीय आहार सुविधा   Central Dining Facility','#faf9ef','#701532');sign(25,'POD 1');sign(26,'LECTURE HALL COMPLEX')
  sign(28,'VINDHYACHAL GUEST HOUSE')
  sign(29,'HEALTH CENTRE');sportsAtlas(g);save(30)
  graphics(g,save)

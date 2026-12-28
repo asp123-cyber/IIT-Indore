@@ -22,7 +22,7 @@ assert.equal(world.meshes.length,30)
 assert.equal(world.instances.length,world.plants)
 assert.ok(!world.clear(47,-33),'Fountain collision')
 assert.equal(rounded(world.instances),'fcf9015949c602d900977e3408fb77eb0f50dab1b7d41cf6f8361ddc93a7ec20')
-assert.equal(rounded(world.solids),'8dc908643857c04580bc4ff3ba6c7f1f716907de9d6f85a33ce28314959fdc98')
+assert.equal(rounded(world.solids),'b507e47caffa86a8ee251aba67ed78f7df02aceb764e47bb5781639401752933')
 const grove=groves(world,api)
 for(const m of grove.models){
  assert.equal(m.vertices.length%30,0)
@@ -199,6 +199,7 @@ for(const x of [-5.5,5.5]){
  assert(world.clear(...canopy.at(x,1)),'Clear walking lane by cycles')
 }
 for(let x=-17;x<=17;x+=.25)assert(world.clear(...vsb.site.at(x,-23)),'VSB rear garden')
+for(let v=44;v>=29;v-=.25)assert(world.clear(...messSite.at(0,v)),'Dining portico approach '+v)
 for(const [u,v] of [[5.4,19],[0,32],[-32,40]])assert(world.clear(...messSite.at(u,v)),'Dining entry')
 for(let v=42;v>=12.7;v-=.25)assert(world.clear(...messSite.at(-32,v)),'Amul aisle '+v)
 for(let u=-32;u<=-15;u+=.25)assert(world.clear(...messSite.at(u,19)),'Dining side entry '+u)
@@ -245,7 +246,7 @@ for(const duration of [.61,.99])for(const dir of [-1,1]){
 }
 assert(world.clear(...shade.at(0,0))&&world.ceiling(...shade.at(0,0))>3)
 assert(world.clear(...parking.at(0,0))&&world.ceiling(...parking.at(5.42,0))>3)
-assert.equal(world.solids.length,17740)
+assert.equal(world.solids.length,17741)
 assert(world.count+world.templates<api.triangleCapacity()&&world.templates>30000&&world.plants<40000)
 import {suiteFloors,suiteY,suiteStairHeight,suitePose} from '../dist/suites.js'
 import {suiteFloor} from '../dist/layout.js'
