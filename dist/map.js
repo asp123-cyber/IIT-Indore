@@ -32,8 +32,6 @@ export function atlas(s,icon){
     poly(vsb.site.rect(x,z,w,d),mark[1]+'c9','#233528',1.3)
    continue
   }
-  const bh=halls.find(h=>h.bh&&h.id===id)
-  if(bh)p=[[-34,-28],[-22,-28],[-22,-6],[22,-6],[22,-28],[34,-28],[34,28],[22,28],[22,6],[-22,6],[-22,28],[-34,28],[-34,-28]].map(v=>bh.site.at(...v))
   poly(p,mark?mark[1]+'c9':color,'#233528',1.5)
  }
  const surface=(x,z,w,d,c)=>poly([[x,z],[x+w,z],[x+w,z+d],[x,z+d],[x,z]],c,'#e9e9ce',.65)
@@ -110,7 +108,7 @@ export function atlas(s,icon){
    g.beginPath();g.arc(x,y,selected?16:10,0,7);g.fillStyle=selected?'#ffcb77':food?'#ffaf61':hostelPins[i]?.[1]||'#fffce8';g.fill();g.lineWidth=4;g.strokeStyle='#1c3931';g.stroke()
    pins.push([i,x-22,y-22,44,44])
    if(!food&&i%2===1&&i!==1&&!selected&&scale<1.3)continue
-   let text=food?({2:'Food street',5:'POD cafés',7:'Dining cafés'})[i-firstCafe]:({1:'Library',2:'Administration',5:'Nalanda',8:'BH07',7:'Dining',9:'Hostels',10:'Bose · South',11:'Sports',13:'Athletics',15:'Guest house',16:'Residences',17:'Workshop',22:'PM-AJAY',23:'HJB',24:'VSB',27:'APJ',28:'Sunset'})[i]||name
+   let text=food?({2:'Food street',5:'POD cafés',7:'Dining cafés'})[i-firstCafe]:({1:'Library',2:'Administration',5:'Nalanda',8:'CVR',7:'Dining',9:'Hostels',10:'Bose · South',11:'Sports',13:'Athletics',15:'Guest house',16:'Residences',17:'Workshop',22:'PM-AJAY',23:'HJB',24:'VSB · BH07',27:'APJ',28:'Sunset'})[i]||name
    g.font='600 27px DM, sans-serif';let d=g.measureText(text).width+24,X=clamp(x-d/2,1,w-d-1),Y=y-68
    if(used.some(([a,b,c])=>Math.abs(b-Y)<51&&a<X+d&&a+c>X))continue
    if(i!==high&&ids.some(j=>{
@@ -137,7 +135,7 @@ export function atlas(s,icon){
  const normalize=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f’']/g,'').replace(/[.\s-]+/g,' ').trim()
  function populate(){
   const q=normalize($('filter').value)
-  const aliases=['lake water','lrc library','admin','research','lhc','auditorium','','mess cdf lifts','bh 07 hostel','hostels','hostels','gym swimming pool squash tennis volleyball basketball','cricket nets','running track high jump football']
+  const aliases=['lake water','lrc library','admin','research','lhc','auditorium','','mess cdf lifts','hostel','hostels','hostels','gym swimming pool squash tennis volleyball basketball','cricket nets','running track high jump football']
   const results=places.map(([name,tag],i)=>[name,tag,i]).filter(([n,t,i])=>{
    const food=cafes[i-firstCafe],hall=residenceAt(i)
    const words=[n,t,hostelPins[i]?.[2],aliases[i],food&&('food cafe '+food.alias),hall&&('hostel common room '+hall.name+(hall.court?' badminton court':''))].join(' ')

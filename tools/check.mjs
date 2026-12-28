@@ -17,12 +17,12 @@ const hash=x=>createHash('sha256').update(x).digest('hex')
 const rounded=x=>hash(JSON.stringify(x,(k,n)=>typeof n==='number'?Math.round(n*1e6)/1e6:n))
 assert.equal(hash(file('campus.json')),'da7a7d363c59610cd0503485cb1f43f4af80b26419f4789b3c869433a923679c')
 assert.equal(hash(file('terrain.bin')),'581c1b9c7594c15d98a8532bb8e88e2e950ed2cd24040bd271d7c512d6b26117')
-assert.equal(hash(file('places.js').toString().replaceAll('\r','')),'02e27abf4ac6482a412a229efe585398509b659baa666ab4c9e1f2f0a2ad397c')
+assert.equal(hash(file('places.js').toString().replaceAll('\r','')),'8175e1e36dd3a07d189a5e2e31d00c0350ee76984838063723b6be23ce3ccfdb')
 assert.equal(world.meshes.length,30)
 assert.equal(world.instances.length,world.plants)
 assert.ok(!world.clear(47,-33),'Fountain collision')
-assert.equal(rounded(world.instances),'793688ef7515fb888b3a7e9547f4a737cb6eac2ee934d5a8a469e6399fd8839b')
-assert.equal(rounded(world.solids),'47669d4766a3909746abd7c973ed205896ce65042400a4908115f6810d20aa18')
+assert.equal(rounded(world.instances),'82eb182d598dd03305e9740e6046b8e5adba1d155979fd803b1eb3163e725d68')
+assert.equal(rounded(world.solids),'e0c5b035e46999c201f6fad3c640c80078cab5b42627d7894d2113018f5c436f')
 const grove=groves(world,api)
 for(const m of grove.models){
  assert.equal(m.vertices.length%30,0)
@@ -71,7 +71,7 @@ assert.equal(halls.length,8)
 assert.equal(cafes.length,10)
 for(const {name,index,door,road,front,site} of halls){
  if(index===24){
-  for(let z=25;z>=-19;z-=.2)assert(world.clear(...site.at(0,z)),'VSB entrance')
+  for(let z=road;z>=-19;z-=.2)assert(world.clear(...site.at(0,z)),'VSB entrance')
   continue
  }
  // Simulate the centre line from the road through the porch and both sides of the doorway.
@@ -93,8 +93,17 @@ for(const {site,i,name} of cafes){
  for(let v=3;v<=9;v+=.1)assert(world.clear(...site.at(u,v)),name+' counter approach')
 }
 import {shot} from '../dist/activities.js'
-const bh=residenceAt(8),hjb=residenceAt(23)
-for(let v=-12;v>=-38;v-=.25)assert(world.clear(...bh.door.at(0,v)),'BH07 rear court')
+const cvr=residenceAt(8),hjb=residenceAt(23)
+assert.equal(vsb.id,1595241771)
+assert.equal(cvr.id,1369523315)
+assert(cvr.court)
+assert.deepEqual([cvr.w,cvr.d],[residenceAt(25).w,residenceAt(25).d])
+const canopy=walks.at(-1).site
+for(const x of [-5.5,5.5]){
+ assert(!world.clear(...canopy.at(x,3.1)),'Cycle parking by CVR')
+ assert(world.clear(...canopy.at(x,1)),'Clear walking lane by cycles')
+}
+for(let x=-17;x<=17;x+=.25)assert(world.clear(...vsb.site.at(x,-23)),'VSB rear garden')
 for(const [u,v] of [[5.4,19],[0,32],[-32,40]])assert(world.clear(...messSite.at(u,v)),'Dining entry')
 for(let v=42;v>=12.7;v-=.25)assert(world.clear(...messSite.at(-32,v)),'Amul aisle '+v)
 for(let u=-32;u<=-15;u+=.25)assert(world.clear(...messSite.at(u,19)),'Dining side entry '+u)
@@ -107,10 +116,10 @@ for(let j=0;j<=200;j++){
 }
 assert.equal(arcadeLevel(-32,18,.54),undefined)
 assert.equal(arcadeLevel(-32,28.5,.54+deckHeight),null)
-const [lateral,forward]=bh.door.inverse(hjb.door.x,hjb.door.z)
-assert(Math.abs(lateral)<1.5&&forward>45&&forward<70,'HJB must face the BH07 forecourt')
-assert(Math.cos(bh.site.a-hjb.site.a)<-.99)
-assert.equal(halls.filter(h=>h.court).length,6)
+const [lateral,forward]=vsb.door.inverse(hjb.door.x,hjb.door.z)
+assert(Math.abs(lateral)<1.5&&Math.abs(forward-44)<1,'HJB must face the BH07 forecourt')
+assert(Math.cos(vsb.site.a-hjb.site.a)<-.99)
+assert.equal(halls.filter(h=>h.court).length,7)
 for(const {court,door,index} of halls){
  if(!court)continue
  assert(!world.clear(...court.at(0,0)),'Net collision')
@@ -130,7 +139,7 @@ for(const duration of [.61,.99])for(const dir of [-1,1]){
 }
 assert(world.clear(...shade.at(0,0))&&world.ceiling(...shade.at(0,0))>3)
 assert(world.clear(...parking.at(0,0))&&world.ceiling(...parking.at(5.42,0))>3)
-assert.equal(world.solids.length,3113)
+assert.equal(world.solids.length,3138)
 assert(world.count+world.templates<520000&&world.templates>30000&&world.plants<40000)
 for(const [i,[id]] of Object.entries(hostelPins)){
  const p=geo.lots.find(row=>row[0]===id)[2]

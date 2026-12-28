@@ -1,6 +1,6 @@
 import {kit,iron,oak,chalk,aluminium} from './fittings.js'
 import {frame,vsb,vsbLounge,rise} from './layout.js'
-import {loungeInterior} from './halls.js'
+import {loungeInterior,visvesvaraya} from './halls.js'
 const pair=[-1,1],red=0xa5313a,navy=0x16445a,cream=0xf4eee1,pi=Math.PI
 // The local origin is the junction in the middle of the corridor. +z faces the steps.
 export const lifts=[[-6,-7.5],[-3.8,-7.5],[19.6,1.55],[21.8,1.55],[-21.8,1.55],[-19.6,1.55]]
@@ -125,28 +125,11 @@ function mess(k){
 export function buildVSB(lib){
  const k=kit(lib,vsb.site),{B,solid,face,floor,sub}=k
  lib.obstacles.push([...k.at(0,0),70,52])
- for(const [x,z,w,d,h] of [[0,0,39,12,26.6],[-26,0,14,50,26.6],[26,0,14,50,26.6],[0,-15,18,14,8.1],[0,8,22,4,4.6]]){
+ for(const [x,z,w,d,h] of [[0,0,39,12,26.83],[0,-8,20,4,26.83],[-26,0,14,50,26.85],[26,0,14,50,26.85],[0,-15,18,14,8.1],[0,8,22,4,4.6]]){
   lib.roofs.push({frame:frame(...k.at(x,z),vsb.site.a),w,d,h})
-  B(x,h-.46,z,w+.46,.29,d+.42)
+  if(h<10)B(x,h-.46,z,w+.46,.29,d+.42)
  }
- for(const s of pair){
-  for(const x of [33]){
-   sub(x*s,0,-s*pi/2).face(0,0,0,50,26.14,chalk,19,[0,0,512,512])
-   solid(x*s,0,.06,50,26)
-  }
-  B(26*s,26.4,21,6,1.54,5)
-  for(const end of pair){
-   const wing=sub(26*s,25.04*end,end<0?pi:0)
-   for(let j=0;j<7;j++){
-    wing.face(0,.64+j*rise,0,14,rise,chalk,18,[0,0,512,128])
-    if(j%2)for(const a of pair){
-     wing.B(a*4.1,j*rise+.59,.6,3.4,.3,1.31,red)
-     for(let i=-5;i<=5;i++)wing.face(a*4.1+i*.319,j*rise+.87,1.21,.045,1,iron)
-     wing.face(a*4.1,j*rise+1.84,1.21,3.38,.085,red)
-    }
-   }
-  }
- }
+ visvesvaraya(lib,k)
  // Leave a passage through the inner wing walls.
  for(let n=0;n<=6;n++){
   lib.storey(n,rise*n);lib.interior(true)
@@ -200,7 +183,7 @@ export function buildVSB(lib){
   flight(sub(2,-7.95,0),n)
   if(!n)mess(kit(lib,vsbLounge))
   if(n===1){
-   loungeInterior(lib,{index:24},kit(lib,vsbLounge))
+   loungeInterior(lib,vsb,kit(lib,vsbLounge))
    solid(0,-22,3.2,.13,4);face(0,.64,-22,3.3,3.36,chalk)
    sign(k,274,0,3.14,-9.85,3,.71)
   }
@@ -222,7 +205,7 @@ export function buildVSB(lib){
  for(let i=0;i<5;i++)B(0,.06,12.2+.4*i,6.62,.49-.096*i,.41,0x909498)
  k.Q([3,.65,10],[11,.15,10],[11,.15,12],[3,.65,12],cream)
  k.rod([3,1.59,12],[11,1.09,12],.065,iron)
- face(0,3.7,10.32,6.3,1.21,chalk,37,[0,192,512,256])
+ face(0,3.7,10.32,6.3,1.21,chalk,37,[0,vsb.slot*64,512,(vsb.slot+1)*64])
 }
 
 // A stair has two parallel flights, one half-landing and a return onto the same corridor.

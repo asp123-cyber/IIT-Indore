@@ -51,7 +51,7 @@ export async function boot(){
   if(mode==='fly'){
    if(!h&&!shop&&idx!==9)return
    const [x,z]=feature==='shade'||idx===9?row.at(45,22.7):
-    h?h.door.at(3.8,h.bh?34:Math.max(5,(h.road-h.front)*.55)):shop.site.at(2.5,shop.i<5?11.55:10.8)
+    h?h.door.at(3.8,Math.max(5,(h.road-h.front)*.55)):shop.site.at(2.5,shop.i<5?11.55:10.8)
    if(!world.clear(x,z))return
    Object.assign(cam,{x,z,yaw:feature==='shade'||idx===9?row.a:h?h.door.a+PI/2:shop.site.a+PI/2})
   }

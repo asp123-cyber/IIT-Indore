@@ -252,6 +252,13 @@ export function dining(lib){
   }
   lib.roofs.push({frame:site,w,d:3.04,h:3.48})
  }
+ // Two rows on the hostel side of the last canopy span, clear of the footway.
+ const parkingBay=kit(lib,walks.at(-1).site)
+ parkingBay.floor(0,3.1,21.6,2.7,.15,0xc9c2b6,4)
+ lib.obstacles.push([...parkingBay.at(0,3.1),23,6])
+ lib.lod(178)
+ for(const x of [-5.5,5.5])rack(parkingBay,x,3.1,12)
+ lib.lod()
  const path=kit(lib,row)
  path.floor(31.2,4.76,78.1,16.92,.142,0xf3dcbf,4)
  for(let s of pair)path.floor(31.2,4.76+s*8,78,.36,.15,0xbb7755)

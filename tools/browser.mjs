@@ -103,13 +103,25 @@ async function controls(p){
  await p.click('[data-layer=halls]')
  assert.equal(await p.locator('#list button').count(),8)
  await p.click('[data-layer=all]')
- for(const [term,wanted] of [['dominos',1],['nescafe',1],['as canteen',1],['bh07',1],['dah',3],['pmajay',1],['jc bose',1],['apj',1],['hjb',1],['gcec',1],['hdfc',1],['badminton',7],['vsb',1]]){
+ for(const [term,wanted] of [['dominos',1],['nescafe',1],['as canteen',1],['bh07',1],['dah',3],['pmajay',1],['jc bose',1],['apj',1],['hjb',1],['gcec',1],['hdfc',1],['badminton',7],['cvr',1],['bh 07',1],['vsb',1]]){
   await p.fill('#filter',term)
   assert.equal(await p.locator('#list button').count(),wanted,term)
+  if(['bh07','bh 07','vsb'].includes(term))assert.match(await p.locator('#list button').textContent(),/VSB HostelBH07/)
   if(term==='dah')assert.deepEqual(await p.locator('#list button span').evaluateAll(rows=>rows.slice(0,2).map(r=>r.firstChild.textContent)),['DAH North','DAH South'])
  }
  await p.press('#filter','Enter')
  assert.equal(await p.evaluate(()=>simrol.idx),24)
+ for(const [level,room] of [[0,1],[3,21],[6,38]]){
+  await p.selectOption('#vsbLevel',String(level))
+  await p.selectOption('#vsbSpot','R'+room)
+  const [floor,travelled]=await p.evaluate(()=>{
+   const {cam,travel}=simrol,{x,z,yaw}=cam
+   travel(3*Math.cos(yaw),3*Math.sin(yaw),0)
+   return [simrol.vsbLevel,Math.hypot(cam.x-x,cam.z-z)]
+  })
+  assert.equal(floor,level)
+  assert(travelled>2.95,'VSB door blocked at '+level+'/'+room)
+ }
  await p.click('#lounge')
  assert.equal(await p.textContent('#lounge'),'Entrance')
  assert.equal(await p.evaluate(()=>simrol.mode),'walk')
@@ -185,7 +197,7 @@ try{
   mkdirSync('screenshots',{recursive:true})
   const p=await open(1920,1080)
   for(let [name,i,l,m] of [['01-amrit-sarovar',0,1],['02-sunset',28,1],['03-library',1,0,'walk'],
-       ['04-twilight',0,2],['05-bh07',8,0],['06-pm-ajay',22,1],['07-pod-bridges',3,0,'walk'],
+       ['04-twilight',0,2],['05-bh07',24,0],['06-pm-ajay',22,1],['07-pod-bridges',3,0,'walk'],
        ['08-abhinandan',2,2],['09-campus',21,0]]){
    await pose(p,i,l,m,3)
    await p.screenshot({path:'screenshots/'+name+'.png'})

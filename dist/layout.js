@@ -10,20 +10,20 @@ export function frame(x,z,a=0){
 // The seven colour-coded pins use the student map key, plus the older southern Bose footprint.
 // Columns: place, way, centre, width/depth, distance to road, name in both scripts.
 export const halls=[
- [8,1595241771,518.495,-488.2,68,54,34,'Visvesvaraya Hall','विश्वेश्वरैया छात्रावास'],
+ [8,1369523315,409.915,-450.235,74,54,43,'CVR Hostel','सी वी आर छात्रावास'],
  [22,1595241763,681.085,-398.74,37,43,26,'PM-AJAY Hostel','पी एम अजय छात्रावास'],
  [23,1369517385,488.48,-413.195,74,54,40,'Homi Jehangir Bhabha Hostel','होमी जहाँगीर भाभा छात्रावास'],
- [24,1369523315,409.915,-450.235,74,50,32,'VSB Hostel','वी एस बी छात्रावास'],
+ [24,1595241771,518.495,-488.2,68,54,34,'VSB Hostel · BH07','विश्वेश्वरैया छात्रावास'],
  [25,1369517512,378.92,-380.23,74,54,38,'DAH North','डी ए एच उत्तर'],
  [26,1369516802,345.53,-304.41,74,54,47,'DAH South','डी ए एच दक्षिण'],
  [27,1369518080,428.215,-257.69,74,52,34,'A P J Abdul Kalam Hostel','ए पी जे अब्दुल कलाम छात्रावास'],
  [10,1369519125,579.02,26.45,87,38,31,'J. C. Bose · South','जे सी बोस दक्षिण']
 ].map(([index,id,x,z,w,d,road,name,hi],slot)=>{
- const site=frame(x,z,index===10?.053:.374+(index===23?Math.PI:0)),bh=index===8
- const front=bh?6:index===24?10:d/2,door=frame(...site.at(0,front),site.a)
- const distance=bh?24:index===23?15:11
- const court=bh||index===24?null:frame(x,z,site.a+(index===22?0:Math.PI/2))
- return {index,id,site,door,court,w,d,road,front,bh,name,hi,slot,
+ const site=frame(x,z,index===10?.053:.374+(index===8||index===23?Math.PI:0))
+ const front=index===24?10:d/2,door=frame(...site.at(0,front),site.a)
+ const distance=index===24?20:index===23?15:11
+ const court=index===24?null:frame(x,z,site.a+(index===22?0:Math.PI/2))
+ return {index,id,site,door,court,w,d,road,front,name,hi,slot,
          walk:[...door.at(0,distance),...door.point(0,1.92,0)]}
 })
 export const residenceAt=i=>halls.find(h=>h.index===i)
@@ -52,7 +52,7 @@ export const cafes=[
 export const parking=frame(487,-16,.048)
 export const shade=frame(...row.at(31.2,22.7),row.a)
 // Trace the hostel-side footpath in the same coordinate system as the food stalls.
-// Continue round VSB at the north end, and turn toward the PODs at the south end.
+// Continue round CVR at the north end, and turn toward the PODs at the south end.
 const bends=[[13.03,79.94],[1,48],[-8.49,22.7],[70.89,22.7],[175,23.8],[252,25.4],[316,24.2],[322,26],[331,35],[335,42],[337,67]]
 export const walks=bends.slice(1).map(([x,z],i)=>{
  const [a,b]=bends[i],w=Math.hypot(x-a,z-b)
@@ -101,12 +101,11 @@ export function walkLevel(x,z){
   if(Math.abs(i)<3.4&&j>10&&j<14)return .64-Math.max(0,j-12)*.25
   if(i>=3&&i<=11&&j>=10&&j<=12)return .64-(i-3)*.062
  }
- for(const {door,bh,index} of halls){
+ for(const {door,index} of halls){
   if(index===24)continue
   if(Math.abs(x-door.x)>20||Math.abs(z-door.z)>20)continue
   const [u,v]=door.inverse(x,z)
   if(Math.abs(u)<8.9&&v>=-12&&v<=.2)return .64
-  if(bh&&Math.abs(u)<3.13&&v< -12&&v> -16.4)return .64-Math.max(0,-v-14.8)*.3
   if(index===23&&v>0&&v<5){
    if(Math.abs(u)<5.6)return .64-Math.max(0,v-2.6)*.21
    if(u< -5.5&&u> -13&&v<2.6)return .64+(u+5.5)*.066

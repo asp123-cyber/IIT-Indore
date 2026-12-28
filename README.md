@@ -4,19 +4,19 @@
 
 [Explore the Sports Complex](https://asp123-cyber.github.io/IIT-Indore/?place=11&sport=1). Choose a facility from the dropdown or use its arrows to follow the tour. You can walk from the main entrance to the badminton courts or turn down the passage for the gym, squash and pool. The building and outdoor facilities follow the supplied video. Court counts, distances and connections between cuts are approximate.
 
-[VSB floor selector](https://asp123-cyber.github.io/IIT-Indore/?place=24&floor=1) covers ground through level 6. Each level has 20 rooms in the middle and 9 per wing. Use **Go to…** for rooms 01–38, L1–L6, four end stairs, emergency stairs or either wing. Changing floors beside a lift keeps you at the same lift. The mess is on G and the common room is directly above it on 1. Dimensions and room numbers interpret student sketches.
+VSB and BH07 are the same residence. Both names open one map pin across from HJB. The [VSB floor selector](https://asp123-cyber.github.io/IIT-Indore/?place=24&floor=1) covers ground through level 6. Each level has 20 rooms in the middle and 9 per wing. Use **Go to…** for rooms 01–38, L1–L6, four end stairs, emergency stairs or either wing. Changing floors beside a lift keeps you at the same lift. The mess is on G and the common room is directly above it on 1. Dimensions and room numbers interpret student sketches.
 
 The sports entrance leads to coolers and the pool on the left, with the gym and badminton on the right. Use the second front gate for squash.
 
-Use **Map → Hostels** to select a residence. **Walk** faces the entrance. Follow the central path or select **Common room** to go inside. Use **Entrance** to return outside. The [BH07 courtyard](https://asp123-cyber.github.io/IIT-Indore/?place=8) and [APJ common room](https://asp123-cyber.github.io/IIT-Indore/?place=27&mode=room) interpret the supplied photographs. Seven hostels have ground-floor lounges. VSB has a different floor plan.
+Use **Map → Hostels** to select a residence. **Walk** faces the entrance. Follow the central path or select **Common room** to go inside. Use **Entrance** to return outside. The [VSB / BH07 courtyard](https://asp123-cyber.github.io/IIT-Indore/?place=24) and [APJ common room](https://asp123-cyber.github.io/IIT-Indore/?place=27&mode=room) interpret the supplied photographs. Seven hostels have ground-floor lounges. VSB has a different floor plan.
 
-[HJB](https://asp123-cyber.github.io/IIT-Indore/?place=23) faces BH07 across the road. Walk through BH07 to reach its matching rear garden.
+[CVR Hostel](https://asp123-cyber.github.io/IIT-Indore/?place=8) uses the neighbouring DAH design. Its entrance faces the covered walk, with 24 bicycles parked beside the canopy.
 
 At the [Amul steps](https://asp123-cyber.github.io/IIT-Indore/?place=7&mode=dining&floor=3), HDFC is on the right. Follow the curved stairs on the left to the open landing or walk between the tables to Amul. Turn right between the tables to reach the dining hall. The Lobby, 1st and 2nd buttons take you to the three modelled dining levels. The floor count and dimensions are estimates. The Terrace button takes you to the open landing.
 
-The [covered walk](https://asp123-cyber.github.io/IIT-Indore/?place=9&mode=shade) follows the hostel road from the PODs around VSB. Select **Walk** to stand under the canopy or [ride a cycle](https://asp123-cyber.github.io/IIT-Indore/?place=9&mode=ride). Pedal with W, steer with A and D, brake with S and dismount with C. On mobile use the joystick.
+The [covered walk](https://asp123-cyber.github.io/IIT-Indore/?place=9&mode=shade) follows the hostel road from the PODs around CVR. Select **Walk** to stand under the canopy or [ride a cycle](https://asp123-cyber.github.io/IIT-Indore/?place=9&mode=ride). Pedal with W, steer with A and D, brake with S and dismount with C. On mobile use the joystick.
 
-Six hostel courtyards have [badminton courts](https://asp123-cyber.github.io/IIT-Indore/?place=26&mode=court). Choose **Walk** to start at the baseline. These are proposed layouts with seating. All eight common rooms have two playable activities. In **Table tennis**, serve and move your bat with a mouse, touch or arrow keys. The first to five points wins. In **Treadmill**, start or pause, change speed with + and −, and track your distance. Exit returns you to the same spot in the room.
+Seven hostel courtyards have [badminton courts](https://asp123-cyber.github.io/IIT-Indore/?place=26&mode=court). Choose **Walk** to start at the baseline. These are proposed layouts with seating. All eight common rooms have two playable activities. In **Table tennis**, serve and move your bat with a mouse, touch or arrow keys. The first to five points wins. In **Treadmill**, start or pause, change speed with + and −, and track your distance. Exit returns you to the same spot in the room.
 
 Pages loads the modules in `dist`. The checked-in standalone page and screenshots are from the earlier V3 release. Run `npm run build` to export a fresh offline copy before opening **IIT-Indore.html** directly in a desktop browser. This single file contains the campus, fonts, textures, shaders, controls, background music and WebAssembly binary. It runs offline. The **screenshots** folder contains direct 1920 × 1080 captures. **baseline-v2.zip** preserves the original V2 project.
 
@@ -33,7 +33,7 @@ Pages loads the modules in `dist`. The checked-in standalone page and screenshot
 
 - The sliders button opens graphics settings. High is the default. Switch to Medium or Low on slower devices. The browser remembers the setting when storage is available.
 - The three lighting options are Daylight, Golden hour and Twilight. Reduced motion disables ambient movement, animated jumps and smooth zoom. Background tabs and open dialogs suspend rendering.
-- Search for Sunset to see the east-bank promenade. Use the map to find BH07, DAH, PM-AJAY, HJB, APJ, VSB or JC Bose.
+- Search for Sunset to see the east-bank promenade. Use the map to find VSB (BH07), CVR, DAH, PM-AJAY, HJB, APJ or JC Bose.
 
 ## GitHub folder
 
@@ -51,7 +51,7 @@ Open [the local explorer](http://127.0.0.1:8033/). Use [the software renderer](h
 
 ### V3 renderer
 
-The GPU path reads the same 20-word triangle records and procedural nursery as the C renderer. The updated scene uses 464,961 static triangles, 32,634 shared prototype triangles and 35,346 plant placements. Trees are regenerated deterministically around the updated courtyards and paths. Actual submissions depend on frustum, view distance, altitude, field of view, movement and preset. `window.simrol.info` reports the main pass separately from that estimate.
+The GPU path reads the same 20-word triangle records and procedural nursery as the C renderer. The updated scene uses 473,145 static triangles, 32,634 shared prototype triangles and 35,808 plant placements. Trees are regenerated deterministically around the updated courtyards and paths. Actual submissions depend on frustum, view distance, altitude, field of view, movement and preset. `window.simrol.info` reports the main pass separately from that estimate.
 
 | Preset | Render limit | Near / wide shadow sizes | Ground cover range | Still reflection scale |
 | --- | --- | --- | --- | --- |
@@ -72,10 +72,10 @@ The colour-coded overlay follows the supplied 27 December aerial annotations. Th
 
 | Annotation | Display | Original way |
 | --- | --- | --- |
-| Yellow | BH07 · Visvesvaraya | 1595241771 |
+| Yellow | VSB · BH07 · Visvesvaraya | 1595241771 |
 | Green | PM-AJAY | 1595241763 |
 | Pink | HJB | 1369517385 |
-| Red-orange | VSB | 1369523315 |
+| Red-orange | CVR | 1369523315 |
 | Light blue | DAH North and South | 1369517512 and 1369516802 |
 | Beside DAH | APJ | 1369518080 |
 

@@ -1,42 +1,38 @@
-import {frame} from './layout.js'
+import {frame,rise} from './layout.js'
 import {kit,rack,iron,oak,aluminium,chalk,slate} from './fittings.js'
 const pair=[-1,1],olive=0x91a641,graphite=0x585454
 
-// A shared through-lobby joins two mirrored forecourts.
-export function visvesvaraya(lib,h){
- const {B,solid,floor,sub}=kit(lib,h.site)
- const y=23.8
- B(0,4.24,0,68,y-4.24,12,chalk,41,0,3,1.5)
+// Wrap the walkable wings in the existing Visvesvaraya colours and roof details.
+// Only draw the exterior surfaces so the corridors and lobby remain open.
+export function visvesvaraya(lib,K){
+ const {B,solid,floor,sub}=K,y=.64+7*rise
  for(const s of pair){
-  B(s*21.45,0,0,25.1,4.24,12,chalk,41,0,1.12,.25)
-  solid(s*21.45,0,25.1,12,y+1)
+  B(s*26,y,0,14.5,.54,50.25)
+  B(s*26,y+.55,0,13.8,.11,49.5,0xb2b0a6)
+  solid(s*33,0,.06,50,y)
+  const outer=sub(s*33.04,0,-s*Math.PI/2)
+  lib.wall(...outer.at(-25,0),...outer.at(25,0),0,y,chalk,41,2.5,1.75)
  }
- for(const angle of [0,Math.PI])for(const s of pair){
-  const k=sub(0,0,angle)
-  k.B(s*28,0,17,12,y,22,chalk,41,0,.48,1.75)
-  k.solid(s*28,17,12,22,y+1)
-  k.B(s*28,y,17,12.5,.54,22.25)
-  k.B(s*28,y+.55,17,11.8,.11,21.5,0xb2b0a6)
-  k.B(s*30,y+.69,11,4,2,5)
-  k.B(s*28,0,28,12,y+.62,1.5,chalk,19,0,.5,1.75)
-  k.B(s*33.4,0,28.8,.61,y+.71,.41,olive)
-  for(let f=0;f<8;f++)k.B(s*28,.14+3.4*f,28.86,11,.13,.28,graphite)
- }
- B(0,y,0,68.44,.54,12.6)
- B(0,y+.55,0,67.8,.09,11.9,0xb7b3a9)
+ B(0,y,0,38.44,.54,12.6)
+ B(0,y+.55,0,37.8,.09,11.9,0xb7b3a9)
+ // Cover the emergency stair landing behind the central corridor.
+ B(0,y,-8,20.4,.54,4.2)
+ B(0,y+.55,-8,19.8,.09,3.8,0xb7b3a9)
  for(const x of [-25,-7,7,24]){
   B(x,y+.64,0,9,.36,5,0x3d515e)
   for(let i=0;i<5;i++)B(x+i*1.8-3.6,y+1,0,.06,.035,5,aluminium)
  }
  B(-29,y+.65,0,4,2.9,5,olive)
  B(27,y+.65,0,4,3.3,6)
- lib.lod(185)
- // A pale surround, projecting side cheeks and hood over each window.
- function bays(k,n,step,w,y0,rows){
+ // The central block has an open ground-floor entrance and a rear stairwell.
+ function windows(k,width,n,first=0){
+  const step=width/n,w=step*.64
+  lib.wall(...k.at(-width/2,0),...k.at(width/2,0),.64+first*rise,(7-first)*rise,chalk,41,n/6,(7-first)/4)
+  lib.lod(185)
   for(let i=0;i<n;i++){
    const x=(i-(n-1)/2)*step,color=(i%6<3)?olive:graphite
-   for(let j=0;j<rows;j++){
-    const Y=y0+j*(rows===6?3.26:3.4)
+   for(let j=first;j<7;j++){
+    const Y=.64+j*rise+.83
     const a=x-w*.5,b=x+w*.5
     k.Q([a,Y,0],[a,Y,.41],[a,Y+1.81,.41],[a,Y+1.96,0],color)
     k.Q([b,Y,0],[b,Y,.41],[b,Y+1.81,.41],[b,Y+1.96,0],color)
@@ -44,19 +40,38 @@ export function visvesvaraya(lib,h){
     k.face(x,Y+1.73,.412,w,.09,color)
    }
   }
+  lib.lod()
  }
  for(const angle of [0,Math.PI]){
   const side=sub(0,0,angle)
-  bays(side.sub(0,6.01,0),18,68/18,2.38,5.11,6)
-  for(let s of pair){
-   const k=side.sub(21.97*s,17,s*Math.PI/2)
-   lib.wall(...k.at(-11,0),...k.at(11,0),0,y,chalk,41,1,1.75)
-   bays(k,6,22/6,2.4,.87,7)
-   k.B(0,0,.055,.47,y,.21,0xf1ede8)
+  if(!angle)windows(side.sub(0,6.04,0),38,12,1)
+  for(const s of pair){
+   if(angle)windows(side.sub(14.5*s,6.04,0),9,3)
+   windows(side.sub(18.96*s,15.5,s*Math.PI/2),19,6)
+   const end=side.sub(s*26,25.04,0)
+   lib.wall(...end.at(-7,0),...end.at(7,0),0,y,chalk,19,.5,1.75)
+   end.B(s*6.4,0,.12,.61,y+.52,.21,olive)
+   for(let f=0;f<8;f++)end.B(0,.14+rise*f,.14,13,.13,.28,graphite)
+   side.B(s*29,y+.69,11,4,2,5)
   }
  }
- lib.lod()
  floor(0,0,70,59,.132,0xfdf6ea,4)
+ // Leave room beside the rear mess and keep the entrance ramp clear.
+ for(const dir of pair){
+  const court=K.sub(0,0,dir>0?0:Math.PI)
+  court.floor(0,20,37.9,28,.145,0xfff5e9,4)
+  lib.lod(178)
+  for(const s of pair){
+   bed(court,s*13.8,16,6,5)
+   bed(court,s*11.5,25,10,7)
+   court.lamp(s*6.8,17);court.lamp(s*6.8,26)
+   lib.lod(178)
+   rack(court,s*13.4,30.5,5)
+   rack(court,s*17.8,15,5,Math.PI/2)
+   for(let i=0;i<2;i++)lib.tree(...court.at(s*18.1,26+i*2.2),4.3+i*.62,6)
+  }
+  lib.lod()
+ }
 }
 // Low planted islands, painted kerb and cycle parking. Leave the middle path clear.
 function bed(K,x,z,w,d){
@@ -73,21 +88,11 @@ function bed(K,x,z,w,d){
 function court(lib,h){
  const K=kit(lib,h.door),{B,floor,lamp,at}=K
  const reach=h.road-h.front
- lib.obstacles.push([...at(0,reach*.5),h.bh?51:30,reach+9])
+ lib.obstacles.push([...at(0,reach*.5),30,reach+9])
  floor(0,reach*.5,Math.min(h.w-4,35),reach,.145,0xfff5e9,4)
  lib.lod(178)
  for(let s of pair){
-  if(h.bh){
-   bed(K,s*11.5,9,11,4)
-   bed(K,s*11.5,18.5,11,8)
-   lamp(s*6.8,10.6);lamp(s*6.8,19)
-   lib.lod(178)
-   rack(K,s*19.35,8,5,Math.PI/2)
-   rack(K,s*14.7,24.4,4)
-   rack(K,s*19.5,18,3,Math.PI/2)
-   for(let i=0;i<5;i++)floor(s*13.7,5+i*5,16,.037,.155,0xaaa79c)
-   for(let i=0;i<2;i++)lib.tree(...at(s*18.7,23+i*2.2),4.3+i*.62,6)
-  }else if(h.index===23){
+  if(h.index===23){
    bed(K,s*16,7,5,8);rack(K,s*9.6,8,4)
   }else{
    const depth=Math.min(6,reach-2.5)
@@ -116,14 +121,6 @@ function porch(lib,h,K){
   B(0,.13,3.02+j*.4,6,y-.13,.401,0xc9c4bc)
   B(0,y,3.19+j*.4,6,.015,.053,0xe8b842)
  }
- if(h.bh)for(let s of pair){
-  B(6.82*s,.15,1.47,7.4,.47,1.76,slate)
-  floor(s*6.82,1.57,7.18,1.27,.635,0x272628)
-  floor(s*6.82,1.97,7.12,.22,.64,0xf2b134)
-  for(let i=0;i<5;i++)B(s*(3.18+i*1.82),.61,2.36,.05,1,.05,iron)
-  for(let i=0;i<4;i++)B(s*6.8,.77+i*.26,2.36,7.3,.036,.04,aluminium)
-  solid(6.82*s,2.34,7.2,.09,1.58)
- }
 }
 // Real openings run through the slab. Glass is represented by the frame,
 // grilles and curtain folds so that the sight line to the courtyard stays open.
@@ -132,13 +129,9 @@ export function commonRoom(lib,h){
  const width=17.8
  court(lib,h)
  if(h.court)badminton(lib,h)
- lib.roofs.push({frame:frame(...at(0,-6),h.site.a),w:width,d:12,h:h.bh?25:h.index===10?31:22},
+ lib.roofs.push({frame:frame(...at(0,-6),h.site.a),w:width,d:12,h:h.index===10?31:22},
                 {frame:frame(...at(0,1.5),h.site.a),w:6.65,d:3.3,h:5.25})
  lib.lod(480)
- if(h.bh){
-  const rear={...h,door:frame(...h.site.at(0,-6),h.site.a+Math.PI)}
-  court(lib,rear);lib.lod(480);porch(lib,rear,kit(lib,rear.door))
- }
  if(h.index===23)bhabha(K)
  else porch(lib,h,K)
  if(h.index===27)kalam(K)

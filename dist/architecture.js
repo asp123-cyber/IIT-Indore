@@ -2,7 +2,7 @@ import {buildVSB} from './vsb.js'
 import {sports} from './sports.js'
 import {halls} from './layout.js'
 import {mess} from './mess.js'
-import {commonRoom,visvesvaraya,cluster,endBays} from './halls.js'
+import {commonRoom,cluster,endBays} from './halls.js'
 import {library,tower,residence,pod,bridge,precinct} from './detail.js'
 import {random} from './materials.js'
 const {PI,sin,cos,hypot,atan2,round,max,min,abs}=Math,tau=PI*2
@@ -253,9 +253,8 @@ export function architecture(lib,geo){
    let staff=/Narmada|Kshipra/.test(name),long=name.startsWith('Jagdish'),pm=name.startsWith('PM')
    const hall=halls.find(row=>row.id===id)
    if(hall?.index===24){buildVSB(lib);continue}
-   if(hall?.bh||hall?.index>=23){
-    if(hall.bh)visvesvaraya(lib,hall)
-    else cluster(lib,hall)
+   if(hall?.index===8||hall?.index>=23){
+    cluster(lib,hall)
     commonRoom(lib,hall)
     obstacles.push([x,z,w,d])
     continue
