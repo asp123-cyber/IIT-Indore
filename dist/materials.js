@@ -1,3 +1,4 @@
+import {labels} from './academic.js'
 import {sportsAtlas} from './sports.js'
 import {graphics,residenceGraphics} from './graphics.js'
 import {plantAtlas} from './botany.js'
@@ -136,7 +137,11 @@ export async function textures(api) {
   rect(0,0,512,512,color);g.save();g.scale(1,8);g.font='bold 42px Arial';g.textAlign='center';g.fillStyle=ink;g.textBaseline='middle';g.fillText(text,256,34,486);g.restore();save(id)
  }
  sign(20,'LEARNING RESOURCE CENTER');sign(21,'ABHINANDAN BHAWAN');sign(22,'IIT INDORE','#213347','#f7f5e7');sign(23,'NALANDA AUDITORIUM')
- sign(24,'केंद्रीय आहार सुविधा   Central Dining Facility','#faf9ef','#701532');sign(25,'POD 1');sign(26,'LECTURE HALL COMPLEX')
+ sign(24,'केंद्रीय आहार सुविधा   Central Dining Facility','#faf9ef','#701532');labels.forEach((name,i)=>{
+  rect(0,i*42,512,42,i>=5?'#155957':'#203c50')
+  g.save();g.font='bold 32px Arial';g.textAlign='center';g.textBaseline='middle';g.fillStyle='white'
+  g.fillText(name,256,i*42+21);g.restore()
+ });save(25);sign(26,'LECTURE HALL COMPLEX')
  sign(28,'VINDHYACHAL GUEST HOUSE')
  sign(29,'HEALTH CENTRE');sportsAtlas(g);save(30)
  graphics(g,save)

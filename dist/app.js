@@ -151,6 +151,10 @@ function setup(s){
   if(s.idx===24&&s.mode==='walk')region=s.vsbLevel?'VSB · Floor '+s.vsbLevel:'VSB · Ground floor'
   if(suiteLabel)region=suiteLabel
   if(libraryLabel)region=libraryLabel
+  if(s.academicIndex>=0){
+   name=s.campuses[s.academicIndex].name
+   region=['Ground','First','Second'][s.academicFloor]+' floor · Illustrative layout'
+  }
   if(s.sport>0){name=sportsViews[s.sport].name;region='Sports Complex'}
   if(s.deck)region=s.deck===1?'First floor · Dining':'Second floor · Dining'
   if(s.feature==='mph'){region='Near Central Dining Hall';name='Multi-Purpose Hall'}

@@ -1,3 +1,4 @@
+import {academicSites,levelY,bays} from './academic.js'
 import {libraryDisplay,libraryY,libraryStep,inLibrary,libraryRooms,libraryPose} from './library.js'
 import {isSuite,suiteFloors,suiteY,suiteStairHeight,suitePose} from './suites.js'
 import {lrc,vsb,vsbLounge,rise,wingEnd} from './layout.js'
@@ -48,7 +49,7 @@ export async function boot(){
  function ride(){
   if(bike.active)return dismount()
   const h=residenceAt(idx),shop=cafes[idx-firstCafe]
-  if(libraryLevel||inLibrary(...lrc.inverse(cam.x,cam.z))||vsbLevel||suiteLevel||sport>=0||deck||idx===firstCafe+7||tour||inRoom(h,cam))return
+  if(academicIndex>=0||libraryLevel||inLibrary(...lrc.inverse(cam.x,cam.z))||vsbLevel||suiteLevel||sport>=0||deck||idx===firstCafe+7||tour||inRoom(h,cam))return
   if(transition){Object.assign(cam,transition.b);transition=null;bake();disturb();update()}
   if(mode==='fly'){
    if(!h&&!shop&&idx!==9)return
@@ -153,6 +154,28 @@ export async function boot(){
   const [x,z,X,Y,Z]=sportsViews[n].p
   frameView([x,world.floor(x,z)+1.68,z,X,Y,Z],72)
  }
+ const campuses=academicSites(geo)
+ let academicIndex=-1,academicFloor=0
+ function xInAcademic(){
+  if(cam.x<295||cam.x>480||cam.z< -165||cam.z>100)return false
+  academicIndex=campuses.findIndex(q=>{
+   const [u,v]=q.inverse(cam.x,cam.z)
+   return abs(u)<q.w/2&&abs(v)<q.d/2
+  })
+  return academicIndex>=0
+ }
+ function visitAcademic(i,n=0,room=-1){
+  const q=campuses[i]
+  if(!q||![0,1,2].includes(n))return
+  dismount();closeInspection();libraryLevel=deck=vsbLevel=suiteLevel=0
+  sport=-1;feature='';mode='walk';idx=q.lecture?4:3
+  academicIndex=i;academicFloor=n
+  const y=levelY(n)+1.68,b=bays(q,n)[room]
+  const p=q.point
+  if(b)frameView([...p(b.x,y,b.side*2.55),...p(b.x,y-.39,b.side*6)],80)
+  else if(room===8)frameView([...p(-q.w/2+6.5,y,0),...p(-q.w/2+3,y,0)],73)
+  else frameView([...p(1,y,0),...p(-12,y-.5,0)],78)
+ }
  function visitDining(n){
   sport=-1;vsbLevel=0;suiteLevel=0
   dismount()
@@ -223,6 +246,8 @@ export async function boot(){
   update()
  }
  function jump(i,animate=true,automatic=false,overview=false){
+   if(academicIndex>=0)animate=false
+   academicIndex=-1;academicFloor=0
    dismount();feature=''
    sport=-1
    if(libraryView||libraryLevel||vsbLevel||suiteLevel)animate=false
@@ -264,13 +289,14 @@ export async function boot(){
   stop()
   if(m==='fly'){
    mode=m
-   if(idx===1||vsbLevel||suiteLevel||sport>=0||deck||idx===7||idx===firstCafe+7||inRoom(residenceAt(idx),cam))return jump(idx,false)
+   if(academicIndex>=0||idx===1||vsbLevel||suiteLevel||sport>=0||deck||idx===7||idx===firstCafe+7||inRoom(residenceAt(idx),cam))return jump(idx,false)
    const b={...cam,y:max(cam.y+14,world.ceiling(cam.x,cam.z)+4),pitch:-.21}
    if(reduced.matches)Object.assign(cam,b)
    else transition={a:{...cam},b,t:performance.now(),duration:700,lift:0}
   }else{
    mode=m
    let x=cam.x,z=cam.z
+   if(idx===3||idx===4)return visitAcademic(idx===4?5:0)
    if(idx===1)return visitLibrary(0,'entry')
    if(idx===11)return visitSport(0)
    if(idx===24)return visitVSB(0,'entry')
@@ -301,6 +327,15 @@ export async function boot(){
   }
  }
  function walkTo(x,z){
+  if(academicIndex>=0){
+   const q=campuses[academicIndex],[u,v]=q.inverse(x,z)
+   if(!world.clear(x,z))return
+   if(abs(u)<q.w/2&&abs(v)<q.d/2){
+    cam.x=x;cam.z=z;cam.y=levelY(academicFloor)+1.68;return
+   }
+   if(academicFloor)return
+   academicIndex=-1;update()
+  }
   if(libraryLevel||abs(x-lrc.x)<23&&abs(z-lrc.z)<29){
    const [u,v]=lrc.inverse(x,z),indoor=inLibrary(u,v)
    if(libraryLevel&&!indoor)return
@@ -420,6 +455,10 @@ export async function boot(){
    }
    const [vx,vz]=vsb.site.inverse(cam.x,cam.z)
    const hall=mode==='walk'&&(vsbFloor(vx,vz,vsbLevel)?vsb:halls.find(h=>(h.plan&&suiteFloor(...h.site.inverse(cam.x,cam.z),suiteLevel,h))||inRoom(h,cam)))
+   if(mode==='walk'&&academicIndex>=0)return
+   if(mode==='walk'&&!bike.active&&xInAcademic()){
+    idx=academicIndex===5?4:3;academicFloor=0;update();return
+   }
    if(mode==='walk'&&inLibrary(...lrc.inverse(cam.x,cam.z))){
     if(idx!==1){idx=1;update()}
    }else if(hall){
@@ -514,7 +553,7 @@ export async function boot(){
   }
   requestAnimationFrame(tick)
  }
- const state={inspectLibrary,get libraryView(){return libraryView},visitLibrary,get libraryLevel(){return libraryLevel},visitVSB,get vsbLevel(){return vsbLevel},visitSuite,get suiteLevel(){return suiteLevel},visitSport,get sport(){return sport},visitDining,get deck(){return deck},geo,cam,world,bike,ride,dismount,station,showFeature,get feature(){return feature},keys,stick,control,jump,disturb,manual,stop,travel,visitRoom,
+ const state={visitAcademic,campuses,get academicIndex(){return academicIndex},get academicFloor(){return academicFloor},inspectLibrary,get libraryView(){return libraryView},visitLibrary,get libraryLevel(){return libraryLevel},visitVSB,get vsbLevel(){return vsbLevel},visitSuite,get suiteLevel(){return suiteLevel},visitSport,get sport(){return sport},visitDining,get deck(){return deck},geo,cam,world,bike,ride,dismount,station,showFeature,get feature(){return feature},keys,stick,control,jump,disturb,manual,stop,travel,visitRoom,
   get area(){return area},
   toggleArea(){jump(idx,true,false,!area)},
   get info(){return info},get quality(){return quality},
@@ -536,6 +575,8 @@ export async function boot(){
  if(/^[0-2]$/.test(query.get('light')))light=Number(query.get('light'))
  jump(Number.isInteger(start)&&start>=0&&start<places.length?start:0,false,false,query.get('mode')==='area')
  const sceneMode=query.get('mode')
+ if((idx===3||idx===4)&&(query.has('floor')||sceneMode==='walk'))
+  visitAcademic(idx===4?5:Math.max(0,'ABCDE'.indexOf(query.get('pod')||'A')),Number(query.get('floor'))||0,Number(query.get('room')??-1))
  if(idx===1&&query.has('floor'))visitLibrary(+query.get('floor'),query.get('zone'))
  if(idx===1&&query.has('view'))inspectLibrary(query.get('view'))
  if(idx===11&&query.has('sport'))visitSport(Number(query.get('sport')))

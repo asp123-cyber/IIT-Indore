@@ -1,3 +1,4 @@
+import {academic,academicSites} from './academic.js'
 import {buildSuite,isSuite} from './suites.js'
 import {buildVSB} from './vsb.js'
 import {sports} from './sports.js'
@@ -204,14 +205,17 @@ export function architecture(lib,geo){
    tri(point([x,z]),point(p[j-1]),point(p[j]),col,k,-.85)
   }
  }
+ const sites=academicSites(geo)
  // Connected but separate research PODs.
  for(let [id,name,p] of geo.lots){
   if(!name.startsWith('POD 1'))continue
   let [x,z,w,d]=extent(p),h=25.6
   let {at,block:B,sign,solid}=local(x,z,.038)
-  w-=3;d-=3;solid(0,0,w,d,h)
+  w-=3;d-=3;const i=sites.findIndex(v=>v.name===name);academic(lib,sites[i],i)
   pod(lib,local(x,z,.038),w,d,h)
-  B(0,0,0,w,h,d,white,16,round(w/19),1.75)
+  B(0,3.18,0,w,h-3.18,d,white,16,round(w/19),1.5)
+  B(0,0,-d/2+.1,w,3.18,.2,white,16,round(w/19),.25)
+  for(const side of [-1,1])B(side*(w+3.6)/4,0,d/2-.1,(w-3.6)/2,3.18,.2,white,16,round(w/38),.25)
   B(0,h,0,w+.61,.91,d+.42)
   B(-w*.18,h,0,12,2.74,9,stone,18,1,.25)
   B(w*.19,h,0,7,1.67,10)
@@ -223,7 +227,7 @@ export function architecture(lib,geo){
    B(s*(w/2-1.32),0,0,3,h,9,white,19,.33,1.75)
    for(let j=0;j<3;j++)B(s*(w/2-.38),j*8.38,0,1.95,3.47,13,white,16,.66,.25)
   }
-  sign(0,3.55,d/2+1.57,7.25,25)
+
   plane(x,z,w+5,d+6,.075,0xffede1,4,.038)
   B(0,h+.94,0,w-1.3,.15,d-1.3,0xc4c1b6)
   for(let ix of [-1,1])for(let iz of [-1,1])B(ix*w*.37,h+1.1,iz*4.2,3.2,1.07,3,0xe5e9e6)
@@ -245,12 +249,14 @@ export function architecture(lib,geo){
   for(let i=1;i<p.length;i++){
    let [u,v]=p[i-1],[U,V]=p[i],l=hypot(U-u,V-v)
    let k=aud?0:18
-   wall(u,v,U,V,0,h,white,k,l/18,1,.63+.33*(v<V))
+   const portal=name.startsWith('Lecture')&&u>390&&u<391&&U<383
+   wall(u,v,U,V,portal?3.6:0,portal?h-3.6:h,white,k,l/18,1,.63+.33*(v<V))
    wall(u,v,U,V,h-1.17,1.43,stone)
    tri([c[0],h,c[1]],[u,h,v],[U,h,V],0xe4e1d8,0,.91)
-   collider((u+U)/2,(v+V)/2,l,1.1,h,atan2(V-v,U-u))
+   if(!portal)collider((u+U)/2,(v+V)/2,l,1.1,h,atan2(V-v,U-u))
   }
-  collider(c[0],c[1],w*.57,d*.54,h)
+  if(name.startsWith('Lecture'))academic(lib,sites[5],5)
+  else collider(c[0],c[1],w*.57,d*.54,h)
   if(aud){
    let {block:B,sign,solid}=local(410,169,.047)
    B(0,0,6.5,30,21,5,glass,2);B(0,19,9,39,2.2,10)
@@ -260,7 +266,11 @@ export function architecture(lib,geo){
    solid(0,9,38,5,21)
   }else{
    let {block:B,sign}=local(x,z-d*.38,.075+PI)
-   B(0,0,4,24,12,5,glass,2);B(0,0,7.14,8,3.6,1.8,steel,2);B(0,3.7,7.8,10,.3,2);B(0,10.5,6.7,29,1.76,6)
+   if(name.startsWith('Lecture')){
+    B(0,3.6,4,24,8.4,5,glass,2)
+    for(const s of [-1,1])B(s*9,0,4,6,3.6,5,glass,2)
+   }else{B(0,0,4,24,12,5,glass,2);B(0,0,7.14,8,3.6,1.8,steel,2)}
+   B(0,3.7,7.8,10,.3,2);B(0,10.5,6.7,29,1.76,6)
    for(let j of [-1,1])B(j*12,0,8,1.32,11,1.32)
    if(name.startsWith('Lecture'))sign(0,10.62,9.77,15,26)
   }

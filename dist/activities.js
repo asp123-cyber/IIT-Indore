@@ -1,3 +1,4 @@
+import {bays,labels} from './academic.js'
 import {libraryPlan,libraryRooms,libraryStops} from './library.js'
 import {isSuite,suiteFloors} from './suites.js'
 import {roomsOn} from './vsb.js'
@@ -85,6 +86,13 @@ export function activities(s,clear){
  facility.onchange=()=>visit(+facility.value)
  $('sportPrev').onclick=()=>visit(s.sport<0?-1:s.sport-1)
  $('sportNext').onclick=()=>visit(s.sport+1)
+ const pod=$('podSelect'),acLift=$('academicLevel'),acRoom=$('academicRoom')
+ s.campuses.slice(0,5).forEach((q,i)=>pod.add(new Option(q.name,i)))
+ const choose=()=>s.idx===4?5:Math.max(0,+pod.value)
+ pod.onchange=()=>{clear();s.visitAcademic(choose(),s.academicFloor);pod.blur()}
+ acLift.onchange=()=>{clear();s.visitAcademic(choose(),+acLift.value);acLift.blur()}
+ acRoom.onchange=()=>{clear();s.visitAcademic(choose(),s.academicFloor,+acRoom.value);acRoom.value='';acRoom.blur()}
+ let lastPlan=''
  const decks=row.querySelectorAll('[data-dining]')
  for(const b of decks)b.onclick=()=>{clear();s.visitDining(+b.dataset.dining)}
  ride.onclick=()=>{if((!row.hidden&&!ride.hidden)||bike.active){clear();s.ride()}}
@@ -287,9 +295,20 @@ export function activities(s,clear){
   const sports=s.idx>=11&&s.idx<=13
   facility.hidden=$('sportPrev').hidden=$('sportNext').hidden=!sports
   if(sports&&+facility.value!==s.sport)facility.value=s.sport
+  pod.hidden=s.idx!==3
+  acLift.hidden=acRoom.hidden=s.idx!==3&&s.idx!==4
+  if(!acLift.hidden){
+   pod.value=s.academicIndex<0?'':String(s.academicIndex)
+   acLift.value=s.academicIndex<0?'':String(s.academicFloor)
+   const plan=choose()+'-'+s.academicFloor
+   if(plan!==lastPlan){
+    lastPlan=plan;acRoom.length=1;acRoom.add(new Option('Corridor',-1));acRoom.add(new Option('Lift',8))
+    bays(s.campuses[choose()],s.academicFloor).forEach((b,i)=>acRoom.add(new Option(labels[b.id]+' · '+(i+1),i)))
+   }
+  }
   const dining=s.idx===7||s.idx===firstCafe+7
   for(const b of decks)b.hidden=!dining
-  ride.hidden=s.idx===1||s.idx===24||(suite&&s.suiteLevel>0)||sports||dining||inside||(s.mode==='walk'?walkLevel(s.cam.x,s.cam.z)>.2:!hall&&!cafe&&s.idx!==9)
+  ride.hidden=s.academicIndex>=0||s.idx===1||s.idx===24||(suite&&s.suiteLevel>0)||sports||dining||inside||(s.mode==='walk'?walkLevel(s.cam.x,s.cam.z)>.2:!hall&&!cafe&&s.idx!==9)
   if(!court.hidden)label(court.lastElementChild,s.feature==='court'?'Hostel view':'Badminton court')
   if(!shade.hidden)label(shade.lastElementChild,s.feature==='shade'?'Hostel view':'Covered walk')
   row.hidden=s.tour||cycling||Array.from(row.children).every(b=>b.hidden)

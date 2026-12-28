@@ -55,6 +55,9 @@
 <div id="touch"><div id="stick"><b></b></div><div id="lift"><button id="up" class="circle" aria-label="Ascend"><i data-i="plus"></i></button><button id="lower" class="circle" aria-label="Descend"><i data-i="minus"></i></button></div></div>
 <button id="restore" hidden class="circle" title="Show controls"><i data-i="eye"></i></button>
 <div id="activities" class="capsule" hidden>
+ <select hidden id="podSelect" aria-label="Academic POD"><option disabled selected value="">POD</option></select>
+ <select hidden id="academicLevel" aria-label="Academic lift"><option disabled selected value="">Lift</option><option value="0">Ground</option><option value="1">First floor</option><option value="2">Second floor</option></select>
+ <select hidden id="academicRoom" aria-label="Academic room"><option disabled selected value="">Go to…</option></select>
  <select hidden id="libraryLevel" aria-label="Library floor"></select>
  <select hidden id="librarySpot" aria-label="Library destination"><option value="" disabled selected>Go to…</option></select>
  <select hidden id="libraryView" aria-label="Library view">
@@ -147,7 +150,7 @@
 <div id="loading"><svg viewBox="0 0 54 54" class="mark"><circle cx="27" cy="27" r="25"/><path d="M10 33V22l8-4v13m26 2V22l-8-4v13M18 31V16q9-5 18 0v15M22 29V18m5 11V17m5 12V18M9 35q9-3 18 0t18 0M14 40q6-2 13 0t13 0"/></svg>
 <span>IIT Indore</span><small id="loadText">Preparing the 3D campus</small><div></div></div>
 <script type="importmap">
-{"imports":{"./scene.js":"./scene.js?v=mph1","./app.js":"./app.js?v=mph1","./architecture.js":"./architecture.js?v=mph2","./layout.js":"./layout.js?v=mph1","./materials.js":"./materials.js?v=mph1","./mess.js":"./mess.js?v=mph1"}}
+{"imports":{"./activities.js":"./activities.js?v=pod1","./scene.js":"./scene.js?v=pod1","./app.js":"./app.js?v=pod1","./architecture.js":"./architecture.js?v=pod1","./layout.js":"./layout.js?v=mph1","./materials.js":"./materials.js?v=pod1","./mess.js":"./mess.js?v=mph1"}}
 </script>
-<script type="module" src="app.js?v=mph1"></script>
+<script type="module" src="app.js?v=pod1"></script>
 </body></html>
