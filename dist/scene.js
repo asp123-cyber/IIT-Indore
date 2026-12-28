@@ -1,4 +1,4 @@
-import {academicSites,levelY,bays} from './academic.js'
+import {academicSites,levelY,bays,podStep,stairCentre} from './academic.js'
 import {libraryDisplay,libraryY,libraryStep,inLibrary,libraryRooms,libraryPose} from './library.js'
 import {isSuite,suiteFloors,suiteY,suiteStairHeight,suitePose} from './suites.js'
 import {lrc,vsb,vsbLounge,rise,wingEnd} from './layout.js'
@@ -172,7 +172,11 @@ export async function boot(){
   academicIndex=i;academicFloor=n
   const y=levelY(n)+1.68,b=bays(q,n)[room]
   const p=q.point
-  if(b)frameView([...p(b.x,y,b.side*2.55),...p(b.x,y-.39,b.side*6)],80)
+  if(room===9&&!q.lecture){
+   const x=stairCentre(q)+(n===2?1.3:-1.3)
+   frameView([...p(x,y,1.3),...p(x,y+(n===2?-2:.48),-6)],79)
+  }
+  else if(b)frameView([...p(b.x,y,b.side*(q.lecture?2.55:3.05)),...p(b.x,y-.39,b.side*6)],80)
   else if(room===8)frameView([...p(-q.w/2+6.5,y,0),...p(-q.w/2+3,y,0)],73)
   else frameView([...p(1,y,0),...p(-12,y-.5,0)],78)
  }
@@ -329,7 +333,15 @@ export async function boot(){
  function walkTo(x,z){
   if(academicIndex>=0){
    const q=campuses[academicIndex],[u,v]=q.inverse(x,z)
-   if(!world.clear(x,z))return
+   const prev=cam.y-1.68,step=podStep(q,u,v,prev)
+   if(step===null||!world.clear(x,z,academicFloor))return
+   if(step!==undefined){
+    cam.x=x;cam.z=z;cam.y=step+1.68
+    const next=Math.round((step-.18)/4.14)
+    if(next!==academicFloor){academicFloor=next;update()}
+    return
+   }
+   if(Math.abs(prev-levelY(academicFloor))>.28)return
    if(abs(u)<q.w/2&&abs(v)<q.d/2){
     cam.x=x;cam.z=z;cam.y=levelY(academicFloor)+1.68;return
    }

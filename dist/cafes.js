@@ -18,7 +18,7 @@ function seating(k,x,z,color,parasol=true,y=.16){
  C(x,y,z,.29,.055,iron);C(x,y,z,.08,.73,iron);C(x,y+.73,z,.53,.069,oak,16)
  solid(x,z,.83,.83,.86)
  for(let s of pair){
-  const chair=sub(x+s*.96,z+s*.24,s*1.38)
+  const chair=sub(x+s*.96,z+s*.24,color===iron?-s*1.38:s*1.38)
   chair.B(0,y+.41,0,.48,.06,.5,slate);chair.B(0,y+.47,.21,.49,.39,.068,iron)
   for(let t of pair)for(let b of pair)chair.B(t*.195,y,b*.2,.042,.42,.042,iron)
   chair.solid(0,0,.44,.46,.99)
@@ -126,7 +126,16 @@ function kiosk(k,i){
   awning(k,hatch,1.76,width+.27,y+h+.17,.28,1.04,i===1||tea?chalk:color,i>1)
  }else{
   let W=pizza?5.14:coffee?3.2:4.15,Y=pizza?3.57:3.02
-  if(!pizza)awning(k,0,1.78,w+.45,3.15,.52,1.06,juice?red:coffee?0xafa393:blue,juice||amul)
+  if(coffee){
+   B(0,2.96,2.42,5.38,.18,1.43,iron)
+   for(const a of pair){
+    const end=k.sub(a*2.53,0,-a*PI/2)
+    end.B(0,.64,0,1.68,1.92,.055,0x284837)
+    end.face(0,2.21,.04,1.49,.3,chalk,39,[0,128,512,256])
+    for(let j=0;j<3;j++)end.face(0,.8+j*.45,.04,1.4,.37,chalk,40,[0,70+j*104,182,153+j*104])
+    end.face(-a*1.34,.32,.04,.76,2.4,0xfac637)
+   }
+  }else if(!pizza)awning(k,0,1.78,w+.45,3.15,.52,1.06,juice?red:coffee?0xafa393:blue,juice||amul)
   else awning(k,hatch,1.74,width+.28,3.32,.52,1.51,0x0965ba)
   const back=coffee||juice?iron:amul?cream:navy
   B(0,Y,1.95,W+.12,.86,.22,back)
@@ -232,6 +241,54 @@ function pizzaCourt(k){
  park.lamp(0,-18);park.lamp(0,17)
  lib.obstacles.push([487,-16,19,45],[483,-67,43,28])
 }
+// POD 1E forecourt, facing 1A. The west edge is flush with the end bay.
+function coffeeCourt(k){
+ const {B,C,Q,floor,lib,sub,solid}=k
+ B(0,0,6.25,24,.32,16,0x847c71)
+ const slabs=[0xd4c6af,0xe0d4c0,0xcac1b3,0xdad1c3]
+ for(let i=0;i<12;i++)for(let j=0;j<10;j++)
+  floor(i*2-11,j*1.6-.95,1.972,1.574,.34,slabs[(i*7+j*3+i*j)%4])
+ const height=x=>.34+(x+12)*.19/17.25
+ for(let j=0;j<15;j++){
+  const a=-12-j*1.15,b=a-1.15
+  Q([a,height(a),5],[b,height(b),5],[b,height(b),9],[a,height(a),9],slabs[j%4])
+  for(const z of [5,9])Q([a,0,z],[b,0,z],[b,height(b),z],[a,height(a),z],slate)
+ }
+ lib.storey(null,.18)
+ kiosk(k,6)
+ lib.lod(160)
+ for(const s of pair){
+  for(const z of [4,10.3]){
+   const x=s*6.6
+   seating(k,x,z,iron,false)
+   C(x+.16,.96,z,.074,.145,cream,8)
+   C(x+.16,1.105,z,.076,.013,red,8)
+   if(z<5||s>0){
+    const p=sub(x+s*.96,z+s*.24,-s*1.38)
+    const top=z>5?0x2d636b:s>0?0xcb7847:0x475993,skin=0xb77652
+    // Seated students facing the tables.
+    p.C(0,.63,0,.197,.49,top,9)
+    p.C(0,1.09,0,.081,.13,skin)
+    p.C(0,1.2,-.02,.139,.212,skin,9)
+    p.C(0,1.35,.005,.149,.12,0x302421,9)
+    for(const t of pair){
+     const u=t*.104
+     p.B(u,.62,-.18,.151,.135,.43,navy)
+     p.B(u,.23,-.36,.132,.43,.14,navy)
+     p.B(u,.16,-.41,.154,.1,.26,chalk)
+     p.rod([u*1.9,1.02,0],[u*2,.83,-.26],.1,top)
+     p.rod([u*2,.83,-.26],[u, .97,-.51],.073,skin)
+    }
+   }
+  }
+  k.lamp(10.8*s,12.8)
+  B(10.6*s,.16,3,.96,.43,5,slate)
+  solid(10.6*s,3,.96,5,.7)
+  for(let j=1;j<=9;j++){const z=.5+j*.49;C(10.6*s,.59,z,.39,.32+.08*sin(j*7),j%2?0x648141:0x497647,7)}
+ }
+ rack(k,1,12.7,3)
+ lib.storey(null)
+}
 export function dining(lib){
  // Maintain the same palette and module spacing as the original POD walkway.
  let phase=0
@@ -270,6 +327,7 @@ export function dining(lib){
  for(const {site,i} of cafes){
   const k=kit(lib,site)
   lib.lod(490)
+  if(i===6)lib.obstacles.push([426.808,-70.005,20,20]) // Keep the original lawn clear
   lib.obstacles.push([...site.at(0,4),20,20])
   if(i===7)continue // Built into the covered mess arcade.
   if(i===8){
@@ -278,8 +336,10 @@ export function dining(lib){
    kiosk(k,i)
    continue
   }
-  if(i===6)k.floor(0,19.5,3.58,20,.142,0xf1e5d4,4)
-  if(i>5)k.floor(0,3.55,14,12.91,.143,0xf6e8d4,4)
+  if(i===6){
+   coffeeCourt(k)
+   continue
+  }
   kiosk(k,i)
   lib.lod(175)
   if(i<5){
@@ -292,13 +352,7 @@ export function dining(lib){
    k.lamp(-6.76,10.69)
    lib.tree(...k.at(-6.72,2.5),6.35,6)
   }else if(i===5) pizzaCourt(k)
-  else{
-   seating(k,-4.69,5.83,pigments[i])
-   seating(k,4.58,6.85,pigments[i],false)
-   k.lamp(-6.13,2.31)
-   lib.lod(155)
-   rack(k,-4.69,8.9,3)
-  }
+
  }
  lib.lod()
 }

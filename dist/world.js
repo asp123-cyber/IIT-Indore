@@ -1,5 +1,5 @@
 import {dining} from './cafes.js'
-import {walkLevel,lrc} from './layout.js'
+import {walkLevel,lrc,cafes} from './layout.js'
 import {nursery} from './botany.js'
 import {random} from './materials.js'
 import {architecture} from './architecture.js'
@@ -67,9 +67,15 @@ export function build(api,geo,dem){
    quad([x+dx,y+k,z+dz],[X+dx,Y+k,Z+dz],[X-dx,Y+k,Z-dz],[x-dx,y+k,z-dz],col,0,.9)
   }
  }
+ function nearRamp(x,z){
+  if(x<397||x>410||z< -66||z> -43)return false
+  const [u,v]=cafes[6].site.inverse(x,z)
+  return u< -11&&u> -30&&Math.abs(v-7)<3.4
+ }
  function tree(x,z,H,k=5+Math.floor(r()*4),width=1,y=ground(x,z)){
   if(offsetY)y+=offsetY
   let R=H*.5*width,shade=r()>.55?0xf4f2ea:0xffffff,a=r()*PI
+  if(nearRamp(x,z))return
   if(x> -71&&x< -39&&z> -192&&z< -166)return
   if(H>2.1&&((x>83&&x<125&&z>-30&&z<-12)||(x>658&&x<686&&z>252&&z<290)||(x>550&&x<579&&z>51&&z<80)||(x>334&&x<370&&z>32&&z<60)))return
   // Roadside rows used to put a tree in front of the gate and shrubs
@@ -89,6 +95,7 @@ export function build(api,geo,dem){
   }
  }
  function lamp(x,z,y=ground(x,z)){
+  if(nearRamp(x,z))return
   lights.push([x,y+4.87,z])
   // Open square shaft and one luminous housing keep the campus triangle budget fixed.
   lod(232)

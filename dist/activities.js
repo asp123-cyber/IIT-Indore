@@ -303,6 +303,7 @@ export function activities(s,clear){
    const plan=choose()+'-'+s.academicFloor
    if(plan!==lastPlan){
     lastPlan=plan;acRoom.length=1;acRoom.add(new Option('Corridor',-1));acRoom.add(new Option('Lift',8))
+    if(s.idx===3)acRoom.add(new Option('Stairs',9))
     bays(s.campuses[choose()],s.academicFloor).forEach((b,i)=>acRoom.add(new Option(labels[b.id]+' · '+(i+1),i)))
    }
   }

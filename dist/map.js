@@ -45,6 +45,8 @@ export function atlas(s,icon){
  poly(messSite.rect(-33,24,16,32),'#c0bba7','#233528',1.5)
  surface(-63,-208,31,12,'#7794a3')
  for(let z=-234;z< -214;z+=7)surface(-28,z,10,6,'#e4be88')
+ poly(cafes[6].site.rect(0,6.25,24,16),'#d5c6b2')
+ poly(cafes[6].site.rect(-20.625,7,17.25,4),'#d5c6b2')
  for(const {site,i} of cafes)poly(site.rect(0,0,i===5?15.7:6,i===5?11.4:4),'#f1b974','#4b4029',1)
  for(const {court} of halls)if(court){
   poly(court.rect(0,0,7,14),'#188278','#f1edd8',.85)

@@ -96,6 +96,8 @@ export function lrcLevel(u,v){
 }
 export const messSite=frame(574,-148,Math.PI/2)
 export const deckHeight=4.4
+const podE=frame(351.3,-76.9,.038)
+const coffee=frame(...podE.at(43.22+.595+1.755,0),podE.a-Math.PI/2)
 export const cafes=[
  ['Yevle Amruttulya','01 · Chai',stall(0),'yevle yevale yewale yevle tea'],
  ['A-S Canteen','02 · Snacks',stall(1),'as canteen a s canteen'],
@@ -103,12 +105,12 @@ export const cafes=[
  ['Rolls stall','04 · Kathi rolls',stall(3),'wraps'],
  ['Sandwich stall','05 · Grilled sandwiches',stall(4),'toast'],
  ["Domino’s",'POD 1E · Pizza',frame(478,-69,.048),'dominos domino pizza parking'],
- ['Nescafé','POD 1E · Coffee',frame(427,-74,.048),'nescafe coffee kitkat'],
+ ['Nescafé','POD 1E · Coffee',coffee,'nescafe coffee kitkat'],
  ['Amul','Dining arcade · HDFC ATM & bank',frame(...messSite.at(-32,10),messSite.a),'milk ice cream bank hdfc atm'],
  ['Juicilicious Café','Near the dining hall bend',frame(509.85,-169.6,-1.74),'juicilicious cafe juice']
 ].map(([name,tag,site,alias],i)=>{
  const pizza=i===5
- const fly=i===7?messSite.point(-32,3.15,43):site.point(pizza?9:i<5?-3.65:5,pizza?5.1:i<5?4.3:3.6,pizza?18:i<5?13.6:10.7)
+ const fly=i===6?site.point(-3.7,3.1,10):i===7?messSite.point(-32,3.15,43):site.point(pizza?9:i<5?-3.65:5,pizza?5.1:i<5?4.3:3.6,pizza?18:i<5?13.6:10.7)
  const look=site.point(0,pizza?2.25:1.75,1.5)
  return {name,tag,site,alias,i,number:i<5?i+1:null,
    place:[name,tag,[...fly,...look],[...site.at(0,pizza?10:i===7?31.8:7.3),...look]]}
@@ -182,7 +184,7 @@ export function areaPose(i){
  if(i<5)return [294,43,-210,245,0,-233]
  if(i===5)return [446,34,-6,478,1,-49]
  if(i===8)return [483,35,-182,536,3,-167]
- if(i===6)return [450,36,-19,454,1,-64]
+ if(i===6)return [439,29,-47,400,1,-73]
  return [470,54,-216,551,3,-164]
 }
 // Local heights in the Amul wing. Keep the plaza usable underneath the landing.
@@ -204,6 +206,11 @@ export function arcadeLevel(x,z,previous){
 // Centre of mapped lot 1369533820.
 export const mph=frame(595.185,-80.1,.046)
 export function walkLevel(x,z){
+ if(x>392&&x<414&&z> -90&&z< -44){
+  const [a,b]=coffee.inverse(x,z)
+  if(Math.abs(a)<=12&&b>=-1.75&&b<=14.25)return .34
+  if(a< -12&&a>=-29.25&&b>=5&&b<=9)return .34+(a+12)*.19/17.25
+ }
  if(x>560&&x<630&&z> -102&&z< -58){
   const [i,j]=mph.inverse(x,z)
   if(Math.abs(i)<=31&&Math.abs(j)<=17)return .73

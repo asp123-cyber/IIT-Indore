@@ -21,9 +21,9 @@ assert.equal(hash(file('places.js').toString().replaceAll('\r','')),'db29a7010be
 assert.equal(world.meshes.length,30)
 assert.equal(world.instances.length,world.plants)
 assert.ok(!world.clear(47,-33),'Fountain collision')
-assert.equal(rounded(world.instances),'d9285c4f691d7d3ea078acf09764576cd9dc793922e0b11906b13b86fc5114cd')
-assert.equal(rounded(world.solids),'6da25934374162cd3c4a219d40e8a6c9eb98cc911a9bbd55521bf53f602d1384')
-import {academicSites,bays} from '../dist/academic.js'
+assert.equal(rounded(world.instances),'7bd7ee49822c5ef7fb5f5aa87cabf0dd57b31a886eec4afa3ab18f957c9a26c0')
+assert.equal(rounded(world.solids),'c5a6887fc3cdf63b41f2127bec17a48d7ead6eecbf9e0dea0293fdec904624af')
+import {academicSites,bays,stairCentre,podStep,levelY} from '../dist/academic.js'
 assert.equal(academicSites(geo).length,6)
 for(let z=50;z<65;z+=.25)assert(world.clear(384,z),"Lecture hall entrance")
 for(const site of academicSites(geo)){
@@ -44,7 +44,7 @@ for(let q=0;q<4;q++){
 }
 import {mph,walkLevel,lrc,lrcDeck,messSite,arcadeLevel,deckHeight,halls,cafes,areaPose,shade,parking,walks,residenceAt} from '../dist/layout.js'
 import {places,hostelPins,anchors,firstCafe} from '../dist/places.js'
-assert(world.count>1100000&&world.count<1410000)
+assert(world.count>1100000&&world.count<1415000)
 import {sportsViews} from '../dist/sports.js'
 for(const {name,p:[x,z]} of sportsViews)assert(world.clear(x,z),name+' arrival')
 function route(x,z,X,Z){
@@ -158,6 +158,30 @@ assert.equal(geo.roads.length,86)
 assert.equal(places.length,38)
 assert.equal(halls.length,8)
 assert.equal(cafes.length,9)
+for(const q of academicSites(geo).slice(0,5)){
+ const mid=stairCentre(q)
+ const path=[]
+ for(let i=0;i<=50;i++)path.push([mid-1.3,-2.5-i*.1])
+ for(let i=1;i<=26;i++)path.push([mid-1.3+i*.1,-7.5])
+ for(let i=1;i<=50;i++)path.push([mid+1.3,-7.5+i*.1])
+ for(const [from,to] of [[0,1],[1,2],[2,1],[1,0]]){
+  let y=levelY(from)
+  for(const [u,v] of from<to?path:[...path].reverse()){
+   assert(world.clear(...q.at(u,v),Math.round((y-.18)/4.14)),q.name+' stair '+[from,u,v,y])
+   const step=podStep(q,u,v,y)
+   assert.notEqual(step,null)
+   y=step??levelY(Math.round((y-.18)/4.14))
+  }
+  assert.equal(y,levelY(to))
+ }
+}
+const coffeeSite=cafes[6].site
+assert(world.clear(427,-74))
+for(let u=-31;u<=0;u+=.1)assert(world.clear(...coffeeSite.at(u,7)),'Nescafe ramp '+u)
+for(const [,x,,z] of world.instances){
+ const [u,v]=coffeeSite.inverse(x,z)
+ assert(!(u< -12&&u> -29.25&&Math.abs(v-7)<2),'Ramp greenery')
+}
 for(const {name,index,door,road,front,site} of halls){
  if(index===24){
   for(let z=road;z>=-19;z-=.2)assert(world.clear(...site.at(0,z)),'VSB entrance')
@@ -264,7 +288,7 @@ for(const duration of [.61,.99])for(const dir of [-1,1]){
 }
 assert(world.clear(...shade.at(0,0))&&world.ceiling(...shade.at(0,0))>3)
 assert(world.clear(...parking.at(0,0))&&world.ceiling(...parking.at(5.42,0))>3)
-assert.equal(world.solids.length,18059)
+assert.equal(world.solids.length,18083)
 assert(world.count+world.templates<api.triangleCapacity()&&world.templates>30000&&world.plants<40000)
 import {suiteFloors,suiteY,suiteStairHeight,suitePose} from '../dist/suites.js'
 import {suiteFloor} from '../dist/layout.js'

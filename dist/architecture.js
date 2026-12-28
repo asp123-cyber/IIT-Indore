@@ -213,7 +213,12 @@ export function architecture(lib,geo){
   let {at,block:B,sign,solid}=local(x,z,.038)
   w-=3;d-=3;const i=sites.findIndex(v=>v.name===name);academic(lib,sites[i],i)
   pod(lib,local(x,z,.038),w,d,h)
-  B(0,3.18,0,w,h-3.18,d,white,16,round(w/19),1.5)
+  // Use perimeter faces so the old solid block cannot cap the stair opening.
+  for(const side of [-1,1]){
+   B(0,3.18,side*(d/2-.1),w,h-3.18,.2,white,16,round(w/19),1.5)
+   B(side*(w/2-.1),0,0,.2,h,d,white,16,round(d/19),1.75)
+  }
+  if(i===4)solid(w/2-.1,0,.2,d,3.18)
   B(0,0,-d/2+.1,w,3.18,.2,white,16,round(w/19),.25)
   for(const side of [-1,1])B(side*(w+3.6)/4,0,d/2-.1,(w-3.6)/2,3.18,.2,white,16,round(w/38),.25)
   B(0,h,0,w+.61,.91,d+.42)
