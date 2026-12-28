@@ -92,3 +92,119 @@ export function graphics(g,save){
  }
  save(41)
 }
+
+// VSB finishes. The same procedural sheets feed the WebGL and software renderers.
+export function residenceGraphics(g,save,r){
+ g.save()
+ const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)}
+ const disk=(x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()}
+ const line=(x,y,u,v,w,c)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.stroke()}
+ const text=(label,x,y,size,w,c='#fff9ed')=>{
+  g.font='bold '+size+'px Arial, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle=c;g.fillText(label,x,y,w)
+ }
+ const grad=(x,w,...colors)=>{
+  const a=g.createLinearGradient(x,0,x+w,0)
+  colors.forEach((c,i)=>a.addColorStop(i/(colors.length-1),c))
+  return a
+ }
+ rect(0,0,512,512,'#dedbd4')
+ const tile=g.getImageData(0,0,512,512)
+ for(let i=0;i<tile.data.length;i+=4){
+  const k=r(),v=k<.08?-42:k>.85?23:(r()-.5)*32
+  for(let j=0;j<3;j++)tile.data[i+j]+=v
+ }
+ g.putImageData(tile,0,0)
+ for(let i=0;i<512;i+=256){
+  rect(i,0,2,512,'#38353264');rect(0,i,512,2,'#38353264')
+ }
+ save(46)
+ rect(0,0,512,512,'#edbd57')
+ for(let i=0;i<512;i+=128){
+  rect(i,0,2,512,'#c38835')
+  for(let j=0;j<4;j++){
+   const y=22+j*128
+   rect(i+10,y+4,110,57,'#b97d31')
+   rect(i+8,y,110,56,'#ffe898')
+   rect(i+8,y+6,106,50,'#ffcf66')
+  }
+ }
+ save(47)
+ // Furniture fronts, study equipment, TV and guard's monitor.
+ rect(0,0,512,512,'#1b2832')
+ for(const x of [4,100]){
+  rect(x,4,93,398,grad(x,96,'#cb531a','#ff902e','#e16a20'))
+  rect(x,8,92,3,'#ffbe6f')
+  for(let i=0;i<5;i++)rect(x+22,32+i*8,48,3,'#9b4319')
+  const h=x===4?78:110
+  rect(h,170,8,46,'#6b351b');rect(h,169,6,43,'#f5e1c6')
+  disk(h+3,229,4,'#392d27')
+ }
+ rect(202,0,310,182,grad(202,310,'#265985','#75c3b8','#f7c58f'))
+ disk(418,58,31,'#ffecba')
+ for(let j=0;j<3;j++)for(let x=202;x<512;x++){
+  const y=110+24*j+17*Math.sin(x*.032+j*7)+8*Math.sin(x*.078)
+  rect(x,y,1,182-y,['#677493','#275777','#112d45'][j])
+ }
+ rect(202,188,310,208,'#101a23')
+ for(let i=0;i<12;i++){
+  const x=205+i%4*77,y=191+Math.floor(i/4)*68
+  rect(x,y,74,65,['#ced7d2','#d9d1ba','#bbc7c0'][i%3])
+  for(let s of [0,1]){
+   const a=x+s*73
+   line(a,y,a+(1-s*2)*30,y+25,2,'#878e86')
+   line(a,y+64,a+(1-s*2)*30,y+36,3,'#58646a')
+   rect(a+(1-s*2)*9,y+16,(1-s*2)*8,34,i%2?'#81463b':'#3a4d5c')
+  }
+  rect(x+28,y+23,18,18,'#495c68');disk(x+6,y+6,2,'#fc4b45')
+  text('CAM '+(i+1),x+28,y+59,7,34)
+ }
+ for(let j=0;j<5;j++)for(let i=0;i<13;i++)rect(7+23*i,410+j*17,20,14,'#71828e')
+ rect(315,406,194,104,'#eac17c')
+ for(let x=324;x<510;x+=13)for(let y=414;y<505;y+=13)disk(x,y,4,'#b57524')
+ save(48)
+ rect(0,0,512,512,'#e2b180')
+ for(let i=0;i<320;i++){
+  const x=r()*512,a=2+8*r()
+  g.beginPath();g.moveTo(x,0);g.bezierCurveTo(x+a,100,x-a,300,x,512)
+  g.lineWidth=1+r()*4;g.strokeStyle=r()<.5?'#7235161a':'#fff3d41c';g.stroke()
+ }
+ save(49)
+ rect(0,0,512,512,'#fdfaf6')
+ for(let i=0;i<512;i+=4){
+  rect(i,0,1,512,'#42342e16');rect(0,i,512,1,'#47393013')
+ }
+ for(let y of [28,46,454,472])rect(0,y,512,7,'#71645e48')
+ save(50)
+ rect(0,0,512,512,'#f6f2e9')
+ for(let j=0;j<512;j+=128){
+  rect(0,j,512,2,'#b3ac9e')
+  for(let i=0;i<512;i+=256)rect(i,j,2,128,'#b3ac9e')
+ }
+ save(51)
+ rect(0,0,512,512,'#33393d')
+ for(const x of [9,258]){
+  rect(x,6,245,502,grad(x,245,'#898e90','#e2e2db','#bebdb5','#959d9e'))
+  for(let i=0;i<2100;i++)rect(x+r()*212,r()*499+7,32,1,'#ffffff10')
+  rect(x,9,3,494,'#f7f2e7')
+ }
+ save(52)
+ rect(0,0,512,512,'#433331')
+ text('विश्वेश्वरैया छात्रावास    Visvesvaraya Hall of Residence',256,32,25,480)
+ rect(0,66,256,256,'#774128');rect(10,76,236,236,'#f2d59a')
+ for(const i of [-1,1])for(const j of [-1,1]){
+  disk(128+109*i,194+109*j,10,'#242526')
+  disk(128+86*i,194+86*j,9,'#b7312c')
+  line(128+86*i,194+76*j,128-86*i,194+76*j,1.3,'#784331')
+  line(128+76*i,194+86*j,128+76*i,194-86*j,1.3,'#784331')
+ }
+ disk(128,194,35,'#9b5232');disk(128,194,32,'#f6ddac');disk(128,194,10,'#bd3726')
+ rect(260,66,252,256,'#eee8df')
+ for(let x=292;x<512;x+=63)for(let y=98;y<322;y+=64){
+  disk(x,y,29,'#756c64');disk(x,y,26,'#f4efe9')
+  rect(x-4,y-30,8,60,'#f4efe9');rect(x-30,y-4,60,8,'#f4efe9')
+ }
+ rect(0,326,512,186,'#183d41')
+ ;['VSB    /    WEST WING','VSB    /    EAST WING','VISVESVARAYA    •    COMMON ROOM','LIFTS     ↑        STAIRS     →'].forEach((label,i)=>text(label,256,350+46*i,28,471))
+ save(53)
+ g.restore()
+}

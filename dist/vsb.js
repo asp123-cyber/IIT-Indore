@@ -1,104 +1,144 @@
-import {kit,iron,oak,chalk,aluminium} from './fittings.js'
+import {kit,iron,chalk,aluminium} from './fittings.js'
 import {frame,vsb,vsbLounge,rise} from './layout.js'
 import {loungeInterior,visvesvaraya} from './halls.js'
-const pair=[-1,1],red=0xa5313a,navy=0x16445a,cream=0xf4eee1,pi=Math.PI
-// The local origin is the junction in the middle of the corridor. +z faces the steps.
-export const lifts=[[-6,-7.5],[-3.8,-7.5],[19.6,1.55],[21.8,1.55],[-21.8,1.55],[-19.6,1.55]]
-export const stairs=[[-26,-22],[26,-22],[-26,22],[26,22],[2,-7.95]]
+import {bedroom,dado,sign,entrance} from './residence.js'
+const pair=[-1,1],red=0xa5313a,cream=0xf4eee1,pi=Math.PI
+// Lift coordinates are the door plane and the direction of its outward normal.
+export const lifts=[[-3.1,-3.35,-pi/2],[-3.1,-5.52,-pi/2],
+ [21.1,-3.86,0],[23.25,-3.86,0],[-21.1,-3.86,0],[-23.25,-3.86,0]]
+export const stairs=[[-26,-22,0],[26,-22,0],[-26,22,0],[26,22,0],[2.82,-2.25,-pi/2]]
 export const rooms=[]
+// Keep the middle nine metres clear from the front doors through to the mess.
 for(const a of pair)for(const b of pair)for(let j=0;j<5;j++)
- rooms.push([b*(1.8+3.3*(j+.5)),a*1.55,a>0?pi:0,3.3,4.45])
+ rooms.push([b*(4.5+2.9*(j+.5)),a*1.35,a>0?pi:0,2.9,4.65])
 for(const s of pair)for(const side of pair)for(const end of pair){
  const n=side===s&&end<0?3:2
  for(let j=0;j<n;j++)rooms.push([s*26+side*1.6,end*(6+13*(j+.5)/n),side*pi/2,13/n,5.4])
 }
-function sign(k,i,x,y,z,w=.65,h=.33){
- const u=i%16*32,v=240+Math.floor(i/16)*16
- k.face(x,y,z,w,h,chalk,30,[u,v,u+32,v+16])
-}
-function room(k,w,d,id){
- const {face,solid,Q,floor}=k
- for(const s of pair){
-  const x=s*(w/4+.32),span=w/2-.64
-  face(x,.64,0,span,3.65,cream)
-  face(x,.64,.009,span,.87,0xcbdad4)
-  solid(x,0,span,.07,4)
-  face(.651*s,.64,.02,.075,2.49,oak)
- }
- face(0,3.04,0,1.3,1.25,cream)
- face(0,3,.021,1.42,.11,oak)
- sign(k,id,0,3.21,.027,.76,.41)
- const x=w/2
- Q([.008-x,.64,0],[.008-x,.64,-d],[.008-x,4.29,-d],[.008-x,4.29,0],chalk)
- solid(-x,-d/2,.07,d,4)
- Q([x,.64,0],[x,.64,-d],[x,4.29,-d],[x,4.29,0],chalk)
- solid(x,-d/2,.07,d,4)
- face(0,.64,-d,w,3.65,chalk,19,[0,0,129,128])
- solid(0,-d,w,.06,4)
- // Recessed door leaf, bed, pillow and desk.
- Q([-.64,.65,0],[-.91,.65,-1.04],[-.91,3,-1.04],[-.64,3,0],oak)
- floor(x-.63,-d+1.47,1.03,2.06,1.11,0x64869e)
- face(x-.63,.64,-d+2.5,1.03,.47,oak)
- Q([x-1.145,.64,-d+.44],[x-1.145,1.11,-d+.44],[x-1.145,1.11,-d+2.5],[x-1.145,.64,-d+2.5],0x536f86)
- floor(x-.63,-d+.76,.79,.43,1.13,chalk)
- solid(x-.63,-d+1.47,1,2,1.2)
- floor(.66-x,-d+.54,1.18,.86,1.43,oak)
- face(.66-x,.64,-d+.94,1.16,.78,0x854f38)
- solid(.66-x,-d+.54,1.16,.86,1.45)
-}
 function lift(k,id){
- k.face(0,.64,0,2.09,3.63,iron)
- for(const s of pair)k.face(.413*s,.64,.016,.804,2.56,aluminium)
- k.face(.93,1.62,.03,.099,.24,0xffc969,31)
- sign(k,266+id,0,3.39,.03)
- k.solid(0,-.86,2.1,1.72,4)
- for(const s of pair)k.sub(s*1.04,-.85,pi/2).face(0,.64,0,1.7,3.64,iron)
- k.face(0,.64,-1.7,2.07,3.65,iron)
+ // Continuous wall returns run to the room partitions behind each pair.
+ const depth=id<2?1.4:2.14
+ k.B(0,.64,-depth/2,2.17,rise,depth,cream)
+ k.solid(0,-depth/2,2.17,depth,4)
+ k.face(0,.64,.011,1.78,2.64,iron)
+ k.face(0,.64,.021,1.53,2.49,0xffffff,52)
+ k.face(.948,1.65,.027,.14,.37,iron)
+ k.face(.948,1.83,.03,.073,.081,0xffbc45,31)
+ k.face(0,3.37,.02,.97,.37,iron)
+ sign(k,266+id,0,3.4,.03,.59,.30)
+ k.floor(0,.104,1.75,.18,.661,aluminium)
 }
-function water(k){
- k.B(0,.65,0,.92,1.43,.57,aluminium)
- k.face(0,1.33,.29,.71,.59,navy)
- for(const i of pair)k.face(.17*i,1.6,.304,.09,.14,i>0?red:chalk)
- k.B(0,1.28,.37,.84,.06,.23,iron)
- k.solid(0,0,.9,.69,2.1)
+const start=1.48,run=3.52,turn=start+run,back=6.57,half=1.64
+const tread=run/10,step=rise/20
+// Each storey owns both flights up to the next floor, including the half-landing.
+function stairwell(k,n){
+ const {floor,sub,rod,face,solid,Q}=k
+ for(const s of pair){
+  dado(sub(0,s*half,s>0?pi:0),-s*(back+start)/2,0,back-start)
+  solid((back+start)/2,s*half,back-start,.06,4)
+ }
+ sub(back,0,pi/2).face(0,.64,0,half*2,rise,cream)
+ solid(back,0,.06,half*2,4)
+ solid((back+start+.46)/2,0,back-start-.46,half*2,4)
+ if(n===0)floor((back+start)/2,0,back-start,half*2,.64,0x817c73)
+ if(n===6)return
+ const mid=.64+rise/2
+ floor((turn+back)/2,0,back-turn,2*half,mid,0xd3c9bb,46)
+ face((turn+back)/2,mid-.17,half,back-turn,.17,cream)
+ floor((turn+back)/2,0,back-turn,2*half,mid-.17,cream)
+ for(const s of pair){
+  const base=.64+(s>0?rise:0),z=s*.83
+  for(let i=0;i<10;i++){
+   const u=start+tread*i,h=base-s*(i+1)*step
+   floor(u+tread/2,z,tread+.002,1.62,h,0xded7c9,46,.23,1)
+   floor(u+.019,z,.036,1.62,h+.004,0x45413e)
+   sub(u,z,pi/2).face(0,Math.min(h,h+s*step),0,1.62,step,0x766f68)
+   if(i%2===0){
+    const post=sub(u+.045,s*.055,pi/2)
+    post.face(0,h-.14,0,.051,1.16,aluminium)
+    post.face(0,h-.14,.006,.012,1.16,chalk)
+   }
+  }
+  Q([start,base-.18,s*.02],[start,base-.18,s*half],[turn,mid-.18,s*half],[turn,mid-.18,s*.02],cream)
+  Q([start,base+.19,s*.02],[start,base-.18,s*.02],[turn,mid-.18,s*.02],[turn,mid+.19,s*.02],0xbcb6ac)
+  for(let j=0;j<4;j++){
+   const h=.34+j*.207
+   rod([start,base+h,s*.055],[turn,mid+h,s*.055],j===3?.062:.026,aluminium)
+  }
+  rod([start,base+.96,s*1.51],[turn,mid+.96,s*1.51],.052,aluminium)
+ }
+ sub(turn,0,pi/2).face(0,mid,0,.1,1,aluminium)
+ floor(5.78,0,.22,1.26,mid+2.66,0xfff9e8,31)
 }
-function flight(k,level){
- for(let i=0;i<10;i++){
-  const y=.64+i*rise/20,x=1.7+i*.352
-  if(level<6){
-   k.floor(x,-.84,.36,1.61,y+rise/20,0x989b99)
-   k.sub(x-.176,-.84,pi/2).face(0,y,0,1.61,rise/20,iron)
-  }
-  if(level>0){
-   k.floor(x,.84,.36,1.61,.64-i*rise/20,0xb3b4ae)
-   k.sub(x+.176,.84,pi/2).face(0,.64-(i+1)*rise/20,0,1.61,rise/20,iron)
-  }
+// The open end faces -z. Side rails leave a clear approach from the landing.
+function overlook(k,w,depth,centre=0){
+ const {face,solid,floor,sub}=k
+ const steel=0x334451,height=3.31,span=3.36
+ solid(0,0,w,.12,4)
+ face(0,3.98,0,w,.31,cream)
+ face(0,.64,0,w,.036,steel)
+ face(0,3.94,0,w,.055,steel)
+ // Round pipe profiles have a dark side and a narrow edge highlight.
+ const bars=Math.round(w/.166)
+ for(let i=0;i<=bars;i++){
+  const x=w*(i/bars-.5)
+  face(x,.67,0,.047,height,steel)
+  face(x-.009,.67,.006,.009,height,0x869498)
+  sub(x,0,pi/2).face(0,.67,0,.044,height,0x25313a)
  }
- if(level<6){
-  k.floor(5.79,0,1.54,3.36,.64+rise/2,0xaaa79e)
-  k.rod([1.6,1.55,-.04],[5.1,3.38,-.04],.061,iron)
+ const bay=sub(centre,0,0)
+ bay.floor(0,depth/2,span,depth,.65,0xa3a8a7,46,span/1.8,depth/1.8)
+ for(const s of pair){
+  const x=s*span/2
+  // Grilles on both sides with a continuous return rail and tiled plinth.
+  const rail=bay.sub(x,depth/2,s*pi/2)
+  const postCount=Math.ceil(depth/.53)
+  rail.solid(0,0,depth,.09,4)
+  rail.face(0,.64,0,depth,.91,0xdad6cc,51)
+  rail.face(0,.65,.01,depth,.12,iron)
+  rail.floor(0,0,depth,.23,1.55,0x574d44)
+  rail.rod([-depth/2,1.61,.135],[depth/2,1.61,.135],.068,aluminium)
+  for(let j=0;j<=postCount;j++){
+   const u=(j/postCount-.5)*depth
+   rail.face(u,1.55,0,.05,2.70,steel)
+   rail.face(u-.012,1.55,.006,.012,2.68,aluminium)
+   rail.face(u,1.55,.135,.036,.076,iron)
+  }
+  for(let j=1;j<=11;j++){
+   rail.face(0,1.55+j*.212,.024,depth,.024,0x68747a)
+   rail.face(0,1.55+j*.212,.028,depth,.009,aluminium)
+  }
+  bay.B(x,.64,.07,.14,3.64,.17,iron)
+  bay.floor(s*(span/2-.09),depth/2,.087,depth,.658,iron)
  }
- k.sub(4,1.78,0).face(0,.64,0,5,3.65,chalk)
- k.sub(4,-1.78,0).face(0,.64,0,5,3.65,chalk)
- k.solid(4.25,0,4.5,3.6,4)
 }
-function ends(k,n){
- for(const [x,z] of stairs.slice(0,4)){
-  const e=k.sub(x,z,0)
-  flight(e,n)
-  e.face(-4,.64,0,4.8,2.41,0xa3c7d3)
-  e.solid(-4,0,4.8,.11,3)
-  for(const s of pair){
-   e.sub(-1.6,s*2,pi/2).face(0,.64,0,2.01,3.65,cream)
-   e.solid(-1.6,s*2,.1,2.01,4)
-   e.B(-5.83,.66,s*1.42,.98,.8,1.3,aluminium)
-   e.floor(-5.83,s*1.42,.71,1,1.47,chalk)
+function wing(k,s){
+ const {sub,solid,floor}=k
+ // Lounge-sized landings at the lift and at the end of each wing.
+ overlook(sub(33*s,0,s*pi/2),12,3.85)
+ for(const end of pair){
+  const a=sub(26*s,22*end,0)
+  for(const t of pair){
+   const side=a.sub(t*7,0,t*pi/2)
+   dado(side,0,0,6)
+   side.solid(0,0,6,.08,4)
+   const x=26*s+4.3*t
+   dado(sub(x,19*end,end<0?pi:0),0,0,5.4)
+   solid(x,19*end,5.4,.06,4)
+   dado(sub(x,6*end,end>0?pi:0),0,0,5.4)
+   solid(x,6*end,5.4,.06,4)
   }
-  sign(e.sub(-1.52,0,-pi/2),272,0,3,.01,1.28,.55)
-  e.face(0,.64,Math.sign(z)*2.98,14,3.65,chalk,18)
-  e.solid(0,Math.sign(z)*2.98,14,.1,4)
-  water(e.sub(0,Math.sign(z)*2.48,z>0?pi:0))
+  const rot=end>0?pi:0
+  overlook(a.sub(-2.77,3*end,rot),8.46,1.08,end>0?-2.47:2.47)
+  dado(a.sub(4.23,3*end,rot),0,0,5.54)
+  a.solid(4.23,3*end,5.54,.07,4)
+  a.floor(-.3,0,1.32,.24,4.18,chalk,31)
  }
+ for(const z of [-16,-10,-4,2,8,14])floor(26*s,z,.21,2.19,4.19,chalk,31)
+ floor(26*s,0,.36,45,.653,0xffffff,47,1,32)
+ for(const t of pair)floor(26*s+t*1.41,0,.122,38,.654,iron)
+ floor(22.18*s,-1.62,.36,3.24,.654,0xffffff,47,1,3)
+ sub(22.18*s,0,0).face(0,3.57,-3.80,3.51,.42,chalk,53,[0,464,512,512])
 }
 function mess(k){
  const {B,floor,solid,face}=k
@@ -122,99 +162,80 @@ function mess(k){
  face(0,.64,-12,18,3.65,chalk,18);solid(0,-12,18,.1,4)
  sign(k,273,0,3.28,.1,2.9,.78)
 }
+function slabs(k,n){
+ // Every stair opening exactly matches the footprint of its two flights.
+ function slab(x,z,w,d){
+  k.floor(x,z,w,d,.64,0xf5f4ef,46,w/1.8,d/1.8)
+  k.floor(x,z,w,d,4.25,chalk)
+ }
+ for(const s of pair){
+  const x=26*s
+  slab(x,0,14,44-2*half)
+  for(const e of pair){
+   slab(x+(start-7)/2,22*e,7+start,half*2)
+   slab(x+(back+7)/2,22*e,7-back,half*2)
+   slab(x,(23.5+half/2)*e,14,3-half)
+  }
+ }
+ const [u,v]=stairs[4],front=v-start,rear=v-back
+ slab(0,(6+front)/2,38,6-front)
+ for(const s of pair){
+  const edge=u+half*s
+  slab((edge+s*19)/2,(front-6)/2,19-s*edge,6+front)
+  slab((edge+s*4.5)/2,(rear-6)/2,4.5-s*edge,-6-rear)
+ }
+ slab(0,(rear-10)/2,9,rear+10)
+ if(n===6)k.floor(u,v-(start+back)/2,half*2,back-start,4.25,chalk)
+}
 export function buildVSB(lib){
  const k=kit(lib,vsb.site),{B,solid,face,floor,sub}=k
  lib.obstacles.push([...k.at(0,0),70,52])
- for(const [x,z,w,d,h] of [[0,0,39,12,26.83],[0,-8,20,4,26.83],[-26,0,14,50,26.85],[26,0,14,50,26.85],[0,-15,18,14,8.1],[0,8,22,4,4.6]]){
+ for(const [x,z,w,d,h] of [[0,0,39,12,26.83],[0,-8,9,4,26.83],[-26,0,14,50,26.85],[26,0,14,50,26.85],[0,-16,18,12,8.1],[0,8,9,4,4.6]]){
   lib.roofs.push({frame:frame(...k.at(x,z),vsb.site.a),w,d,h})
-  if(h<10)B(x,h-.46,z,w+.46,.29,d+.42)
  }
+ B(0,8.1,-16,18.28,.29,12.15)
  visvesvaraya(lib,k)
- // Leave a passage through the inner wing walls.
  for(let n=0;n<=6;n++){
   lib.storey(n,rise*n);lib.interior(true)
-  const slab=(x,z,w,d)=>{
-   floor(x,z,w,d,.64,cream)
-   floor(x,z,w,d,4.25,chalk)
-  }
+  slabs(k,n)
   for(const s of pair){
-   slab(26*s,0,14,40.4)
-   for(const end of pair){
-    slab(26*s-2.75,22*end,8.5,3.6)
-    slab(26*s,24.4*end,14,1.2)
-   }
-   for(const z of [-19,19]){
-    for(const a of pair){
-     face(26*s+4.3*a,.64,z,5.4,3.65,chalk)
-     solid(26*s+4.3*a,z,5.4,.06,4)
-    }
-   }
-   for(const z of [-16,-8,0,8,16])floor(26*s,z,.22,2.35,4.19,chalk,31)
-   for(const end of pair){
-    sub(19*s,end*15.5,pi/2).face(0,.64,0,19,3.65,chalk,19)
-    solid(19*s,end*15.5,.08,19,4)
-   }
-   for(const z of [-5.96,5.96]){
-    for(const a of pair)face(26*s+4.3*a,.64,z,5.4,3.65,chalk,18)
-    for(const a of pair)solid(26*s+4.3*a,z,5.4,.09,4)
-   }
-
-   floor(s*21,0,6,2,.649,0xe6deca)
-  }
-  floor(0,0,38,12,.64,cream);floor(0,0,38,12,4.25,chalk)
-  slab(-3.25,-8,13.5,4)
-  slab(9.37,-8,1.26,4)
-  for(const side of pair){
-   sub(33*side,0,pi/2).face(0,.64,0,12,3.6,chalk,18)
+   wing(k,s)
+   const side=sub(4.5*s,-8,s*pi/2)
+   dado(side,0,0,4)
+   side.solid(0,0,4,.08,4)
    for(const dir of pair){
-    const x=side*18.67
-    sub(x,4*dir,pi/2).face(0,.64,0,4,3.65,chalk)
-    solid(x,4*dir,.17,4,4)
+    floor(s*11.75,1.21*dir,14.5,.13,.654,iron)
    }
+   sub(4.48*s,3.65,s*pi/2).face(0,.65,0,4.6,1.23,0xe1dbce,51)
   }
-  if(!n){
-   for(const [x,z] of stairs)floor(x+4.17,z,5.31,3.6,.64,iron)
-  }
-  for(const s of pair)floor(0,s*1.2,46,.056,.656,navy)
-  for(let i=-20;i<=20;i+=5)floor(i,0,1.84,.31,4.19,chalk,31)
-  rooms.forEach(([x,z,a,w,d],i)=>room(sub(x,z,a),w,d,38*n+i))
-  lifts.forEach(([x,z],i)=>lift(sub(x,z,i>1?pi:0),i))
-  ends(k,n)
-  flight(sub(2,-7.95,0),n)
+  floor(0,0,58,.36,.655,0xffffff,47,42,1)
+  floor(0,n>1?-3.5:-5,.36,n>1?7:10,.656,0xffffff,47,1,n>1?5:8)
+  for(const x of [-26,-22.18,0,22.18,26])floor(x,0,.69,.69,.66,0xeeba55)
+  for(let i=-18;i<=18;i+=4)floor(i,0,1.68,.19,4.19,chalk,31)
+  floor(0,-5,.24,2.35,4.19,chalk,31)
+  rooms.forEach(([x,z,a,w,d],i)=>bedroom(sub(x,z,a),w,d,38*n+i))
+  lifts.forEach(([x,z,a],i)=>lift(sub(x,z,a),i))
+  for(const [x,z,a] of stairs)stairwell(sub(x,z,a),n)
   if(!n)mess(kit(lib,vsbLounge))
   if(n===1){
    loungeInterior(lib,vsb,kit(lib,vsbLounge))
    solid(0,-22,3.2,.13,4);face(0,.64,-22,3.3,3.36,chalk)
-   sign(k,274,0,3.14,-9.85,3,.71)
+   face(0,3.16,-9.85,3.65,.46,chalk,53,[0,418,512,464])
   }
-  if(n>1){face(0,.64,-10,20,1.15,cream);solid(0,-10,20,.12,2)}
-  if(n){face(0,.64,6,3.6,1.03,chalk);solid(0,6,3.6,.1,1.7)}
+  if(n>1)overlook(sub(0,-10,0),9,2.7,-1.08)
+  if(n)overlook(sub(0,6,pi),9,3.43)
   lib.interior(false);lib.lod()
  }
  lib.storey()
- floor(0,8,20,4.3,.64,cream)
- B(0,4.17,8,21,.28,4.4)
- for(const s of pair){
-  B(9.8*s,.14,9.7,.41,4,.45)
-  solid(9.8*s,9.7,.41,.45,4)
- }
- B(-5,.64,7.4,3,.88,.88,oak);solid(-5,7.4,3,.88,1.5)
- face(-5,.91,7.86,1.25,.31,chalk,40,[256,160,512,216])
- B(5,.64,7.4,4,.47,.91,navy);B(5,1.1,7.02,4,.58,.22,navy);solid(5,7.4,4,1,1.74)
- B(0,.08,11,6.6,.56,2)
- for(let i=0;i<5;i++)B(0,.06,12.2+.4*i,6.62,.49-.096*i,.41,0x909498)
- k.Q([3,.65,10],[11,.15,10],[11,.15,12],[3,.65,12],cream)
- k.rod([3,1.59,12],[11,1.09,12],.065,iron)
- face(0,3.7,10.32,6.3,1.21,chalk,37,[0,vsb.slot*64,512,(vsb.slot+1)*64])
+ entrance(k)
 }
-
 // A stair has two parallel flights, one half-landing and a return onto the same corridor.
 export function stairHeight(x,z,old){
- for(const [a,b] of stairs){
-  const u=x-a,v=z-b
-  if(u<1.45||u>7.2||Math.abs(v)>1.86)continue
-  if(Math.abs(v)>1.56||u>6.31||Math.abs(v)<.1&&u<5.04)return null
-  const t=Math.max(0,Math.min(.5,(u-1.55)/7.04))
+ for(const [a,b,angle] of stairs){
+  const u=angle?b-z:x-a,v=angle?x-a:z-b
+  if(u<start||u>back+.42||Math.abs(v)>half+.42)continue
+  if(Math.abs(v)>half-.31||u>back-.32||Math.abs(v)<.16&&u<turn+.18)return null
+  const t=Math.max(0,Math.min(.5,(u-start)/(2*run)))
   const f=v<0?t:-t,level=Math.round((old-.64)/rise-f)+f
   const height=.64+rise*level
   if(level<0||level>6||Math.abs(height-old)>.32)return null
@@ -224,26 +245,35 @@ export function stairHeight(x,z,old){
 export function vsbFloor(x,z,n){
  if(Math.abs(x)>33||Math.abs(z)>25)return false
  if(Math.abs(x)>=19||Math.abs(z)<=6)return true
- if(Math.abs(x)<9.85&&z>=-10&&z<0)return true
+ if(Math.abs(x)<4.5&&z>=-10&&z<0)return true
  return n===1&&Math.abs(x)<8.9&&z>=-22&&z< -10
 }
 export function vsbPose(n,where){
  let [x,z,X,Z]=[0,0,16,0]
- if(where==='entry')return [0,17,0,0]
+ if(where==='entry')return [0,18,0,0]
+ if(where==='lobby')return [0,5.3,0,-5]
+ if(where==='view')return [29.34,0,33,0]
  if(where==='mess')return [0,-11,0,-21]
  if(where==='common')return [-1.1,-20.3,1,-13.5]
  if(where==='left'||where==='right')return [where==='left'?-26:26,16,where==='left'?-26:26,-17]
  if(where.startsWith('L')){
   const i=Number(where.slice(1))-1
-  if(lifts[i]){[X,Z]=lifts[i];x=i<2?X+.86:X;z=Z+(i<2?.83:-2.24)}
+  if(lifts[i]){[X,Z]=lifts[i];x=X+(i<2?2.1:0);z=Z+(i<2?0:2.1)}
  }
  if(where.startsWith('S')){
   const i=Number(where.slice(1))-1
-  if(stairs[i]){[x,z]=stairs[i];X=x+5;z+=n===6?.84:-.84;Z=z}
+  if(stairs[i]){
+   const [u,v,a]=stairs[i],lane=n===6?.83:-.83
+   x=u-Math.sin(a)*lane;z=v+Math.cos(a)*lane
+   X=x+Math.cos(a)*5;Z=z+Math.sin(a)*5
+  }
  }
  if(where.startsWith('R')){
   const r=rooms[Number(where.slice(1))-1]
-  if(r){const [a,b,angle]=r;return [a-1.46*Math.sin(angle),b+1.46*Math.cos(angle),a,b]}
+  if(r){
+   const [a,b,angle]=r,s=Math.sin(angle),c=Math.cos(angle)
+   return [a-1.46*s,b+1.46*c,a,b]
+  }
  }
  return [x,z,X,Z]
 }

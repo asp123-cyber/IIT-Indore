@@ -22,7 +22,7 @@ assert.equal(world.meshes.length,30)
 assert.equal(world.instances.length,world.plants)
 assert.ok(!world.clear(47,-33),'Fountain collision')
 assert.equal(rounded(world.instances),'82eb182d598dd03305e9740e6046b8e5adba1d155979fd803b1eb3163e725d68')
-assert.equal(rounded(world.solids),'e0c5b035e46999c201f6fad3c640c80078cab5b42627d7894d2113018f5c436f')
+assert.equal(rounded(world.solids),'2f36b2aa7db61bca6ad32cd74749b8851bfb825b66b757c433c5cbebfb67a697')
 const grove=groves(world,api)
 for(const m of grove.models){
  assert.equal(m.vertices.length%30,0)
@@ -35,7 +35,7 @@ for(let q=0;q<4;q++){
 }
 import {messSite,arcadeLevel,deckHeight,halls,cafes,areaPose,shade,parking,walks,residenceAt} from '../dist/layout.js'
 import {places,hostelPins,anchors,firstCafe} from '../dist/places.js'
-assert(world.count<487366&&world.count>365023)
+assert(world.count>600000&&world.count<650000)
 import {sportsViews} from '../dist/sports.js'
 for(const {name,p:[x,z]} of sportsViews)assert(world.clear(x,z),name+' arrival')
 function route(x,z,X,Z){
@@ -49,19 +49,55 @@ route(-59,-223,-53,-223)
 route(-29,-178,-29,-224)
 route(-29,-224,-19,-224)
 route(-95,-184,-95,-238)
-import {rooms,stairs,lifts,vsbPose} from '../dist/vsb.js'
+import {rooms,stairs,lifts,vsbPose,stairHeight} from '../dist/vsb.js'
 import {vsb,vsbLounge,rise,inRoom} from '../dist/layout.js'
 assert.deepEqual([rooms.length,stairs.length,lifts.length],[38,5,6])
 for(let n=0;n<=6;n++){
  const free=(x,z)=>world.clear(...vsb.site.at(x,z),n)
- for(const [i,[x,z,a]] of rooms.entries()){
+ for(const [i,[x,z,a,,depth]] of rooms.entries()){
+  assert(!free(x+Math.sin(a)*depth,z-Math.cos(a)*depth),'Window barrier '+i)
+  assert(free(x+Math.sin(a)*(depth-.7),z-Math.cos(a)*(depth-.7)),'Window approach '+i)
   for(let d=-2;d<=1.4;d+=.16)assert(free(x-Math.sin(a)*d,z+Math.cos(a)*d),'Room '+(i+1)+' floor '+n+' at '+d)
  }
- for(const key of ['left','right','middle','L1','L2','L3','L4','L5','L6','S1','S2','S3','S4','S5'])assert(free(...vsbPose(n,key)),key+' floor '+n)
+ for(const key of ['lobby','view','left','right','middle','L1','L2','L3','L4','L5','L6','S1','S2','S3','S4','S5'])assert(free(...vsbPose(n,key)),key+' floor '+n)
  for(let x=-26;x<26;x+=.2)assert(free(x,0),'Middle '+x)
  for(const s of [-1,1])for(let z=-22;z<22;z+=.2)assert(free(26*s,z),'Wing '+z)
+ for(const s of [-1,1]){
+  for(let t=26;t<32.56;t+=.12)assert(free(s*t,0),'Open view approach')
+  assert(!free(s*33,0),'Outer grille')
+  for(const e of [-1,1]){
+   assert(free(s*26,e*24.35),'End landing')
+   assert(!free(s*26,e*25),'End grille')
+  }
+ }
+ if(n)assert(!free(0,6),'Front grille')
+ if(n>1)assert(!free(0,-10),'Rear grille')
+ if(n===1){
+  assert(free(...vsbPose(n,'common')))
+  for(let z=5;z>-21;z-=.16)assert(free(0,z),'Lobby to common room '+z)
+  for(const [x,z] of [[-2.57,-15.29],[3.09,-14.3],[8,-14.09],[-7.94,-13.19],[-5.4,-18.12],[5.52,-19.27]])assert(!free(x,z),'Lounge furniture '+x)
+ }
  const [X,Z]=vsbLounge.at(0,-4)
  assert.equal(inRoom(vsb,{x:X,y:2.32+rise*n,z:Z}),n===1)
+}
+// Follow both lanes across every landing, including the rotated emergency staircase.
+for(const [x,z,a] of stairs)for(let n=0;n<6;n++)for(const up of [true,false]){
+ const path=[[0,-.83],[5.81,-.83],[5.81,.83],[0,.83]]
+ if(!up)path.reverse()
+ let y=.64+(n+!up)*rise
+ for(let j=1;j<path.length;j++)for(let i=1;i<=56;i++){
+  const [u,v]=path[j-1].map((p,m)=>p+(path[j][m]-p)*i/56)
+  const X=x+u*Math.cos(a)-v*Math.sin(a),Z=z+u*Math.sin(a)+v*Math.cos(a)
+  let next=stairHeight(X,Z,y)
+  if(next===undefined){
+   const level=Math.round((y-.64)/rise)
+   assert(world.clear(...vsb.site.at(X,Z),level),'Blocked stair threshold')
+   next=.64+level*rise
+  }
+  assert(next!==null&&Math.abs(next-y)<.09,'Broken stair at '+[X,Z,y])
+  y=next
+ }
+ assert.equal(y,.64+(n+up)*rise)
 }
 assert(!world.clear(-110,-210),'Pool water')
 assert.equal(geo.lots.length,47)
@@ -139,8 +175,8 @@ for(const duration of [.61,.99])for(const dir of [-1,1]){
 }
 assert(world.clear(...shade.at(0,0))&&world.ceiling(...shade.at(0,0))>3)
 assert(world.clear(...parking.at(0,0))&&world.ceiling(...parking.at(5.42,0))>3)
-assert.equal(world.solids.length,3138)
-assert(world.count+world.templates<520000&&world.templates>30000&&world.plants<40000)
+assert.equal(world.solids.length,4094)
+assert(world.count+world.templates<api.triangleCapacity()&&world.templates>30000&&world.plants<40000)
 for(const [i,[id]] of Object.entries(hostelPins)){
  const p=geo.lots.find(row=>row[0]===id)[2]
  for(const j of [0,1]){

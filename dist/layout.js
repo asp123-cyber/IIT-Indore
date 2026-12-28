@@ -97,7 +97,8 @@ export function arcadeLevel(x,z,previous){
 export function walkLevel(x,z){
  const [i,j]=vsb.site.inverse(x,z)
  if(Math.abs(i)<=34&&Math.abs(j)<=26){
-  if(Math.abs(i)>=19||Math.abs(j)<=6||Math.abs(i)<=10&&j<=10&&j>=-22)return .64
+  if(Math.abs(i)>=19&&Math.abs(i)<=33&&Math.abs(j)<=25||Math.abs(j)<=6||
+     Math.abs(i)<=4.5&&Math.abs(j)<=10||Math.abs(i)<=9&&j<=-10&&j>=-22)return .64
   if(Math.abs(i)<3.4&&j>10&&j<14)return .64-Math.max(0,j-12)*.25
   if(i>=3&&i<=11&&j>=10&&j<=12)return .64-(i-3)*.062
  }

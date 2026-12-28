@@ -1,3 +1,4 @@
+import {recreation} from './residence.js'
 import {frame,rise} from './layout.js'
 import {kit,rack,iron,oak,aluminium,chalk,slate} from './fittings.js'
 const pair=[-1,1],olive=0x91a641,graphite=0x585454
@@ -5,52 +6,28 @@ const pair=[-1,1],olive=0x91a641,graphite=0x585454
 // Wrap the walkable wings in the existing Visvesvaraya colours and roof details.
 // Only draw the exterior surfaces so the corridors and lobby remain open.
 export function visvesvaraya(lib,K){
- const {B,solid,floor,sub}=K,y=.64+7*rise
+ const {B,floor,sub}=K,y=.64+7*rise
  for(const s of pair){
   B(s*26,y,0,14.5,.54,50.25)
   B(s*26,y+.55,0,13.8,.11,49.5,0xb2b0a6)
-  solid(s*33,0,.06,50,y)
-  const outer=sub(s*33.04,0,-s*Math.PI/2)
-  lib.wall(...outer.at(-25,0),...outer.at(25,0),0,y,chalk,41,2.5,1.75)
  }
  B(0,y,0,38.44,.54,12.6)
  B(0,y+.55,0,37.8,.09,11.9,0xb7b3a9)
  // Cover the emergency stair landing behind the central corridor.
- B(0,y,-8,20.4,.54,4.2)
- B(0,y+.55,-8,19.8,.09,3.8,0xb7b3a9)
+ B(0,y,-8,9.4,.54,4.2)
+ B(0,y+.55,-8,8.8,.09,3.8,0xb7b3a9)
  for(const x of [-25,-7,7,24]){
   B(x,y+.64,0,9,.36,5,0x3d515e)
   for(let i=0;i<5;i++)B(x+i*1.8-3.6,y+1,0,.06,.035,5,aluminium)
  }
  B(-29,y+.65,0,4,2.9,5,olive)
  B(27,y+.65,0,4,3.3,6)
- // The central block has an open ground-floor entrance and a rear stairwell.
- function windows(k,width,n,first=0){
-  const step=width/n,w=step*.64
-  lib.wall(...k.at(-width/2,0),...k.at(width/2,0),.64+first*rise,(7-first)*rise,chalk,41,n/6,(7-first)/4)
-  lib.lod(185)
-  for(let i=0;i<n;i++){
-   const x=(i-(n-1)/2)*step,color=(i%6<3)?olive:graphite
-   for(let j=first;j<7;j++){
-    const Y=.64+j*rise+.83
-    const a=x-w*.5,b=x+w*.5
-    k.Q([a,Y,0],[a,Y,.41],[a,Y+1.81,.41],[a,Y+1.96,0],color)
-    k.Q([b,Y,0],[b,Y,.41],[b,Y+1.81,.41],[b,Y+1.96,0],color)
-    k.Q([a,Y+1.96,0],[b,Y+1.96,0],[b,Y+1.81,.41],[a,Y+1.81,.41],color)
-    k.face(x,Y+1.73,.412,w,.09,color)
-   }
-  }
-  lib.lod()
- }
+ // Room and corridor openings supply the façade. Keep the roof returns and corner trim.
  for(const angle of [0,Math.PI]){
   const side=sub(0,0,angle)
-  if(!angle)windows(side.sub(0,6.04,0),38,12,1)
   for(const s of pair){
-   if(angle)windows(side.sub(14.5*s,6.04,0),9,3)
-   windows(side.sub(18.96*s,15.5,s*Math.PI/2),19,6)
    const end=side.sub(s*26,25.04,0)
-   lib.wall(...end.at(-7,0),...end.at(7,0),0,y,chalk,19,.5,1.75)
-   end.B(s*6.4,0,.12,.61,y+.52,.21,olive)
+   end.B(s*6.75,0,.12,.36,y+.52,.21,olive)
    for(let f=0;f<8;f++)end.B(0,.14+rise*f,.14,13,.13,.28,graphite)
    side.B(s*29,y+.69,11,4,2,5)
   }
@@ -190,6 +167,8 @@ export function loungeInterior(lib,h,K){
 function furniture(K,h){
  const {B,solid,face,floor,plant,sub}=K
  const blue=0x345578,black=0x232931
+ if(h.index===24)recreation(K)
+ else{
  // Guard's desk, sign-in register, swivel chair and glazed notices.
  B(2.92,.66,-3.91,2.2,.82,.8,0x794532)
  B(2.92,1.48,-3.91,2.31,.086,.94,oak)
@@ -202,9 +181,12 @@ function furniture(K,h){
  floor(3.12,-3.8,.017,.36,1.602,0x79654b)
  B(3.1,1.08,-4.84,.56,.1,.55,black);B(3.1,1.09,-5.06,.54,.64,.11,black)
  B(3.1,.65,-4.84,.15,.45,.15,iron)
+ }
  const side=sub(8.68,-5.8,Math.PI*.5)
- side.face(-2.5,1.74,.085,2.2,1.44,chalk,40,[256,0,512,160])
- side.B(-2.5,1.7,.051,2.31,1.51,.04,oak)
+ if(h.index!==24){
+  side.face(-2.5,1.74,.085,2.2,1.44,chalk,40,[256,0,512,160])
+  side.B(-2.5,1.7,.051,2.31,1.51,.04,oak)
+ }
  // Vending cabinet, double-door fridge and chilled water station facing the central aisle.
  side.B(.2,.65,.54,1.27,2.12,.94,0x195689)
  side.face(.2,.67,1.019,1.22,2.06,chalk,40,[0,0,256,512])
@@ -213,19 +195,21 @@ function furniture(K,h){
  side.B(-1.02,1.9,.99,.86,.105,.034,black)
  side.B(-1.01,1.86,.976,.89,.045,.046,iron)
  side.solid(-.45,.52,2.58,1,2.8)
- for(let x of [1.65,2.58]){
-  side.B(x,.65,.53,.84,1.4,.79,aluminium)
-  side.B(x,1.35,.94,.68,.61,.042,0x1b4f84)
-  side.B(x,1.28,1.01,.76,.07,.21,iron)
-  for(let s of pair){
-   side.B(x+s*.15,1.57,1,.065,.135,.1,chalk)
-   side.B(x+s*.15,1.7,1,.086,.078,.11,s>0?blue:0xca4c41)
-   side.C(x+s*.18,2.07,.47,.072,.27,s<0?iron:0x3b7987,6)
-   side.C(x+s*.18,2.34,.47,.048,.047,slate,6)
+ if(h.index!==24){
+  for(let x of [1.65,2.58]){
+   side.B(x,.65,.53,.84,1.4,.79,aluminium)
+   side.B(x,1.35,.94,.68,.61,.042,0x1b4f84)
+   side.B(x,1.28,1.01,.76,.07,.21,iron)
+   for(let s of pair){
+    side.B(x+s*.15,1.57,1,.065,.135,.1,chalk)
+    side.B(x+s*.15,1.7,1,.086,.078,.11,s>0?blue:0xca4c41)
+    side.C(x+s*.18,2.07,.47,.072,.27,s<0?iron:0x3b7987,6)
+    side.C(x+s*.18,2.34,.47,.048,.047,slate,6)
+   }
   }
+  side.solid(2.1,.52,1.88,1,2.05)
+  side.floor(2.1,1.63,2.06,.93,.661,slate)
  }
- side.solid(2.1,.52,1.88,1,2.05)
- side.floor(2.1,1.63,2.06,.93,.661,slate)
  plant(7.9,.65,-10.1,1.35)
  function couch(k){
   k.B(0,.69,0,2.52,.27,.89,0x263a51)
@@ -241,6 +225,7 @@ function furniture(K,h){
  for(let s of pair)B(-5.81+s*.61,.65,-3.27,.09,.38,.72,iron)
  solid(-5.81,-3.27,1.66,.88,1.12)
  plant(-7.84,.65,-1,1.15)
+ if(h.index!==24){
  // Steel magazine rack and a central reading alcove.
  B(-2.77,.65,-3.29,1.03,1.15,.33,aluminium)
  sub(-2.77,-3.465,Math.PI).face(0,.87,0,.96,.79,chalk,40,[256,0,512,160])
@@ -249,6 +234,7 @@ function furniture(K,h){
   B(-2.77,.72+i*.323,-3.103,.99,.055,.071,iron)
  }
  solid(-2.77,-3.29,1.04,.41,1.79)
+ }
  // Table tennis court and treadmill along the back window.
  const table=sub(-5.4,-8.12,.1)
  table.B(0,1.38,0,2.74,.054,1.525,0x176164)

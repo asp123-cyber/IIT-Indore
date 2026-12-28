@@ -29,9 +29,10 @@ function chunks(api,world){
  for(let i=0;i<f.length;i+=20){
   let k=u[i+16]|0
   if(k>=5&&k<=14)continue
-  const x=floor(f[i]/64),z=floor(f[i+2]/64),far=sqrt(f[i+18])
-  let key=k<0?'water':(x+z*1024)+':'+far+':'+(k===1)
-  if(!batches.has(key))batches.set(key,{indices:[],far,water:k<0,land:k===1})
+  const far=sqrt(f[i+18]),cell=far<60?12:64
+  const x=floor(f[i]/cell),z=floor(f[i+2]/cell)
+  let key=k===54?'glazing':k<0?'water':(x+z*1024)+':'+far+':'+(k===1)
+  if(!batches.has(key))batches.set(key,{indices:[],far,water:k<0,glazing:k===54,land:k===1})
   batches.get(key).indices.push(i);count++
  }
  let vertices=new Float32Array(count*30),j=0
@@ -60,7 +61,7 @@ function draws(groups,cam,view,tx,ty,shadow,mirror){
  const mx=sqrt(1+tx*tx),my=sqrt(1+ty*ty),list=[]
  const [cx,cy,cz]=view.eye
  for(let g of groups){
-  if(g.water)continue
+  if(g.water||g.glazing)continue
   const x=g.x-cx,y=g.y-cy,z=g.z-cz,r=g.radius
   if(shadow){
    if(g.land||abs(x)>shadow+r+120||abs(z)>shadow+r+120)continue
@@ -165,9 +166,9 @@ export function accelerate(canvas,api,world){
  texture('waves',tex,true,true)
  gl.texImage2D(tex,0,gl.RGBA8,256,256,0,gl.RGBA,gl.UNSIGNED_BYTE,noise());gl.generateMipmap(tex)
  texture('atlas',array,true,true)
- gl.texStorage3D(array,10,gl.RGBA8,512,512,42)
+ gl.texStorage3D(array,10,gl.RGBA8,512,512,54)
  const layer=(k,data)=>gl.texSubImage3D(array,0,0,0,k,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,data)
- for(let k=1;k<=41;k++)if(k!==31)layer(k,pixels(k))
+ for(let k=1;k<=53;k++)if(k!==31&&(k<42||k>=46))layer(k,pixels(k))
  gl.generateMipmap(array)
  texture('relief',array,true,true)
  gl.texStorage3D(array,10,gl.RGBA8,512,512,6)
@@ -227,6 +228,7 @@ export function accelerate(canvas,api,world){
   m.vertices=null
  }
  const terrain=chunks(api,world),plants=groves(world,api)
+ const panes=terrain.groups.find(g=>g.glazing)
  const lake=terrain.groups.find(g=>g.water)
  const lamps=gl.createVertexArray()
  gl.bindVertexArray(lamps);buffer(new Float32Array(world.lights.flat()))
@@ -256,7 +258,8 @@ export function accelerate(canvas,api,world){
   // stay separated from the terrain in a 24-bit depth buffer.
   const ground=world.ground(cam.x,cam.z),altitude=max(0,cam.y-ground-75)
   const nearClip=max(.16,min(35,altitude*.06))
-  const common={...view,nearClip,light,sun,seconds,quality,slope:[tx,ty],mirror:false,viewport:[w,h],delta:[1/w,1/h]}
+  const mirrorY=reflect===2?cam.y-1.68:.3
+  const common={...view,mirrorY,nearClip,light,sun,seconds,quality,slope:[tx,ty],mirror:false,viewport:[w,h],delta:[1/w,1/h]}
   const counters={triangles:0,trees:0,tufts:0,passes:0,effective}
   function draw(cam,pass,params,level){
    const shadow=pass==='shadow',mirror=pass==='reflection'
@@ -311,18 +314,27 @@ export function accelerate(canvas,api,world){
    gl.enable(gl.DEPTH_TEST)
    draw(cam,pass,params,lod)
   }
-  const key=[w,h,light,q,lod,focus,...Object.values(cam)].join(',')
+  const key=[w,h,light,q,lod,focus,mirrorY,...Object.values(cam)].join(',')
   if(reflect&&(mirrorKey!==key||seconds-snapshot.reflectedAt>.12)){
-   const rig={...cam,y:.6-cam.y,pitch:-cam.pitch}
+   const rig={...cam,y:2*mirrorY-cam.y,pitch:-cam.pitch}
+   // Keep the reflection target out of its own sampler during this pass.
+   gl.activeTexture(gl.TEXTURE0+units.reflected);gl.bindTexture(tex,bed.color)
    render(reflected,rig,{...common,...camera(rig),mirror:true},'reflection')
+   gl.bindTexture(tex,reflected.color)
    mirrorKey=key;snapshot.reflectedAt=seconds
   }
   render(scene,cam,common,'main')
   gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,bed.fbo)
   gl.blitFramebuffer(0,0,w,h,0,0,bed.w,bed.h,gl.COLOR_BUFFER_BIT,gl.LINEAR)
   bind(scene)
-  use('water',{...common,hasMirror:reflect})
+  use('water',{...common,hasMirror:reflect===true})
   gl.bindVertexArray(terrain.vao);gl.drawArrays(gl.TRIANGLES,lake.first,lake.count);counters.triangles+=lake.count/3
+  if(panes&&hypot(cam.x-panes.x,cam.z-panes.z)<240){
+   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false)
+   use('terrain',common);gl.bindVertexArray(terrain.vao)
+   gl.drawArrays(gl.TRIANGLES,panes.first,panes.count);counters.triangles+=panes.count/3
+   gl.depthMask(true);gl.disable(gl.BLEND)
+  }
   if(light===2||hypot(cam.x-47,cam.z+33)<235){
    gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.depthMask(false)
    if(light===2){
@@ -345,7 +357,7 @@ export function accelerate(canvas,api,world){
   const shafts=light===2||!q||forward<.24?0:min(1,max(0,1.48-hypot(solar[0]-.5,solar[1]-.5)))
   bind(glow);use('glow',{...common,solar,shafts});full()
   bind(null);use('post',common);full()
-  snapshot={...counters,reflectedAt:snapshot.reflectedAt,width:w,height:h,mirror:reflect}
+  snapshot={...counters,reflectedAt:snapshot.reflectedAt,width:w,height:h,mirror:!!reflect}
   return snapshot
  }
  if(gl.getError()!==gl.NO_ERROR)throw Error('GPU resources unavailable')

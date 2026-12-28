@@ -80,9 +80,9 @@ export async function boot(){
   const [a,b,c,d]=vsbPose(level,where)
   dismount();deck=0;feature='';mode='walk';sport=-1;idx=24;vsbLevel=level
   const y=where==='entry'?1.81:2.32+level*rise
-  const tilt=where==='entry'?.13:where.startsWith('L')?.14:where.startsWith('R')?.27:where==='common'?-.115:-.075
+  const tilt=where==='entry'?.13:where.startsWith('L')?.14:where.startsWith('R')?.035:where==='common'?-.115:where==='view'?-.138:-.075
   const dest=vsb.site.point(c,y+Math.tan(tilt)*hypot(c-a,d-b),d)
-  frameView([...vsb.site.point(a,y,b),...dest],74)
+  frameView([...vsb.site.point(a,y,b),...dest],where.startsWith('R')?82:76)
  }
  let sport=-1
  function visitSport(n){
@@ -355,6 +355,8 @@ export async function boot(){
   const d=hypot(cam.x-115,cam.z+113,cam.y)
   const ahead=cos(cam.yaw)*(115-cam.x)+sin(cam.yaw)*(-113-cam.z)
   let reflects=d<(gpu?1530:706)&&(ahead> -56 || cam.pitch<-.73 || w/focus>2.3)
+  // Indoors reuse the lake reflection pass for the polished floor on this storey.
+  if(mode==='walk'&&abs(cam.y-2.32-vsbLevel*rise)<.01&&vsbFloor(...vsb.site.inverse(cam.x,cam.z),vsbLevel))reflects=2
   if(gpu){
    try{
     const result=gpu.frame(cam,quality,light,reduced.matches?0:time,focus,moving,reflects)

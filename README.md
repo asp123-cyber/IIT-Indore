@@ -4,7 +4,9 @@
 
 [Explore the Sports Complex](https://asp123-cyber.github.io/IIT-Indore/?place=11&sport=1). Choose a facility from the dropdown or use its arrows to follow the tour. You can walk from the main entrance to the badminton courts or turn down the passage for the gym, squash and pool. The building and outdoor facilities follow the supplied video. Court counts, distances and connections between cuts are approximate.
 
-VSB and BH07 are the same residence. Both names open one map pin across from HJB. The [VSB floor selector](https://asp123-cyber.github.io/IIT-Indore/?place=24&floor=1) covers ground through level 6. Each level has 20 rooms in the middle and 9 per wing. Use **Go to…** for rooms 01–38, L1–L6, four end stairs, emergency stairs or either wing. Changing floors beside a lift keeps you at the same lift. The mess is on G and the common room is directly above it on 1. Dimensions and room numbers interpret student sketches.
+VSB and BH07 are the same residence. Both names open one map pin across from HJB. The [VSB floor selector](https://asp123-cyber.github.io/IIT-Indore/?place=24&floor=1) covers ground through level 6. Each level has 20 rooms in the middle and 9 per wing. Use **Go to…** for rooms 01–38, L1–L6, four end stairs, emergency stairs or either wing. Changing floors beside a lift keeps you at the same lift. The mess is on G and the common room is directly above it on 1. Dimensions and room numbers are estimates based on the supplied plan.
+
+In VSB, choose **Go to… → Open view** for a landing with vertical pipes, side grilles and polished tiles. Try `?place=24&floor=4&zone=view&light=1` for golden hour or `?place=24&floor=2&zone=R1` to face room 201. Walk through the doorway to see both desks and beds. The furniture follows the room description. Four middle rooms per floor are ready for move-in and the other 34 have personal belongings. The security desk and illustrated CCTV monitors are in the ground-floor lobby. The first-floor lounge has vending machines, a fridge, seating, TVs, a carrom board and a foosball table. Carrom and foosball are display models. Table tennis and the treadmill have playable modes.
 
 The sports entrance leads to coolers and the pool on the left, with the gym and badminton on the right. Use the second front gate for squash.
 
@@ -51,7 +53,7 @@ Open [the local explorer](http://127.0.0.1:8033/). Use [the software renderer](h
 
 ### V3 renderer
 
-The GPU path reads the same 20-word triangle records and procedural nursery as the C renderer. The updated scene uses 473,145 static triangles, 32,634 shared prototype triangles and 35,808 plant placements. Trees are regenerated deterministically around the updated courtyards and paths. Actual submissions depend on frustum, view distance, altitude, field of view, movement and preset. `window.simrol.info` reports the main pass separately from that estimate.
+The GPU path reads the same 20-word triangle records and procedural nursery as the C renderer. The updated scene uses 628,897 static triangles, 32,634 shared prototype triangles and 35,808 plant placements. Trees are regenerated deterministically around the updated courtyards and paths. Actual submissions depend on frustum, view distance, altitude, field of view, movement and preset. `window.simrol.info` reports the main pass separately from that estimate.
 
 | Preset | Render limit | Near / wide shadow sizes | Ground cover range | Still reflection scale |
 | --- | --- | --- | --- | --- |
@@ -96,6 +98,7 @@ The earlier south J. C. Bose label on way 1369519125 remains searchable as a sep
 | dist/air.js | Depth-tested drifting leaves, petals and pollen |
 | dist/materials.js | Generated textures and botanical silhouettes |
 | dist/layout.js | Positions, walking levels and overview cameras for the hostels and food stops |
+| dist/vsb.js, dist/residence.js | VSB floor plan, stairs, lifts, bedrooms, security and recreation furniture |
 | dist/activities.js | Cycle controls, table tennis and treadmill sessions |
 | dist/halls.js, dist/cafes.js | Residence courtyards, interiors, canteens and parking |
 | dist/fittings.js, dist/graphics.js | Shared props and texture sheets |

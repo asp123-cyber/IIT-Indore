@@ -28,7 +28,7 @@ export function activities(s,clear){
  const pressed=new Set()
  const level=$('vsbLevel'),spot=$('vsbSpot')
  for(let n=0;n<=6;n++)level.add(new Option(n?'Floor '+n:'Ground',n))
- for(const [key,name] of Object.entries({entry:'Entrance',middle:'Middle corridor',left:'Left wing',right:'Right wing',mess:'Mess · G',common:'Common room · 1'}))spot.add(new Option(name,key))
+ for(const [key,name] of Object.entries({entry:'Entrance',lobby:'Central lobby',view:'Open view',middle:'Middle corridor',left:'Left wing',right:'Right wing',mess:'Mess · G',common:'Common room · 1'}))spot.add(new Option(name,key))
  for(let i=1;i<=6;i++)spot.add(new Option('Lift L'+i+' · '+(i<3?'Mess':i<5?'Right':'Left'),'L'+i))
  for(let i=1;i<=5;i++)spot.add(new Option(i===5?'Emergency stairs':'Stairs '+i,'S'+i))
  for(let i=1;i<=38;i++)spot.add(new Option('Room '+String(i).padStart(2,'0'),'R'+i))

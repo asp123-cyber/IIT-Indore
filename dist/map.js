@@ -28,7 +28,7 @@ export function atlas(s,icon){
   let color=/pond|Lake|Pool/.test(name)?'#549da8':/Ground|ground/.test(name)?'#719561':name.includes('Parking')?'#718277':'#dcdac4'
   let mark=Object.values(hostelPins).find(entry=>entry[0]===id)
   if(id===vsb.id){
-   for(const [x,z,w,d] of [[-26,0,14,50],[26,0,14,50],[0,0,38,12],[0,-14,18,16],[0,8,20,4]])
+   for(const [x,z,w,d] of [[-26,0,14,50],[26,0,14,50],[0,0,38,12],[0,-8,9,4],[0,-16,18,12],[0,8,9,4]])
     poly(vsb.site.rect(x,z,w,d),mark[1]+'c9','#233528',1.3)
    continue
   }

@@ -14,7 +14,7 @@ export function inside(x,z,p){
  }return hit
 }
 export function build(api,geo,dem){
- const r=random(),offset=api.address(-1),F=new Float32Array(api.memory.buffer,offset,520000*20),I=new Uint32Array(F.buffer,offset,F.length)
+ const r=random(),offset=api.address(-1),F=new Float32Array(api.memory.buffer,offset,api.triangleCapacity()*20),I=new Uint32Array(F.buffer,offset,F.length)
  let plants=0,cursor=0,limit=2600,start=0
  const roofs=[],solids=[],obstacles=[],routes=[],instances=[],meshes=[],lights=[]
  function ground(x,z){
@@ -47,7 +47,9 @@ export function build(api,geo,dem){
    let a=points[i],b=points[(i+1)%4],l=i%2?d:w
    wall(...a,...b,y,h,col,k,u||l/(k===2?11:19),v||h/(k===2?11:15))
   }
-  quad(...points.map(([x,z])=>[x,y+h,z]),k?roof:col,0,.93)
+  // The wood and cloth swatches wrap right across desks and made beds.
+  const wrap=k===49||k===50
+  quad(...points.map(([x,z])=>[x,y+h,z]),k&&!wrap?roof:col,wrap?k:0,.93)
   if(y>1)quad(...points.map(([x,z])=>[x,y,z]),0x99958d,0,.23)
  }
  function cyl(x,y,z,R,h,col,n=12,k=0,startA=0,span=tau){

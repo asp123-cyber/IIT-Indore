@@ -125,7 +125,9 @@ void main(){
 }`
 const surface=input+atmosphere+shadow+`
 uniform sampler2DArray relief;
-uniform sampler2D pools;
+uniform sampler2D pools,reflected;
+uniform vec2 viewport;
+uniform float mirrorY;
 uniform bool mirror;
 out vec4 pixel;
 vec3 materialNormal(vec3 n,vec2 xy,vec2 st){
@@ -152,15 +154,22 @@ void main(){
  float distanceToEye=length(V);V/=distanceToEye;
  vec3 n=normalize(cross(dFdx(pos),dFdy(pos)));
  if(dot(n,V)<0.)n=-n;
- bool leaf=cutout(k),blade=k>=42,wood=k==32,grass=k==1,glass=k==2;
+ if(k==54){
+  float edge=pow5(1.-sat(dot(V,n)));
+  vec3 gleam=sky(reflect(-V,n),true);
+  float sheen=1.-smoothstep(.01,.085,abs(uv.x+.38*uv.y-.68));
+  pixel=vec4(.695*mix(vec3(.70,.85,.92),gleam,.64),.08+.32*edge+.07*sheen);
+  return;
+ }
+ bool leaf=cutout(k),blade=k>=42&&k<=45,wood=k==32,grass=k==1,glass=k==2;
  bool stone=k==0&&color.r>.56;
  vec2 st=stone?vec2(pos.x*.23+pos.z*.21,pos.y*.33+pos.z*.064):uv;
- bool signboard=(k>=20&&k<=30&&k!=27)||(k>=37&&k<=40);
- vec4 paint=texture(atlas,vec3(st,float(stone?36:clamp(k,0,41))),signboard?-3.2:leaf?-.46:-.31);
- if(mirror&&pos.y<.294)discard;
+ bool signboard=(k>=20&&k<=30&&k!=27)||(k>=37&&k<=40)||k==48||k==53;
+ vec4 paint=texture(atlas,vec3(st,float(stone?36:clamp(k,0,53))),signboard?-3.2:leaf?-.46:-.31);
+ if(mirror&&pos.y<mirrorY+.025)discard;
  if(leaf&&paint.a<.395)discard;
  vec3 albedo=color;
- if(k!=31&&k<42&&(k!=0||stone))albedo*=paint.rgb;
+ if(k!=31&&!blade&&(k!=0||stone))albedo*=paint.rgb;
  float rough=glass?.14:.69;
  if(leaf){
   albedo/=max(.78,paint.a);
@@ -254,6 +263,13 @@ void main(){
  if(light==2)air=vec3(.482,.407,.634);
  air+=vec3(.21,.118,.008)*pow(sat(dot(-V,sun)),6.);
  vec3 result=mix(sqrt(max(radiance,vec3(0.))),air,fog);
+ if(k==46&&!mirror&&mirrorY>.5&&abs(pos.y-mirrorY)<.025){
+  vec2 hit=gl_FragCoord.xy/viewport;
+  hit.y=1.-hit.y;
+  vec3 image=texture(reflected,hit).rgb/.695;
+  float polish=color.r<.75?.48:.125;
+  result=mix(result,image,polish*(1.-.68*sat(V.y)));
+ }
  pixel=vec4(result*.695,1.);
 }`
 const skyFS=head+atmosphere+`
@@ -377,7 +393,8 @@ vec3 antialias(vec3 center){
 float occlusion(){
  float z=depth(uv);
  if(z>190.||quality==0)return 1.;
- float radius=clamp(.45/(z*delta.y),2.5,15.);
+ // At walking distances a broad kernel leaves halos on thin grilles and furniture.
+ float radius=clamp(.45/(z*delta.y),2.5,mix(5.,15.,smoothstep(4.,18.,z)));
  float sum=0.;
  for(int i=0;i<4;i++){
   float a=float(i)*2.4;
@@ -388,7 +405,7 @@ float occlusion(){
   vec2 tap=smoothstep(vec2(bias),vec2(.14+bias),rise)*(1.-smoothstep(vec2(.57),vec2(2.1),rise));
   sum+=(tap.x+tap.y)*smoothstep(.01,.092,a1+a2);
  }
- return 1.-sum*.067;
+ return 1.-sum*mix(.035,.067,smoothstep(4.,18.,z));
 }
 void main(){
  vec3 c=antialias(texture(scene,uv).rgb)*occlusion()/.695;

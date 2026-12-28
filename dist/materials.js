@@ -1,5 +1,5 @@
 import {sportsAtlas} from './sports.js'
-import {graphics} from './graphics.js'
+import {graphics,residenceGraphics} from './graphics.js'
 import {plantAtlas} from './botany.js'
 // Surface atlas, generated botanical cutouts and façades. All textures have mip chains.
 export function random(seed=39014){
@@ -118,4 +118,5 @@ export async function textures(api) {
  sign(28,'VINDHYACHAL GUEST HOUSE')
  sign(29,'HEALTH CENTRE');sportsAtlas(g);save(30)
  graphics(g,save)
+ residenceGraphics(g,save,random(710))
 }

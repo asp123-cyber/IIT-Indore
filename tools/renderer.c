@@ -10,7 +10,9 @@ typedef unsigned char B;
 #define MAP 3072
 #define FINE 1536
 #define DENSITY 13.f
-#define MAXTRI 520000
+#define MAXTRI 700000
+#define GLAZING 54
+API int triangleCapacity(void){return MAXTRI;}
 typedef struct {float x,y,z,u,v;} Point;
 typedef struct {Point p[3]; U color; int tex; float light,far,near; } Triangle;
 typedef struct {float x,y,q,u,v,h;} Proj;
@@ -19,7 +21,7 @@ static Triangle tris[MAXTRI];
 static float depth[W*H], shade[MAP*MAP],nearShade[FINE*FINE],*shadowTarget;
 static float nearX,nearZ;
 static U buffer[W*H], reflection[960*625], sky[4096*1024];
-static U tex[42][350000];
+static U tex[GLAZING][350000];
 static int n,w,h,ww,hh,tod,fast,livingPass;
 static U cached[W*H],graded[W*H];
 static float zcache[W*H];
@@ -41,6 +43,7 @@ static Cluster groups[MAXTRI/GROUP+1];
 static int grouped;
 static float cx,cy,cz,ca,sa,cb,sb,focus,midX,midY,offx,offz,sx,sz,tm,zoom;
 static int mir;
+static float mirrorY;
 static float hazeScale;
 static int rippling,reflecting;
 API U address(int id){
@@ -162,7 +165,7 @@ static U water(int i,int j,float x,float z,float dist,int lake){
  float angle=sat(1-level+.054f*ripple);
  float fresnel=.24f+.65f*angle*angle+.048f*b;
  U ref;
- if(lake&&reflecting){
+ if(lake&&reflecting==1){
   int rx=clamp((int)(i*(fast?.33333f:.5f)+ww*(.0022f*c+.003f*e)),0,ww-1);
   int ry=clamp((int)(j*(fast?.33333f:.5f)+hh*ripple*(.019f+.007f*level)),0,hh-1);
   ref=reflection[ry*ww+rx];
@@ -206,7 +209,7 @@ static void scan(Proj a,Proj b,Proj c,Triangle *tr,int lighting){
  }
  float direct=absf(tr->light);
  int level=0;
- if(k>0&&k!=31){
+ if(k>0&&k!=31&&k!=GLAZING){
   float pw=(a.q+b.q+c.q)/3;
   float footprint=(absf(du-dq*a.u/a.q)+absf(dv-dq*a.v/a.q))*512/(absf(pw)+.0001f);
   level=clamp((int)__builtin_floorf(__builtin_sqrtf(footprint)*1.6f-1.32f),0,cut?5:k>=16?3:6);
@@ -227,13 +230,19 @@ static void scan(Proj a,Proj b,Proj c,Triangle *tr,int lighting){
    if(q<=depth[idx]&&!rippling)continue;
    if(rippling&&q<depth[idx])continue;
    float d=1/q,uu=u*d,vv=v*d;
+   if(mir&&reflecting==2&&cy+yy*d>mirrorY-.025f)continue;
+   if(k==GLAZING){
+    float edge=absf(uu+.38f*vv-.68f);
+    buffer[idx]=blend(buffer[idx],tod==2?0xff77534b:0xfff7e6cb,.07f+.10f*sat(1-edge*14));
+    continue;
+   }
    U value=k>0&&k!=31?sample(k,uu,vv,level):0xffffffff;
    if(cut&&value>>24<106)continue;
    depth[idx]=q;
    if(!mir&&!livingPass&&k<32)lawn[idx]=(k==1&&tr->light<0);
    float px=(x-midX)/focus;
    float X=cx+(ca*ray-sa*px)*d,Z=cz+(sa*ray+ca*px)*d,Y=cy+yy*d;
-   if(mir)Y=.60f-Y;
+   if(mir)Y=2*mirrorY-Y;
    if(k<0){buffer[idx]=water(x,y,X,Z,d,k==-1);continue;}
    RGB tx=unpack(value);
    float sun=d<590?lightAt(X,Y,Z):1;
@@ -297,6 +306,17 @@ static void scan(Proj a,Proj b,Proj c,Triangle *tr,int lighting){
     if(glass&&tx.r>47&&tx.g>94){r+=147;g+=94;b+=38;}
     if(lit){r=255;g=223;b=140;}
    }
+   if(direct>1.1f&&!cut&&!lit){
+    // Keep the indirect ceiling light in shaded rooms and at night.
+    float fill=tod==2?.52f:.30f;
+    r+=fill*mat.r*tx.r/255;g+=fill*mat.g*tx.g/266;b+=fill*mat.b*tx.b/286;
+   }
+   if(!mir&&k==46&&reflecting==2&&absf(Y-mirrorY)<.025f){
+    int rx=clamp(x*ww/w,0,ww-1),ry=clamp(y*hh/h,0,hh-1);
+    RGB image=unpack(reflection[ry*ww+rx]);
+    float polish=(mat.r<192?.48f:.125f)*(1-.68f*sat(-yy));
+    r=mix(r,image.r,polish);g=mix(g,image.g,polish);b=mix(b,image.b,polish);
+   }
    float fd=d*hazeScale;float fog=sat(fd*(tod==0?.00094f:.00127f));fog=fog*(1.13f-.36f*fog)+.18f*sat((d-1500)/1150);
    if(tod==0){r=mix(r,161,fog);g=mix(g,205,fog);b=mix(b,232,fog);}
    if(tod==1){r=mix(r,235,fog);g=mix(g,195,fog);b=mix(b,182,fog);}
@@ -349,7 +369,7 @@ API void contact(float x,float z){
  for(int i=0;i<FINE*FINE;i++)nearShade[i]=-500;
  for(int i=0;i<n;i++){
   Triangle *tr=tris+i;
-  if(tr->tex<0||tr->light<0||tr->near>0||(tr->tex>=5&&tr->tex<=14))continue;
+  if(tr->tex==GLAZING||tr->tex<0||tr->light<0||tr->near>0||(tr->tex>=5&&tr->tex<=14))continue;
   shadowFace(tr,nearX,nearZ,DENSITY);
  }
  for(int i=0;i<np;i++){
@@ -375,7 +395,7 @@ API void bake(int num,float x,float z,int mode){
  for(int i=0;i<MAP*MAP;i++)shade[i]=-500;
  for(int i=0;i<num;i++){
   Triangle *tr=tris+i;
-  if(tr->tex<0||tr->light<0||tr->near>0)continue;
+  if(tr->tex==GLAZING||tr->tex<0||tr->light<0||tr->near>0)continue;
   shadowFace(tr,offx,offz,zoom);
  }
  contact(x,z);
@@ -384,7 +404,7 @@ static void project(Triangle *tr,float tanx,float tany){
   Proj pts[6],a[4];int code=31,clip=0;
   for(int j=0;j<3;j++){
    Point p=tr->p[j];
-   float X=p.x-cx,Z=p.z-cz,Y=(mir?.6f-p.y:p.y)-cy;
+   float X=p.x-cx,Z=p.z-cz,Y=(mir?2*mirrorY-p.y:p.y)-cy;
    float F=X*ca+Z*sa,R=-X*sa+Z*ca,up=Y*cb-F*sb,D=Y*sb+F*cb;
    int bits=(D<.16f)|((R<-D*tanx)<<1)|((R>D*tanx)<<2)|((up<-D*tany)<<3)|((up>D*tany)<<4);
    clip|=bits&1;code&=bits;
@@ -487,14 +507,17 @@ static void meadow(void){
  }
 }
 
+// Blend clear panes after opaque surfaces and foliage, including on idle frames.
+static int panes[2048],paneCount;
 static void draw(int count){
+ if(!mir&&!rippling)paneCount=0;
  float tanx=midX/focus,tany=midY/focus;
  if(!rippling)for(int i=0;i<w*h;i++){depth[i]=0;lawn[i]=0;}
  float marginX=__builtin_sqrtf(1+tanx*tanx),marginY=__builtin_sqrtf(1+tany*tany);
  for(int i=rippling?count-160:0;i<count;i++){
   if(!rippling&&i%GROUP==0){
    Cluster g=groups[i/GROUP];
-   float x=g.x-cx,z=g.z-cz,y=(mir?.6f-g.y:g.y)-cy;
+   float x=g.x-cx,z=g.z-cz,y=(mir?2*mirrorY-g.y:g.y)-cy;
    float r=z*ca-x*sa,d=x*ca+z*sa,t=d*cb+y*sb;
    if((mir&&!g.reflect)||x*x+z*z+cy*cy>g.far||t+g.r<.15f||absf(r)>t*tanx+g.r*marginX||absf(y*cb-d*sb)>t*tany+g.r*marginY){i+=GROUP-1;continue;}
   }
@@ -503,6 +526,10 @@ static void draw(int count){
   float ox=tr->p[0].x-cx,oz=tr->p[0].z-cz;
   float dd=ox*ox+oz*oz+cy*cy;
   if(dd>tr->far||dd<tr->near)continue;
+  if(tr->tex==GLAZING){
+   if(!mir&&!rippling&&paneCount<2048)panes[paneCount++]=i;
+   continue;
+  }
   if(w<970&&dd>480*480&&tr->tex>=5&&tr->tex<15&&mir)continue;
   if(!mir&&nearby[i])continue;
   if(tr->tex>=5&&tr->tex<15){
@@ -580,14 +607,16 @@ static void finish(void){
 }
 static void living(void){
  details=0;
- livingPass=1;meadow();branches();livingPass=0;finish();
+ livingPass=1;meadow();branches();livingPass=0;
+ for(int i=0;i<paneCount;i++)project(tris+panes[i],midX/focus,midY/focus);
+ finish();
 }
 
 API void frame(int width,int height,float x,float y,float z,float co,float si,float cp,float sp,float f,float t,int refl,int moving){
  fast=moving;
  cx=x;cy=y;cz=z;ca=co;sa=si;cb=cp;sb=sp;tm=t;
  hazeScale=1/(1+max(cy-32,0)*.0045f);rippling=0;
- reflecting=refl;
+ reflecting=refl;mirrorY=refl==2?cy-1.68f:.3f;
  if(refl){
   int divisor=fast?3:2;mir=1;ww=w=clamp(width/divisor,1,960);hh=h=clamp(height/divisor,1,625);focus=f/divisor;midX=w*.5f;midY=h*.5f;
   draw(n);
