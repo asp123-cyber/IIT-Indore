@@ -284,6 +284,21 @@ void main(){
   radiance+=warm*albedo*albedo*(.65*apron+.29*spot+1.34*cone);
   if(k==31)radiance=warm*2.3;
  }
+ // Repeated downlights and a softer wash over each seminar stage.
+ if(abs(tone-1.7)<.001){
+  vec2 h=vec2(mod(pos.x-421.5,20.)-10.,pos.z-(pos.x>461.5?76.:71.));
+  vec3 warm=vec3(1.,.82,.62);
+  if(h.y<23.5){
+   vec2 d=fract(vec2(h.x/2.68,(h.y-2.5)/3.1)+.5)-.5;
+   float wall=abs(h.x)-9.8;
+   float along=5.84*(fract((h.y-4.45)/5.84+.5)-.5);
+   float cone=exp(-2.5*wall*wall-along*along-.48*abs(pos.y-3.7));
+   float wash=exp(-.028*h.x*h.x-.13*(h.y-2.)*(h.y-2.));
+   radiance*=.73+.17*loft;
+   radiance+=albedo*albedo*warm*(.28*exp(-10.*dot(d,d))+.52*wash+1.36*cone);
+  }
+  if(k==31)radiance=warm*2.3;
+ }
  // Soft ceiling and sky reflections on stainless lift doors and handrails.
  if(metal&&!mirror){
   vec3 R=reflect(-V,n);

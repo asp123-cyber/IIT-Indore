@@ -1,4 +1,5 @@
-import {buildNalanda,keyboard,forecourt,glassGate} from './nalanda.js'
+import {seminarFront,buildSeminars} from './seminar.js'
+import {buildNalanda,forecourt,glassGate} from './nalanda.js'
 import {kit} from './fittings.js'
 import {frame} from './layout.js'
 import {academic,academicSites} from './academic.js'
@@ -267,7 +268,7 @@ export function architecture(lib,geo){
   }
   B(0,4,1,9,.26,2.8,ink)
   B(0,4.25,2.3,9,.09,.18,bronze)
-  face(0,4.37,2.31,8.8,.98,white,id,id===23?[0,450,512,512]:undefined)
+  face(0,4.37,2.31,8.8,.98,white,id,id===23?[0,450,512,512]:[0,0,512,128])
   B(0,4.3,2.21,9,1.14,.16,bronze)
   for(const s of [-1,1]){
    B(s*3.56,0,.74,.36,4.1,.36,bronze)
@@ -345,10 +346,14 @@ export function architecture(lib,geo){
   for(let i=1;i<p.length;i++){
    const a=p[i-1],b=p[i],w=length(a,b),k=edge(a,b)
    const entry=lecture&&i===8,west=aud&&i===18
-   const keyboardBay=!aud&&!lecture&&i>=p.length-2
+   const glazed=!aud&&!lecture&&i>=22
    if(aud&&i>=8&&i<=17){
     lib.interior(true)
     gallery(a,b,inset(a),inset(b),i)
+    lib.interior(false)
+   }else if(glazed){
+    lib.interior(true)
+    seminarFront(k,w,i)
     lib.interior(false)
    }else{
     const door=entry||west,end=west?inset(a):b
@@ -358,15 +363,9 @@ export function architecture(lib,geo){
      edge(end,b).solid(0,0,length(end,b),.5,h)
     }
     wall(...a,...b,door?4.1:0,door?h-4.1:h,aud?ivory:white,lecture?18:0,w/18,1,.86)
-    if(!door)k.solid(0,0,w,keyboardBay?.32:1.1,h)
+    if(!door)k.solid(0,0,w,1.1,h)
    }
-   if(!aud&&!lecture){
-    // Last two bays of the Seminar Hall overlook the Nalanda entrance.
-    if(keyboardBay){
-     lib.interior(true)
-     keyboard(k,w)
-     lib.interior(false)
-    }
+   if(!aud&&!lecture&&!glazed){
     for(let j=0;j<round(w/3);j++)for(const y of [2.4,5.1,7.8]){
      const x=w*((j+.5)/round(w/3)-.5)
      k.face(x,y,.04,1.91,.49,ink)
@@ -417,7 +416,7 @@ export function architecture(lib,geo){
     const rib=([x,z])=>[x+(452-x)*j*.095,h+.05,z+(78-z)*j*.095]
     lib.beam(rib(p[i-1]),rib(p[i]),.15,0xc7c5c0)
    }
-   collider(452,95,43,39,h)
+   buildSeminars(lib,p)
   }
  }
  strip(370,114,380,106,5.5,.155,0xe5dac6,4)

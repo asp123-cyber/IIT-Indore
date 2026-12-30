@@ -1,3 +1,4 @@
+import {seminarViews} from './seminar.js'
 import {nalandaStep,nalandaViews} from './nalanda.js'
 import {academicSites,levelY,bays,podStep,stairCentre} from './academic.js'
 import {libraryDisplay,libraryY,libraryStep,inLibrary,libraryRooms,libraryPose} from './library.js'
@@ -15,7 +16,7 @@ const $=id=>document.getElementById(id)
 const {sin,cos,hypot,atan2,abs,max,min,PI}=Math
 export async function boot(){
  let [wasm,geo,dem]=await Promise.all([
-  fetch('render.wasm?v=nalanda1').then(t=>t.arrayBuffer()).then(t=>WebAssembly.instantiate(t,{})),
+  fetch('render.wasm?v=seminar1').then(t=>t.arrayBuffer()).then(t=>WebAssembly.instantiate(t,{})),
   fetch('campus.json').then(t=>t.json()),fetch('terrain.bin').then(t=>t.arrayBuffer())])
  let api=wasm.instance.exports,canvas=$('view'),g,gpu,info={},quality=2,scaleGPU=.86,frames=[],then=0
  await textures(api)
@@ -140,12 +141,13 @@ export async function boot(){
   })
   return academicIndex>=0
  }
- function visitNalanda(zone){
-  const view=nalandaViews[zone]
-  if(!Object.hasOwn(nalandaViews,zone))return
+ function visitVenue(index,zone){
+  const views=index===6?seminarViews:nalandaViews
+  if(!Object.hasOwn(views,zone))return
+  const view=views[zone]
   closeInspection();sport=academicIndex=-1;feature=''
   academicFloor=libraryLevel=deck=vsbLevel=suiteLevel=0
-  idx=5;mode='walk'
+  idx=index;mode='walk'
   frameView(view,zone==='balcony'?84:zone==='keyboard'?66:76)
  }
  function visitAcademic(i,n=0,room=-1){
@@ -274,7 +276,7 @@ export async function boot(){
   stop()
   if(m==='fly'){
    mode=m
-   if(academicIndex>=0||idx===1||idx===5||vsbLevel||suiteLevel||sport>=0||deck||idx===7||idx===firstCafe+7||inRoom(residenceAt(idx),cam))return jump(idx,false)
+   if(academicIndex>=0||idx===1||idx===5||idx===6||vsbLevel||suiteLevel||sport>=0||deck||idx===7||idx===firstCafe+7||inRoom(residenceAt(idx),cam))return jump(idx,false)
    const b={...cam,y:max(cam.y+14,world.ceiling(cam.x,cam.z)+4),pitch:-.21}
    if(reduced.matches)Object.assign(cam,b)
    else transition={a:{...cam},b,t:performance.now(),duration:700,lift:0}
@@ -282,7 +284,7 @@ export async function boot(){
    mode=m
    let x=cam.x,z=cam.z
    if(idx===3||idx===4)return visitAcademic(idx===4?5:0)
-   if(idx===5)return visitNalanda('entry')
+   if(idx===5||idx===6)return visitVenue(idx,'entry')
    if(idx===1)return visitLibrary(0,'entry')
    if(idx===11)return visitSport(0)
    if(idx===24)return visitVSB(0,'entry')
@@ -445,6 +447,8 @@ export async function boot(){
     if(idx!==1){idx=1;update()}
    }else if(hall){
     if(idx!==hall.index){idx=hall.index;update()}
+   }else if(mode==='walk'&&world.inSeminar(cam.x,cam.z)){
+    if(idx!==6){idx=6;update()}
    }else if(mode==='walk'&&cam.x>446&&cam.x<489&&cam.z>135&&cam.z<165){
     // The forecourt lies closer to the Seminar Hall pin than Nalanda's centre.
     if(idx!==5){idx=5;update()}
@@ -495,7 +499,7 @@ export async function boot(){
   const ahead=cos(cam.yaw)*(115-cam.x)+sin(cam.yaw)*(-113-cam.z)
   let reflects=d<(gpu?1530:706)&&(ahead> -56 || cam.pitch<-.73 || w/focus>2.3)
   // Indoors reuse the lake reflection pass for the polished floor on this storey.
-  if(mode==='walk'&&world.inFoyer(cam.x,cam.z))reflects=2
+  if(mode==='walk'&&(world.inFoyer(cam.x,cam.z)||(world.inSeminar(cam.x,cam.z)&&cam.y<1.85)))reflects=2
   if(idx===1&&mode==='walk'&&abs(cam.y-libraryY(libraryLevel)-1.68)<.02&&inLibrary(...lrc.inverse(cam.x,cam.z)))reflects=2
   if(mode==='walk'&&abs(cam.y-2.32-vsbLevel*rise)<.01&&vsbFloor(...vsb.site.inverse(cam.x,cam.z),vsbLevel))reflects=2
   if(gpu){
@@ -541,7 +545,7 @@ export async function boot(){
   }
   requestAnimationFrame(tick)
  }
- const state={visitNalanda,visitAcademic,campuses,get academicIndex(){return academicIndex},get academicFloor(){return academicFloor},inspectLibrary,get libraryView(){return libraryView},visitLibrary,get libraryLevel(){return libraryLevel},visitVSB,get vsbLevel(){return vsbLevel},visitSuite,get suiteLevel(){return suiteLevel},visitSport,get sport(){return sport},visitDining,get deck(){return deck},geo,cam,world,station,showFeature,get feature(){return feature},keys,stick,control,jump,disturb,manual,stop,travel,visitRoom,
+ const state={visitVenue,visitAcademic,campuses,get academicIndex(){return academicIndex},get academicFloor(){return academicFloor},inspectLibrary,get libraryView(){return libraryView},visitLibrary,get libraryLevel(){return libraryLevel},visitVSB,get vsbLevel(){return vsbLevel},visitSuite,get suiteLevel(){return suiteLevel},visitSport,get sport(){return sport},visitDining,get deck(){return deck},geo,cam,world,station,showFeature,get feature(){return feature},keys,stick,control,jump,disturb,manual,stop,travel,visitRoom,
   get area(){return area},
   toggleArea(){jump(idx,true,false,!area)},
   get info(){return info},get quality(){return quality},
@@ -565,7 +569,7 @@ export async function boot(){
  const sceneMode=query.get('mode')
  if((idx===3||idx===4)&&(query.has('floor')||sceneMode==='walk'))
   visitAcademic(idx===4?5:Math.max(0,'ABCDE'.indexOf(query.get('pod')||'A')),Number(query.get('floor'))||0,Number(query.get('room')??-1))
- if(idx===5&&(sceneMode==='walk'||query.has('zone')))visitNalanda(query.get('zone')||'entry')
+ if((idx===5||idx===6)&&(sceneMode==='walk'||query.has('zone')))visitVenue(idx,query.get('zone')||'entry')
  if(idx===1&&query.has('floor'))visitLibrary(+query.get('floor'),query.get('zone'))
  if(idx===1&&query.has('view'))inspectLibrary(query.get('view'))
  if(idx===11&&query.has('sport'))visitSport(Number(query.get('sport')))

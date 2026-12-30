@@ -17,12 +17,12 @@ const hash=x=>createHash('sha256').update(x).digest('hex')
 const rounded=x=>hash(JSON.stringify(x,(k,n)=>typeof n==='number'?Math.round(n*1e6)/1e6:n))
 assert.equal(hash(file('campus.json')),'da7a7d363c59610cd0503485cb1f43f4af80b26419f4789b3c869433a923679c')
 assert.equal(hash(file('terrain.bin')),'581c1b9c7594c15d98a8532bb8e88e2e950ed2cd24040bd271d7c512d6b26117')
-assert.equal(hash(file('places.js').toString().replaceAll('\r','')),'f967925ff27e4f9f50251b277f71f1a00aea1dad55a1254fa3795396bcd34ff5')
+assert.equal(hash(file('places.js').toString().replaceAll('\r','')),'8ceb83a325fd44d30caf6fec18b87eec93db1c8af0717c61ac7edfb848392263')
 assert.equal(world.meshes.length,30)
 assert.equal(world.instances.length,world.plants)
 assert.ok(!world.clear(47,-33),'Fountain collision')
-assert.equal(rounded(world.instances),'7ae6cbe50e7234200f86d98c7ffd63866d31ce25e9a4bdf493fd9c390ca11f9a')
-assert.equal(rounded(world.solids),'337f831e2ec5428fc893ce09b6e9e3148832b7c8647a114b84466529f21ac71f')
+assert.equal(rounded(world.instances),'b3ae3d529da72d7b394cdbe87066f1666eaa5b3df3d6beea5a77decf5a686151')
+assert.equal(rounded(world.solids),'de4a2fa3ba71fd40c874f9026d848ce3112874b49a0df1d0fcc204015dfd6fed')
 import {academicSites,bays,stairCentre,podStep,levelY} from '../dist/academic.js'
 assert.equal(academicSites(geo).length,6)
 assert(!world.clear(384,56.2)&&!world.clear(410,177),'Closed rear elevations')
@@ -36,6 +36,36 @@ route(404,110,424,116)
 route(424,116,440,130)
 route(440,130,450,153)
 import {nalandaStep,nalandaViews} from '../dist/nalanda.js'
+import {seminars,seminarViews} from '../dist/seminar.js'
+for(const [name,[x,y,z]] of Object.entries(seminarViews)){
+ assert(world.clear(x,z),name+' arrival')
+ assert(Math.abs(world.floor(x,z)+1.68-y)<.02,name+' eye height')
+}
+function seminarRoute(points){
+ let [x,z]=points[0],y=world.floor(x,z)
+ for(const [X,Z] of points.slice(1)){
+  const n=Math.ceil(Math.hypot(X-x,Z-z)/.1)
+  for(let i=1;i<=n;i++){
+   const u=x+(X-x)*i/n,v=z+(Z-z)*i/n,h=world.floor(u,v)
+   assert(world.clear(u,v),'Seminar passage '+[u,v])
+   assert(Math.abs(h-y)<.2,'Seminar step '+[u,v,y,h])
+   y=h
+  }
+  x=X;z=Z
+ }
+}
+for(const [outer,inner] of [[[445,119.9],[455,109]],[[438.7,112.4],[445.5,102]]]){
+ assert(!world.inSeminar(...outer)&&world.inSeminar(...inner))
+ seminarRoute([outer,inner,[451.5,102]])
+}
+for(const {site:{x,z}} of seminars){
+ const aisle=z+18.8,front=z+5.87,lobby=z+27.5
+ for(const side of [-1,1]){
+  const a=x+side*2.84
+  seminarRoute([[451.5,102],[451.5,lobby],[x,lobby],[x,aisle],[a,aisle],[a,front],[x,front],[x,z+2.6]])
+  assert(!world.clear(x,z+12.6),'Seat bank collision')
+ }
+}
 assert.equal(world.keyboards.length,2)
 for(const {site} of world.keyboards){
  let y=.165
@@ -105,7 +135,7 @@ for(let q=0;q<4;q++){
 }
 import {mph,walkLevel,lrc,lrcDeck,messSite,arcadeLevel,deckHeight,halls,cafes,areaPose,shade,parking,walks,residenceAt} from '../dist/layout.js'
 import {places,hostelPins,anchors,firstCafe} from '../dist/places.js'
-assert(world.count>1100000&&world.count<1460000)
+assert(world.count>1100000&&world.count<1500000)
 import {sportsViews} from '../dist/sports.js'
 for(const {name,p:[x,z]} of sportsViews)assert(world.clear(x,z),name+' arrival')
 function route(x,z,X,Z){
@@ -349,7 +379,7 @@ for(const duration of [.61,.99])for(const dir of [-1,1]){
 }
 assert(world.clear(...shade.at(0,0))&&world.ceiling(...shade.at(0,0))>3)
 assert(world.clear(...parking.at(0,0))&&world.ceiling(...parking.at(5.42,0))>3)
-assert.equal(world.solids.length,18149)
+assert.equal(world.solids.length,18280)
 assert(world.count+world.templates<api.triangleCapacity()&&world.templates>30000&&world.plants<40000)
 import {suiteFloors,suiteY,suiteStairHeight,suitePose} from '../dist/suites.js'
 import {suiteFloor} from '../dist/layout.js'
@@ -510,4 +540,4 @@ for(let mode of [0,1,2]){
  api.ripple(0)
  assert(actual.every((v,i)=>v===snapshot[i]),'Animation left stale pixels')
 }
-console.log('All 38 camera pairs, Nalanda stage and balcony, 5 library floors, 8 walk-through hostels, 204 furnished sets, 9 food stops, covered walk, courts, table tennis, collision, water, lighting and animation replay checks passed.')
+console.log('All 38 camera pairs, 3 seminar halls, Nalanda stage and balcony, 5 library floors, 8 walk-through hostels, 204 furnished sets, 9 food stops, covered walk, courts, table tennis, collision, water, lighting and animation replay checks passed.')

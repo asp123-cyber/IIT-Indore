@@ -1,3 +1,4 @@
+import {seminars} from './seminar.js'
 import {bays,labels} from './academic.js'
 import {libraryPlan,libraryRooms,libraryStops} from './library.js'
 import {isSuite,suiteFloors} from './suites.js'
@@ -88,8 +89,11 @@ export function activities(s,clear){
  $('sportNext').onclick=()=>visit(s.sport+1)
  const pod=$('podSelect'),acLift=$('academicLevel'),acRoom=$('academicRoom')
  s.campuses.slice(0,5).forEach((q,i)=>pod.add(new Option(q.name,i)))
- const auditorium=$('nalandaSpot')
- auditorium.onchange=()=>{clear();s.visitNalanda(auditorium.value);auditorium.value='';auditorium.blur()}
+ const auditorium=$('nalandaSpot'),seminar=$('seminarSpot')
+ for(const {name} of seminars)seminar.add(new Option(name,name.toLowerCase()))
+ for(const sel of [auditorium,seminar])sel.onchange=()=>{
+  clear();s.visitVenue(s.idx,sel.value);sel.value='';sel.blur()
+ }
  const choose=()=>s.idx===4?5:Math.max(0,+pod.value)
  pod.onchange=()=>{clear();s.visitAcademic(choose(),s.academicFloor);pod.blur()}
  acLift.onchange=()=>{clear();s.visitAcademic(choose(),+acLift.value);acLift.blur()}
@@ -291,6 +295,7 @@ export function activities(s,clear){
   facility.hidden=$('sportPrev').hidden=$('sportNext').hidden=!sports
   if(sports&&+facility.value!==s.sport)facility.value=s.sport
   auditorium.hidden=s.idx!==5
+  seminar.hidden=s.idx!==6
   pod.hidden=s.idx!==3
   acLift.hidden=acRoom.hidden=s.idx!==3&&s.idx!==4
   if(!acLift.hidden){

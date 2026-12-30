@@ -28,6 +28,10 @@ Pages loads the modules in `dist`. Both public HTML entry points open the same a
 
 ## Explore
 
+### Seminar Hall Complex
+
+Select **Seminar Hall Complex → Walk**. Enter either pair of glass doors beside the keyboard steps. Cross the open lobby and follow the signs for Gargi, Maitreyi or Kalidas. Each hall has 200 red seats, two stepped aisles and a curtained stage with a blank screen. **Go to…** also takes you directly to the lobby or each hall. The interiors and seating counts are approximations within the mapped building footprint.
+
 ### Nalanda Auditorium
 
 Select **Nalanda Auditorium → Walk**. The open ramp and stairs lead to the glass doors. The two keyboard installations face them from the Seminar Hall wall. Use **Go to…** for the entrance, keyboard steps, foyer, stalls, balcony or stage. To walk to the balcony, take the long side staircase from the front crossover near the stage.

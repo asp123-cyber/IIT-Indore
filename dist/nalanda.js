@@ -170,24 +170,13 @@ export function buildNalanda(lib,doorA,doorB){
  // Narrow upholstered backs, black head pads and shared arms. Only submit
  // the detailed rows near the auditorium.
  lib.lod(68)
- function seat(x,z,y){
-  const chair=sub(x,z,Math.atan(-.014*x))
-  const {B,face,Q}=chair
-  B(0,y+.33,-.04,.59,.145,.51,0xc83e2b)
-  B(0,y+.02,.16,.46,.32,.23,black)
-  B(0,y+.37,.22,.59,.66,.125,0xa82f22)
-  face(0,y+.74,.286,.32,.25,black)
-  face(0,y+.74,.154,.32,.25,black)
-  Q([-.34,y+.6,-.25],[-.25,y+.6,-.25],[-.25,y+.6,.26],[-.34,y+.6,.26],black)
-  face(-.295,y+.33,-.25,.09,.27,black)
- }
  for(const center of banks)for(let i=0;i<12;i++){
   const x=center+(i-5.5)*.68
   for(let j=0;j<16;j++){
    const z=start+j*pitch-bow(x)
-   seat(x,z,stalls(z))
+   auditoriumSeat(k,x,z,stalls(z))
   }
-  for(let j=0;j<7;j++)seat(x,27.43+j*1.26-bow(x),6.62+j*.32)
+  for(let j=0;j<7;j++)auditoriumSeat(k,x,27.43+j*1.26-bow(x),6.62+j*.32)
  }
  lib.lod(115)
  slab(0,18,34,44,16.3,0xffecd8)
@@ -200,6 +189,18 @@ export function buildNalanda(lib,doorA,doorB){
  }
  lib.interior(false);lib.lod()
 }
+
+export function auditoriumSeat(k,x,z,y){
+  const chair=k.sub(x,z,Math.atan(-.014*x))
+  const {B,face,Q}=chair
+  B(0,y+.33,-.04,.59,.145,.51,0xc83e2b)
+  B(0,y+.02,.16,.46,.32,.23,black)
+  B(0,y+.37,.22,.59,.66,.125,0xa82f22)
+  face(0,y+.74,.286,.32,.25,black)
+  face(0,y+.74,.154,.32,.25,black)
+  Q([-.34,y+.6,-.25],[-.25,y+.6,-.25],[-.25,y+.6,.26],[-.34,y+.6,.26],black)
+  face(-.295,y+.33,-.25,.09,.27,black)
+ }
 
 // A pair of outward-open glass leaves. The clear opening and the side
 // panels use the same dimensions for the walk and for the rendered frame.
