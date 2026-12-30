@@ -1,3 +1,4 @@
+import {nalandaStep} from './nalanda.js'
 import {dining} from './cafes.js'
 import {walkLevel,lrc,cafes} from './layout.js'
 import {nursery} from './botany.js'
@@ -29,7 +30,7 @@ export function build(api,geo,dem){
   if(cursor>=F.length)throw Error('Geometry budget exceeded')
   let i=cursor;cursor+=20
   for(let p of [a,b,c]){F[i++]=p[0];F[i++]=p[1]+offsetY;F[i++]=p[2];F[i++]=p[3]||0;F[i++]=p[4]||0}
-  I[i++]=col>>16|col&65280|(col&255)<<16;I[i++]=k;F[i++]=room?1.12+abs(L)*.18:L;F[i++]=limit**2;F[i]=start**2
+  I[i++]=col>>16|col&65280|(col&255)<<16;I[i++]=k;F[i++]=room==='auditorium'?1.6:room?1.12+abs(L)*.18:L;F[i++]=limit**2;F[i]=start**2
  }
  function quad(a,b,c,d,col=0xffffff,k=0,L=.84,u=1,v=1){
   a=[...a,0,0];b=[...b,u,0];c=[...c,u,v];d=[...d,0,v]
@@ -203,9 +204,9 @@ export function build(api,geo,dem){
  }
  const ranges=[]
  const libraryMark=id=>ranges.push({id,first:cursor/20})
- const foyer=[]
+ const foyer=[],keyboards=[]
  const inFoyer=(x,z)=>x>=393&&x<=457&&z>=104&&z<=161&&inside(x,z,foyer)
- const places={foyer,libraryMark,storey:(n=null,y=0)=>{layer=n;offsetY=y},tri,quad,box,cyl,beam,plane,wall,strip,lamp,lod,tree,collider,band,ground,obstacles,roofs,interior:v=>room=v}
+ const places={foyer,keyboards,libraryMark,storey:(n=null,y=0)=>{layer=n;offsetY=y},tri,quad,box,cyl,beam,plane,wall,strip,lamp,lod,tree,collider,band,ground,obstacles,roofs,interior:v=>room=v}
  architecture(places,geo)
  dining(places)
  function onLot(x,z,pad=0,level=0){
@@ -341,6 +342,8 @@ export function build(api,geo,dem){
  nursery(api,tri,quad,()=>cursor/20,random,meshes)
  if(cursor>F.length)throw Error('Geometry budget exceeded')
  const floor=(x,z)=>{
+  const surface=nalandaStep(x,z,.18,keyboards)
+  if(surface!=null)return surface
   if(inFoyer(x,z))return .18
   let d=hypot(x-X,z-Z)
   if(x>190&&x<735&&z<79&&z>-580)return walkLevel(x,z)??ground(x,z)+.115
@@ -358,5 +361,5 @@ export function build(api,geo,dem){
    if(abs(a*o.c+b*o.s)<o.w+1.5&&abs(b*o.c-a*o.s)<o.d+1.5)height=max(height,o.h)
   }return height
  }
- return {inFoyer,ranges,count,plants,meshes,instances,lights,fountain,templates:cursor/20-count,ground,floor,clear,ceiling,solids}
+ return {inFoyer,keyboards,ranges,count,plants,meshes,instances,lights,fountain,templates:cursor/20-count,ground,floor,clear,ceiling,solids}
 }

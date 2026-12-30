@@ -17,12 +17,12 @@ const hash=x=>createHash('sha256').update(x).digest('hex')
 const rounded=x=>hash(JSON.stringify(x,(k,n)=>typeof n==='number'?Math.round(n*1e6)/1e6:n))
 assert.equal(hash(file('campus.json')),'da7a7d363c59610cd0503485cb1f43f4af80b26419f4789b3c869433a923679c')
 assert.equal(hash(file('terrain.bin')),'581c1b9c7594c15d98a8532bb8e88e2e950ed2cd24040bd271d7c512d6b26117')
-assert.equal(hash(file('places.js').toString().replaceAll('\r','')),'b616dc9a50e7dd00b334339da907bff856f919b0be9a0d1d3ff80446b4835f1d')
+assert.equal(hash(file('places.js').toString().replaceAll('\r','')),'f967925ff27e4f9f50251b277f71f1a00aea1dad55a1254fa3795396bcd34ff5')
 assert.equal(world.meshes.length,30)
 assert.equal(world.instances.length,world.plants)
 assert.ok(!world.clear(47,-33),'Fountain collision')
-assert.equal(rounded(world.instances),'ef2ede42a768ff763cecfcf629ca19fe76646983d04163c9a2fe64027ccef37d')
-assert.equal(rounded(world.solids),'f7fd486b4b4a241ee35e64441fa4aad559b285f6da87cc4372535665c2af667e')
+assert.equal(rounded(world.instances),'4fc714ea85d5ab4a278cd0fdf161c2b1d323dfcba3d6a5401efafb36e656fc80')
+assert.equal(rounded(world.solids),'b40461d8b5d7ba94ef7f377bf3b7c3a2c0a48eca8c5136c5e15822f5d479f622')
 import {academicSites,bays,stairCentre,podStep,levelY} from '../dist/academic.js'
 assert.equal(academicSites(geo).length,6)
 assert(!world.clear(384,56.2)&&!world.clear(410,177),'Closed rear elevations')
@@ -35,6 +35,52 @@ route(384,102,408,101)
 route(404,110,424,116)
 route(424,116,440,130)
 route(440,130,450,153)
+import {nalandaStep,nalandaViews} from '../dist/nalanda.js'
+assert.equal(world.keyboards.length,2)
+for(const {site} of world.keyboards){
+ let y=.66
+ for(let j=0;j<4;j++){
+  const [x,z]=site.at(0,2.36-.56*j)
+  assert(world.clear(x,z))
+  const height=world.floor(x,z)
+  assert(Math.abs(height-y-.27)<.01,'Keyboard tread')
+  y=height
+ }
+}
+for(const [name,[x,y,z]] of Object.entries(nalandaViews)){
+ assert(world.clear(x,z),name)
+ const level=nalandaStep(x,z,y-1.68,world.keyboards)
+ assert(Math.abs((level??world.floor(x,z))+1.68-y)<.01,name+' eye height')
+}
+// Test both approaches and the full loop through the auditorium, including
+// the two intersecting levels at the balcony and the central stage stairs.
+{
+ const local=(u,v)=>[399+(v-u)*Math.SQRT1_2,162-(v+u)*Math.SQRT1_2]
+ const path=[[476,152.5],[466,152.5],[466,143],[459,143],[453,136.35],[445.5,139.4],
+  ...[[-6,50],[0,50],[0,30],[4.8,30],[4.8,8],[0,8],[0,2],[0,8],[15.8,8],[15.8,37.6],[4.8,37.6],[4.8,25.7],[0,25.7]].map(p=>local(...p))]
+ let y=.115
+ function follow(points){
+  for(let j=1;j<points.length;j++){
+   const [a,b]=points[j-1],[c,d]=points[j]
+   for(let i=1;i<=250;i++){
+    const x=a+(c-a)*i/250,z=b+(d-b)*i/250
+    const step=nalandaStep(x,z,y,world.keyboards)
+    assert(world.clear(x,z)&&step!==null,'Nalanda passage '+[x,z])
+    const height=step??world.floor(x,z)
+    assert(Math.abs(height-y)<.4,'Nalanda discontinuity '+[x,z])
+    y=height
+   }
+  }
+ }
+ follow(path)
+ assert.equal(y,6.3)
+ follow(path.reverse())
+ assert(Math.abs(y-.115)<.01)
+ assert.equal(nalandaStep(...local(0,24.9),6.3),null,'Balcony rail')
+ assert.equal(nalandaStep(...local(0,10.8)),null,'Seat back')
+ assert(!world.clear(463.1,162.7),'Fountain')
+}
+
 assert(world.inFoyer(400,110)&&!world.inFoyer(384,110))
 assert(!world.instances.some(([,x,,z])=>world.inFoyer(x,z)),'Keep the foyer clear of trees')
 for(const site of academicSites(geo)){
@@ -55,7 +101,7 @@ for(let q=0;q<4;q++){
 }
 import {mph,walkLevel,lrc,lrcDeck,messSite,arcadeLevel,deckHeight,halls,cafes,areaPose,shade,parking,walks,residenceAt} from '../dist/layout.js'
 import {places,hostelPins,anchors,firstCafe} from '../dist/places.js'
-assert(world.count>1100000&&world.count<1415000)
+assert(world.count>1100000&&world.count<1460000)
 import {sportsViews} from '../dist/sports.js'
 for(const {name,p:[x,z]} of sportsViews)assert(world.clear(x,z),name+' arrival')
 function route(x,z,X,Z){
@@ -299,7 +345,7 @@ for(const duration of [.61,.99])for(const dir of [-1,1]){
 }
 assert(world.clear(...shade.at(0,0))&&world.ceiling(...shade.at(0,0))>3)
 assert(world.clear(...parking.at(0,0))&&world.ceiling(...parking.at(5.42,0))>3)
-assert.equal(world.solids.length,18130)
+assert.equal(world.solids.length,18147)
 assert(world.count+world.templates<api.triangleCapacity()&&world.templates>30000&&world.plants<40000)
 import {suiteFloors,suiteY,suiteStairHeight,suitePose} from '../dist/suites.js'
 import {suiteFloor} from '../dist/layout.js'
@@ -460,4 +506,4 @@ for(let mode of [0,1,2]){
  api.ripple(0)
  assert(actual.every((v,i)=>v===snapshot[i]),'Animation left stale pixels')
 }
-console.log('All 38 camera pairs, 5 library floors, 8 walk-through hostels, 204 furnished sets, 9 food stops, covered walk, courts, table tennis, collision, water, lighting and animation replay checks passed.')
+console.log('All 38 camera pairs, Nalanda stage and balcony, 5 library floors, 8 walk-through hostels, 204 furnished sets, 9 food stops, covered walk, courts, table tennis, collision, water, lighting and animation replay checks passed.')

@@ -70,6 +70,12 @@ body.clean :is(#perspective,#restore,.osm,#musicStatus),body:has(dialog[open]) #
 <div id="activities" class="capsule" hidden>
  <select hidden id="podSelect" aria-label="Academic POD"><option disabled selected value="">POD</option></select>
  <select hidden id="academicLevel" aria-label="Academic lift"><option disabled selected value="">Lift</option><option value="0">Ground</option><option value="1">First floor</option><option value="2">Second floor</option></select>
+ <select hidden id="nalandaSpot" aria-label="Nalanda destination">
+  <option disabled selected value="">Go to…</option>
+  <option value="entry">Entrance &amp; fountain</option><option value="keyboard">Keyboard steps</option>
+  <option value="foyer">Glass foyer</option><option value="stalls">Auditorium</option>
+  <option value="balcony">Balcony</option><option value="stage">Stage</option>
+ </select>
  <select hidden id="academicRoom" aria-label="Academic room"><option disabled selected value="">Go to…</option></select>
  <select hidden id="libraryLevel" aria-label="Library floor"></select>
  <select hidden id="librarySpot" aria-label="Library destination"><option value="" disabled selected>Go to…</option></select>
@@ -146,7 +152,7 @@ body.clean :is(#perspective,#restore,.osm,#musicStatus),body:has(dialog[open]) #
  Tap the scene to hide or show controls
 </section><small id="loadText">Preparing the 3D campus</small><div></div></div>
 <script type="importmap">
-{"imports":{"./places.js":"./places.js?v=foyer1","./shaders.js":"./shaders.js?v=foyer1","./gpu.js":"./gpu.js?v=foyer1","./music.js":"./music.js?v=foyer1","./world.js":"./world.js?v=foyer1","./cafes.js":"./cafes.js?v=coffee1","./map.js":"./map.js?v=coffee1","./academic.js":"./academic.js?v=foyer1","./activities.js":"./activities.js?v=foyer1","./scene.js":"./scene.js?v=foyer1","./app.js":"./app.js?v=foyer1","./architecture.js":"./architecture.js?v=foyer1","./layout.js":"./layout.js?v=coffee1","./materials.js":"./materials.js?v=foyer1","./mess.js":"./mess.js?v=mph1"}}
+{"imports":{"./nalanda.js":"./nalanda.js?v=nalanda1","./places.js":"./places.js?v=nalanda1","./shaders.js":"./shaders.js?v=nalanda1","./gpu.js":"./gpu.js?v=nalanda1","./music.js":"./music.js?v=nalanda1","./world.js":"./world.js?v=nalanda1","./cafes.js":"./cafes.js?v=coffee1","./map.js":"./map.js?v=coffee1","./academic.js":"./academic.js?v=nalanda1","./activities.js":"./activities.js?v=nalanda1","./scene.js":"./scene.js?v=nalanda1","./app.js":"./app.js?v=nalanda1","./architecture.js":"./architecture.js?v=nalanda1","./layout.js":"./layout.js?v=coffee1","./materials.js":"./materials.js?v=nalanda1","./mess.js":"./mess.js?v=mph1"}}
 </script>
-<script type="module" src="app.js?v=foyer1"></script>
+<script type="module" src="app.js?v=nalanda1"></script>
 </body></html>

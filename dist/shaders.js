@@ -154,10 +154,14 @@ void main(){
  float distanceToEye=length(V);V/=distanceToEye;
  vec3 n=normalize(cross(dFdx(pos),dFdy(pos)));
  if(dot(n,V)<0.)n=-n;
- if(k==54){
+ if(k==54||k==57){
   float edge=pow5(1.-sat(dot(V,n)));
   vec3 gleam=sky(reflect(-V,n),true);
   float sheen=1.-smoothstep(.01,.085,abs(uv.x+.38*uv.y-.68));
+  if(k==57){
+   pixel=vec4(mix(color*(light==2?.56:.94),gleam,.075+.19*edge+.08*sheen),.74+.12*edge);
+   return;
+  }
   pixel=vec4(.695*mix(vec3(.70,.85,.92),gleam,.64),.08+.32*edge+.07*sheen);
   return;
  }
@@ -262,6 +266,23 @@ void main(){
  if(!leaf&&!blade&&tone>1.10&&k!=31){
   float fill=(.47+.14*loft)*(.8+.2*smoothstep(.66,1.28,pos.y));
   radiance+=albedo*albedo*vec3(1.,.92,.83)*fill*(night>.5?.98:.76);
+ }
+ // Nalanda uses a separate interior tone for the stage wash, rows of
+ // downlights and the paired sconces on its acoustic walls.
+ if(abs(tone-1.6)<.001){
+  vec2 d=pos.xz-vec2(399.,162.);
+  vec2 h=vec2(-d.x-d.y,d.x-d.y)*.70710678;
+  vec2 grid=vec2(h.x/3.,(h.y+.007*h.x*h.x-1.)/3.9);
+  vec2 offset=fract(grid+.5)-.5;
+  float spot=exp(-11.*dot(offset,offset));
+  float apron=exp(-.024*dot(h-vec2(0.,2.),h-vec2(0.,2.)));
+  float wall=abs(abs(h.x)-17.);
+  float along=5.*abs(fract(h.y/5.+.5)-.5);
+  float cone=exp(-2.8*wall*wall-along*along-.42*abs(pos.y-3.7));
+  vec3 warm=vec3(1.,.78,.54);
+  radiance*=.74+.23*loft;
+  radiance+=warm*albedo*albedo*(.65*apron+.29*spot+1.34*cone);
+  if(k==31)radiance=warm*2.3;
  }
  // Soft ceiling and sky reflections on stainless lift doors and handrails.
  if(metal&&!mirror){

@@ -32,10 +32,11 @@ function chunks(api,world){
   if(k>=5&&k<=14)continue
   const far=sqrt(f[i+18]),cell=far<60?12:64
   const x=floor(f[i]/cell),z=floor(f[i+2]/cell)
-  let key=k===54?'glazing:'+x+':'+z:k<0?'water':(x+z*1024)+':'+far+':'+(k===1)
+  const glazing=k===54||k===57
+  let key=glazing?'glazing:'+x+':'+z:k<0?'water':(x+z*1024)+':'+far+':'+(k===1)
   const library=i>=begin&&i<end
   if(library)key='library:'+key
-  if(!batches.has(key))batches.set(key,{indices:[],library,far,water:k<0,glazing:k===54,land:k===1})
+  if(!batches.has(key))batches.set(key,{indices:[],library,far,water:k<0,glazing,land:k===1})
   batches.get(key).indices.push(i);count++
  }
  let vertices=new Float32Array(count*30),j=0
@@ -340,7 +341,7 @@ export function accelerate(canvas,api,world){
   if(glazing.length){
    gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false)
    use('terrain',common);gl.bindVertexArray(terrain.vao)
-   for(const panes of glazing)if(hypot(cam.x-panes.x,cam.z-panes.z)<240){
+   for(const panes of glazing)if(hypot(cam.x-panes.x,cam.z-panes.z)<500){
     gl.drawArrays(gl.TRIANGLES,panes.first,panes.count);counters.triangles+=panes.count/3
    }
    gl.depthMask(true);gl.disable(gl.BLEND)

@@ -1,3 +1,4 @@
+import {buildNalanda,keyboard,forecourt} from './nalanda.js'
 import {kit} from './fittings.js'
 import {frame} from './layout.js'
 import {academic,academicSites} from './academic.js'
@@ -266,7 +267,7 @@ export function architecture(lib,geo){
   }
   B(0,4,1,9,.26,2.8,ink)
   B(0,4.25,2.3,9,.09,.18,bronze)
-  face(0,4.37,2.31,8.8,.98,white,id)
+  face(0,4.37,2.31,8.8,.98,white,id,id===23?[0,450,512,512]:undefined)
   B(0,4.3,2.21,9,1.14,.16,bronze)
   for(const s of [-1,1])solid(s*3.56,.74,.36,.36,4)
  }
@@ -275,37 +276,47 @@ export function architecture(lib,geo){
  function gallery(a,b,A,D,i){
   const w=length(a,b),k=edge(a,b),back=edge(A,D),v=length(A,D)
   const point=([x,z],y)=>[x,y,z]
-  quad(...[a,b,D,A].map(p=>point(p,15)),ivory)
+  quad(...[a,b,D,A].map(p=>point(p,21.55)),ivory)
   const corners=[a,b,D,A].map(p=>point(p,.18))
   const center=[(a[0]+b[0]+A[0]+D[0])/4,.18,(a[1]+b[1]+A[1]+D[1])/4]
   const tile=([x,y,z])=>[x,y,z,x/3,z/3]
   for(let j=0;j<4;j++)tri(tile(corners[j]),tile(corners[(j+1)%4]),tile(center),[0xd1bfa7,0xf4e8d4,0x524d4b,0xf4e8d4][j],46,.92)
-  back.face(0,0,0,v,15,ivory)
-  back.solid(0,0,v,.4,16)
-  for(const y of [.18,2.8,6.1])back.face(0,y,.04,v,.13,bronze)
+  if(i===12){
+   back.face(0,3.5,0,v,18.1,ivory)
+   back.face(0,3.7,.08,5,.59,white,23,[0,450,512,512])
+   for(const s of [-1,1])back.B(s*(v/2-.1),0,0,.2,3.5,.28,ink)
+  }else{
+   back.face(0,0,0,v,21.6,ivory)
+   back.solid(0,0,v,.4,22)
+   for(const y of [.18,2.8])back.face(0,y,.04,v,.13,bronze)
+  }
+  back.face(0,6.1,.04,v,.13,bronze)
   if(i===16)back.face(0,2.95,.08,v*.94,2.98,white,22,[0,256,512,512])
   if(i%2)for(let j=0;j<10;j++)back.face(0,6.7+j*.6,.07,v,.21,0xa87954)
   back.face(0,5.9,.74,v,.27,stone)
   back.Q([-v/2,5.9,0],[v/2,5.9,0],[v/2,5.9,.74],[-v/2,5.9,.74],stone)
   back.face(0,6.17,.7,v,1.14,white,54)
   back.face(0,7.31,.7,v,.08,ink)
-  if(i===16)entrance(k,w,23)
+  if(i===16||i===10)entrance(k,w,23)
   else{
    k.face(0,0,0,w,4.1,0x7693a6,2,[2,4,250,210])
    k.solid(0,0,w,.35,22.7)
   }
   k.face(0,4.1,0,w,1,stone)
-  k.face(0,14.8,0,w,7.9,white)
-  const palette=[0x12bed3,0xf08b36,0xb8304b,0xc0d943,0x1eacd4,0xffce44]
-  const n=round(w/.82)
+  if(i===8||i===9)keyboard(k,i===8?6.5:w)
+  const palette=[0x0cbedd,0xf58924,0xad1236,0xcadc29,0x009cd1,0xffc80c,0x263847]
+  const n=round(w/.84)
   for(let j=0;j<n;j++){
    const x=w*((j+.5)/n-.5)
-   k.face(x,5.1,0,w/n,9.7,palette[(i*5+j)%6])
-   k.face(x-w/(2*n)+.025,5.1,-.025,.055,9.7,ink)
+   for(let r=0;r<5;r++){
+    const tint=palette[(i*5+j+(r===3?2:r%2))%palette.length]
+    k.face(x,5.1+r*3.29,0,w/n,3.29,tint,57)
+   }
+   k.face(x-w/(2*n)+.025,5.1,0,.058,16.45,ink)
   }
-  for(let j=0;j<=4;j++)k.face(0,5.1+j*2.4,-.04,w,.085,ink)
+  for(let j=0;j<=5;j++)k.face(0,5.1+j*3.29,0,w,.105,ink)
   for(const x of [-w/2,0]){
-   if(i===16&&x===0)continue
+   if((i===16||i===10)&&x===0)continue
    k.C(x,0,-.39,.34,4.8,bronze,8)
    k.solid(x,-.39,.68,.68,5)
   }
@@ -314,7 +325,7 @@ export function architecture(lib,geo){
  }
  for(const [,name,outline] of lots){
   const aud=name.startsWith('Nalanda'),lecture=name.startsWith('Lecture')
-  const h=aud?22.7:lecture?16.1:14.2,c=aud?[413,143]:lecture?[379,78]:[452,95]
+  const h=aud?22.7:lecture?16.1:9.7,c=aud?[413,143]:lecture?[379,78]:[452,95]
   const p=outline.slice()
   if(lecture){
    p[7]=[378,99.5];p[8]=[390,96.5]
@@ -342,11 +353,27 @@ export function architecture(lib,geo){
      wall(...end,...b,0,4.1,white)
      edge(end,b).solid(0,0,length(end,b),.5,h)
     }
-    wall(...a,...b,door?4.1:0,door?h-4.1:h,aud?ivory:white,aud?0:18,w/18,1,.86)
+    wall(...a,...b,door?4.1:0,door?h-4.1:h,aud?ivory:white,lecture?18:0,w/18,1,.86)
     if(!door)k.solid(0,0,w,1.1,h)
+   }
+   if(!aud&&!lecture){
+    for(let j=0;j<round(w/3);j++)for(const y of [2.4,5.1,7.8]){
+     const x=w*((j+.5)/round(w/3)-.5)
+     k.face(x,y,.04,1.91,.49,ink)
+     k.face(x,y,-.04,1.91,.49,ink)
+    }
    }
    wall(...a,...b,h-1.17,1.43,stone)
    tri([c[0],h,c[1]],[a[0],h,a[1]],[b[0],h,b[1]],0xe4e1d8,0,.91)
+  }
+  if(aud){
+   // Blue curtain wall and the narrow returns on the road-facing elevation.
+   const rear=edge(p[1],p[2])
+   rear.face(0,2,.09,24,18,0x5b7993,2)
+   for(const s of [-1,1]){
+    rear.B(s*12.4,0,.23,.8,22,.64,white)
+    for(let j=0;j<3;j++)rear.face(s*(16+j*1.2),1,.1,.86,20,steel,2)
+   }
   }
   if(lecture){
    academic(lib,sites[5],5)
@@ -359,11 +386,13 @@ export function architecture(lib,geo){
    plane(384,95.8,5,6.5,.18,ivory,46)
    plane(384,95.8,5,6.5,4.08,ivory)
   }else if(aud){
+   buildNalanda(lib,inset(p[11]),inset(p[12]))
+   forecourt(lib)
    const curve=p.slice(7,18)
    lib.foyer.push(...curve,...curve.map(inset).reverse())
-   obstacles.push([419,131,77,60],[384,104,20,14])
+   obstacles.push([419,131,77,60],[384,104,20,14],[461,146,33,27])
    const end=inset(p[7])
-   wall(...p[7],...end,0,15,ivory)
+   wall(...p[7],...end,0,21.6,ivory)
    edge(p[7],end).solid(0,0,length(p[7],end),.45,15)
    // Paving follows the bend to the Seminar Hall instead of filling the lawn.
    const other=lots.find(v=>v[1].startsWith('Seminar'))[2].slice(-8)
@@ -373,6 +402,11 @@ export function architecture(lib,geo){
     quad(at(path[j-1]),at(path[j]),at(other[j]),at(other[j-1]),0xe5dac6,4,.9,3,3)
    }
   }else{
+   // Low stepped roof ribs echo the curved seminar wing below the high glass.
+   for(let i=21;i<p.length;i++)for(let j=1;j<7;j++){
+    const rib=([x,z])=>[x+(452-x)*j*.095,h+.05,z+(78-z)*j*.095]
+    lib.beam(rib(p[i-1]),rib(p[i]),.15,0xc7c5c0)
+   }
    collider(452,95,43,39,h)
   }
  }

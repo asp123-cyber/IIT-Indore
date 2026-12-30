@@ -70,7 +70,7 @@ export async function textures(api) {
   new Uint8ClampedArray(api.memory.buffer,api.address(k),w*h*4).set(g.getImageData(0,0,w,h).data)
   if(k>=0)api.mipmaps(k)
  }
- await Promise.all([[22,'gate-signs'],[-2,'sky'],[1,'aerial_grass_rock'],[3,'asphalt_02'],[4,'concrete_pavement_02'],[15,'grass_path_2']].map(async ([id,name])=>{
+ await Promise.all([[23,'nalanda'],[22,'gate-signs'],[-2,'sky'],[1,'aerial_grass_rock'],[3,'asphalt_02'],[4,'concrete_pavement_02'],[15,'grass_path_2']].map(async ([id,name])=>{
    let pic=new Image();pic.src='media/'+name+'.jpg';await pic.decode()
    canvas.width=pic.width;canvas.height=pic.height;g.drawImage(pic,0,0);save(id)
  }))
@@ -136,7 +136,7 @@ export async function textures(api) {
  function sign(id,text,color='#f5f0e9',ink='#253950'){
   rect(0,0,512,512,color);g.save();g.scale(1,8);g.font='bold 42px Arial';g.textAlign='center';g.fillStyle=ink;g.textBaseline='middle';g.fillText(text,256,34,486);g.restore();save(id)
  }
- sign(20,'LEARNING RESOURCE CENTER');sign(21,'ABHINANDAN BHAWAN');sign(23,'NALANDA AUDITORIUM')
+ sign(20,'LEARNING RESOURCE CENTER');sign(21,'ABHINANDAN BHAWAN')
  sign(24,'केंद्रीय आहार सुविधा   Central Dining Facility','#faf9ef','#701532');labels.forEach((name,i)=>{
   rect(0,i*42,512,42,i>=5?'#155957':'#203c50')
   g.save();g.font='bold 32px Arial';g.textAlign='center';g.textBaseline='middle';g.fillStyle='white'

@@ -6,7 +6,7 @@ export const places=[
  ['Abhinandan Bhawan','Administration',[70,17,10,156,17,-23],[87,-17,157,16,-20]],
  ['Academic PODs','Research',[277,54,-24,387,12,-115],[337,-125,412,6,-119]],
  ['Lecture Hall Complex','Teaching',[356,22,138,387,6,94],[384,109,384,3.8,98]],
- ['Nalanda Auditorium','Arts and events',[355,18,114,402,7,108],[382,109.9,393.16,3.75,109.9]],
+ ['Nalanda Auditorium','Arts and events',[499,15,161,452,9,144],[478,143,450,6,144]],
  ['Seminar Hall Complex','Teaching',[477,29,168,452,7,108],[466,140,445,6,111]],
  ['Central Dining Hall','Student life',[475,35,-204,559,5,-153],[529,-148,554,3,-148]],
  ['CVR Hostel','Covered walk · Cycle parking',[360,56,-522,409.915,8,-450.235]],

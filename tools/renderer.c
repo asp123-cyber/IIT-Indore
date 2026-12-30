@@ -10,8 +10,10 @@ typedef unsigned char B;
 #define MAP 3072
 #define FINE 1536
 #define DENSITY 13.f
-#define MAXTRI 1450000
+#define MAXTRI 1510000
 #define GLAZING 54
+#define TINTED 57
+#define IS_PANE(k) ((k)==GLAZING||(k)==TINTED)
 API int triangleCapacity(void){return MAXTRI;}
 typedef struct {float x,y,z,u,v;} Point;
 typedef struct {Point p[3]; U color; int tex; float light,far,near; } Triangle;
@@ -209,7 +211,7 @@ static void scan(Proj a,Proj b,Proj c,Triangle *tr,int lighting){
  }
  float direct=absf(tr->light);
  int level=0;
- if(k>0&&k!=31&&k!=GLAZING){
+ if(k>0&&k!=31&&!IS_PANE(k)){
   float pw=(a.q+b.q+c.q)/3;
   float footprint=(absf(du-dq*a.u/a.q)+absf(dv-dq*a.v/a.q))*512/(absf(pw)+.0001f);
   level=clamp((int)__builtin_floorf(__builtin_sqrtf(footprint)*1.6f-1.32f),0,cut?5:k>=16?3:6);
@@ -231,9 +233,10 @@ static void scan(Proj a,Proj b,Proj c,Triangle *tr,int lighting){
    if(rippling&&q<depth[idx])continue;
    float d=1/q,uu=u*d,vv=v*d;
    if(mir&&reflecting==2&&cy+yy*d>mirrorY-.025f)continue;
-   if(k==GLAZING){
+   if(IS_PANE(k)){
     float edge=absf(uu+.38f*vv-.68f);
-    buffer[idx]=blend(buffer[idx],tod==2?0xff77534b:0xfff7e6cb,.07f+.10f*sat(1-edge*14));
+    if(k==TINTED)buffer[idx]=blend(buffer[idx],tr->color,.74f+.12f*sat(1-edge*12));
+    else buffer[idx]=blend(buffer[idx],tod==2?0xff77534b:0xfff7e6cb,.07f+.10f*sat(1-edge*14));
     continue;
    }
    U value=k>0&&k!=31?sample(k,uu,vv,level):0xffffffff;
@@ -306,6 +309,7 @@ static void scan(Proj a,Proj b,Proj c,Triangle *tr,int lighting){
     if(glass&&tx.r>47&&tx.g>94){r+=147;g+=94;b+=38;}
     if(lit){r=255;g=223;b=140;}
    }
+   if(lit&&direct>1.5f){r=255;g=242;b=203;}
    if(direct>1.1f&&!cut&&!lit){
     // Keep the indirect ceiling light in shaded rooms and at night.
     float fill=tod==2?.52f:.30f;
@@ -369,7 +373,7 @@ API void contact(float x,float z){
  for(int i=0;i<FINE*FINE;i++)nearShade[i]=-500;
  for(int i=0;i<n;i++){
   Triangle *tr=tris+i;
-  if(tr->tex==GLAZING||tr->tex<0||tr->light<0||tr->near>0||(tr->tex>=5&&tr->tex<=14))continue;
+  if(IS_PANE(tr->tex)||tr->tex<0||tr->light<0||tr->near>0||(tr->tex>=5&&tr->tex<=14))continue;
   shadowFace(tr,nearX,nearZ,DENSITY);
  }
  for(int i=0;i<np;i++){
@@ -396,7 +400,7 @@ API void bake(int num,float x,float z,int mode){
  for(int i=0;i<MAP*MAP;i++)shade[i]=-500;
  for(int i=0;i<num;i++){
   Triangle *tr=tris+i;
-  if(tr->tex==GLAZING||tr->tex<0||tr->light<0||tr->near>0)continue;
+  if(IS_PANE(tr->tex)||tr->tex<0||tr->light<0||tr->near>0)continue;
   shadowFace(tr,offx,offz,zoom);
  }
  contact(x,z);
@@ -527,7 +531,7 @@ static void draw(int count){
   float ox=tr->p[0].x-cx,oz=tr->p[0].z-cz;
   float dd=ox*ox+oz*oz+cy*cy;
   if(dd>tr->far||dd<tr->near)continue;
-  if(tr->tex==GLAZING){
+  if(IS_PANE(tr->tex)){
    if(!mir&&!rippling&&paneCount<8192)panes[paneCount++]=i;
    continue;
   }
