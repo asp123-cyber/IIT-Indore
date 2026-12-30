@@ -445,6 +445,9 @@ export async function boot(){
     if(idx!==1){idx=1;update()}
    }else if(hall){
     if(idx!==hall.index){idx=hall.index;update()}
+   }else if(mode==='walk'&&cam.x>446&&cam.x<489&&cam.z>135&&cam.z<165){
+    // The forecourt lies closer to the Seminar Hall pin than Nalanda's centre.
+    if(idx!==5){idx=5;update()}
    }else if(hypot(cam.x-anchors[idx][0],cam.z-anchors[idx][1])>65){
     let nearest=idx,best=105
     places.forEach((p,i)=>{if(i===21)return;let d=hypot(anchors[i][0]-cam.x,anchors[i][1]-cam.z);if(d<best){nearest=i;best=d}})

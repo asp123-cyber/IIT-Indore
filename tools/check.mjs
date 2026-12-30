@@ -21,8 +21,8 @@ assert.equal(hash(file('places.js').toString().replaceAll('\r','')),'f967925ff27
 assert.equal(world.meshes.length,30)
 assert.equal(world.instances.length,world.plants)
 assert.ok(!world.clear(47,-33),'Fountain collision')
-assert.equal(rounded(world.instances),'4fc714ea85d5ab4a278cd0fdf161c2b1d323dfcba3d6a5401efafb36e656fc80')
-assert.equal(rounded(world.solids),'b40461d8b5d7ba94ef7f377bf3b7c3a2c0a48eca8c5136c5e15822f5d479f622')
+assert.equal(rounded(world.instances),'7ae6cbe50e7234200f86d98c7ffd63866d31ce25e9a4bdf493fd9c390ca11f9a')
+assert.equal(rounded(world.solids),'337f831e2ec5428fc893ce09b6e9e3148832b7c8647a114b84466529f21ac71f')
 import {academicSites,bays,stairCentre,podStep,levelY} from '../dist/academic.js'
 assert.equal(academicSites(geo).length,6)
 assert(!world.clear(384,56.2)&&!world.clear(410,177),'Closed rear elevations')
@@ -38,7 +38,7 @@ route(440,130,450,153)
 import {nalandaStep,nalandaViews} from '../dist/nalanda.js'
 assert.equal(world.keyboards.length,2)
 for(const {site} of world.keyboards){
- let y=.66
+ let y=.165
  for(let j=0;j<4;j++){
   const [x,z]=site.at(0,2.36-.56*j)
   assert(world.clear(x,z))
@@ -78,7 +78,11 @@ for(const [name,[x,y,z]] of Object.entries(nalandaViews)){
  assert(Math.abs(y-.115)<.01)
  assert.equal(nalandaStep(...local(0,24.9),6.3),null,'Balcony rail')
  assert.equal(nalandaStep(...local(0,10.8)),null,'Seat back')
- assert(!world.clear(463.1,162.7),'Fountain')
+ assert(!world.clear(473.75,159.55),'Fountain on the lawn')
+ assert(world.clear(463.1,162.7),'Former fountain site')
+ for(const z of [151,152.5,154])route(467,z,476,z)
+ route(459,145.6,447,148.45)
+ route(453,136.35,445.5,139.4)
 }
 
 assert(world.inFoyer(400,110)&&!world.inFoyer(384,110))
@@ -345,7 +349,7 @@ for(const duration of [.61,.99])for(const dir of [-1,1]){
 }
 assert(world.clear(...shade.at(0,0))&&world.ceiling(...shade.at(0,0))>3)
 assert(world.clear(...parking.at(0,0))&&world.ceiling(...parking.at(5.42,0))>3)
-assert.equal(world.solids.length,18147)
+assert.equal(world.solids.length,18149)
 assert(world.count+world.templates<api.triangleCapacity()&&world.templates>30000&&world.plants<40000)
 import {suiteFloors,suiteY,suiteStairHeight,suitePose} from '../dist/suites.js'
 import {suiteFloor} from '../dist/layout.js'

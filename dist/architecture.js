@@ -1,4 +1,4 @@
-import {buildNalanda,keyboard,forecourt} from './nalanda.js'
+import {buildNalanda,keyboard,forecourt,glassGate} from './nalanda.js'
 import {kit} from './fittings.js'
 import {frame} from './layout.js'
 import {academic,academicSites} from './academic.js'
@@ -255,21 +255,24 @@ export function architecture(lib,geo){
  const edge=(a,b)=>kit(lib,frame((a[0]+b[0])/2,(a[1]+b[1])/2,atan2(b[1]-a[1],b[0]-a[0])))
  const length=(a,b)=>hypot(b[0]-a[0],b[1]-a[1])
  const bronze=0x78604c,ink=0x263139,ivory=0xfaf0de
- function entrance(k,w,id){
+ function entrance(k,w,id,glazed=false){
   const {B,face,solid}=k
-  for(const s of [-1,1]){
+  if(glazed)glassGate(k,w,.38)
+  else for(const s of [-1,1]){
    const x=s*(w+4)/4
    face(x,0,0,(w-4)/2,4.1,white,2)
    solid(x,0,(w-4)/2,.38,5)
    B(s*2.04,0,0,.14,4.1,.28,bronze)
-   B(s*3.56,0,.74,.36,4.1,.36,bronze)
    B(s*2.07,0,.2,.22,4.1,.17,ink)
   }
   B(0,4,1,9,.26,2.8,ink)
   B(0,4.25,2.3,9,.09,.18,bronze)
   face(0,4.37,2.31,8.8,.98,white,id,id===23?[0,450,512,512]:undefined)
   B(0,4.3,2.21,9,1.14,.16,bronze)
-  for(const s of [-1,1])solid(s*3.56,.74,.36,.36,4)
+  for(const s of [-1,1]){
+   B(s*3.56,0,.74,.36,4.1,.36,bronze)
+   solid(s*3.56,.74,.36,.36,4)
+  }
  }
  // One bay between each pair of surveyed arc points. The inner wall follows
  // the glass line, so its joints, the ceiling and the floor inlays meet.
@@ -297,13 +300,13 @@ export function architecture(lib,geo){
   back.Q([-v/2,5.9,0],[v/2,5.9,0],[v/2,5.9,.74],[-v/2,5.9,.74],stone)
   back.face(0,6.17,.7,v,1.14,white,54)
   back.face(0,7.31,.7,v,.08,ink)
-  if(i===16||i===10)entrance(k,w,23)
+  if(i===16||i===10)entrance(k,w,23,i===10)
+  else if(i===9)glassGate(k,w,.67)
   else{
    k.face(0,0,0,w,4.1,0x7693a6,2,[2,4,250,210])
    k.solid(0,0,w,.35,22.7)
   }
   k.face(0,4.1,0,w,1,stone)
-  if(i===8||i===9)keyboard(k,i===8?6.5:w)
   const palette=[0x0cbedd,0xf58924,0xad1236,0xcadc29,0x009cd1,0xffc80c,0x263847]
   const n=round(w/.84)
   for(let j=0;j<n;j++){
@@ -316,7 +319,7 @@ export function architecture(lib,geo){
   }
   for(let j=0;j<=5;j++)k.face(0,5.1+j*3.29,0,w,.105,ink)
   for(const x of [-w/2,0]){
-   if((i===16||i===10)&&x===0)continue
+   if((i===16||i===10||i===9)&&x===0)continue
    k.C(x,0,-.39,.34,4.8,bronze,8)
    k.solid(x,-.39,.68,.68,5)
   }
@@ -342,6 +345,7 @@ export function architecture(lib,geo){
   for(let i=1;i<p.length;i++){
    const a=p[i-1],b=p[i],w=length(a,b),k=edge(a,b)
    const entry=lecture&&i===8,west=aud&&i===18
+   const keyboardBay=!aud&&!lecture&&i>=p.length-2
    if(aud&&i>=8&&i<=17){
     lib.interior(true)
     gallery(a,b,inset(a),inset(b),i)
@@ -354,9 +358,15 @@ export function architecture(lib,geo){
      edge(end,b).solid(0,0,length(end,b),.5,h)
     }
     wall(...a,...b,door?4.1:0,door?h-4.1:h,aud?ivory:white,lecture?18:0,w/18,1,.86)
-    if(!door)k.solid(0,0,w,1.1,h)
+    if(!door)k.solid(0,0,w,keyboardBay?.32:1.1,h)
    }
    if(!aud&&!lecture){
+    // Last two bays of the Seminar Hall overlook the Nalanda entrance.
+    if(keyboardBay){
+     lib.interior(true)
+     keyboard(k,w)
+     lib.interior(false)
+    }
     for(let j=0;j<round(w/3);j++)for(const y of [2.4,5.1,7.8]){
      const x=w*((j+.5)/round(w/3)-.5)
      k.face(x,y,.04,1.91,.49,ink)

@@ -16,8 +16,8 @@ const pitch=1.13
 const stairX=14.8
 const toWorld=hall.point
 export const nalandaViews={
- entry:[478,1.795,143,450,7.6,146],
- keyboard:[458.3,2.34,145.7,452.8,2.44,147.05],
+ entry:[483,1.795,151,450,7.6,150],
+ keyboard:[451,1.795,133.45,461,2.18,126.5],
  foyer:[394,1.86,110,413,4.2,111],
  stalls:[...toWorld(4.8,stalls(29)+1.68,29),...toWorld(0,3.5,2)],
  balcony:[...toWorld(0,7.98,25.65),...toWorld(0,2.6,3)],
@@ -27,11 +27,11 @@ export const nalandaViews={
 // furniture/guard collisions (null). Height separates overlapping levels.
 export function nalandaStep(X,Z,prev=.18,keyboards=[]){
  if(X<380||X>477||Z<110||Z>180)return
+ for(const {site,width,base} of keyboards){
+  const [u,d]=site.inverse(X,Z)
+  if(abs(u)<width/2&&d>=.4&&d<2.64)return base+.27*Math.ceil((2.64-d)/.56)
+ }
  if(X>=446&&X<=477&&Z>=135&&Z<=159.5){
-  for(const {site,width} of keyboards){
-   const [u,d]=site.inverse(X,Z)
-   if(abs(u)<width/2&&d>=.4&&d<2.64)return .66+.27*Math.ceil((2.64-d)/.56)
-  }
   if(X>=468&&Z>154)return
   if(X>=468&&Z>=151)return .115+.545*max(0,1-(X-468)/7)
   if(X>=468)return .115+.545/4*min(4,max(0,Math.ceil((471.2-X)/.8)))
@@ -201,26 +201,54 @@ export function buildNalanda(lib,doorA,doorB){
  lib.interior(false);lib.lod()
 }
 
+// A pair of outward-open glass leaves. The clear opening and the side
+// panels use the same dimensions for the walk and for the rendered frame.
+export function glassGate(k,w,sill){
+ const rail=0x243539,steel=0xb4bec2,head=3.49,half=1.9
+ const {B,face,solid}=k
+ B(0,4.04,0,w,.12,.24,rail)
+ B(0,head,0,w,.105,.19,rail)
+ face(0,head+.1,0,w,4-head-.1,0x29516a,57)
+ for(const s of [-1,1]){
+  const span=w/2-half,x=s*(half+span/2)
+  face(x,0,0,span,head,0x315777,57)
+  solid(x,0,span,.18,4)
+  for(const u of [half,half+span/2,w/2-.04])B(s*u,0,0,.074,4.1,.12,rail)
+  B(x,1.56,0,span,.055,.06,steel)
+  const door=k.sub(s*half,0,-s*1.31)
+  const cx=-s*.81
+  door.face(cx,sill,0,1.62,head-sill,0xffffff,54)
+  for(const u of [0,-s*1.62])door.B(u,sill,0,.048,head-sill,.055,steel)
+  for(const y of [sill,1.58,head-.06])door.B(cx,y,0,1.62,.055,.06,steel)
+  for(const t of [-1,1]){
+   door.B(-s*1.45,1.26,t*.1,.047,.88,.05,steel)
+   for(const y of [1.31,2.04])door.B(-s*1.45,y,t*.05,.044,.04,.11,steel)
+  }
+  door.solid(cx,0,1.62,.065,head)
+ }
+}
+
 // Two identical photo spots face the open court. The keyboard texture is
 // mapped onto each horizontal tread, with a separate brass nosing.
-export function keyboard(k,w){
+export function keyboard(k,w,base=.165){
  const width=min(7.25,w-.52),{B,face,solid,P}=k
- B(0,.66,.24,width,4.05,.16,cream)
- face(0,1.72,.335,width,2.96,0xffffff,23,[0,0,512,174])
+ B(0,base,.24,width,4.05,.16,cream)
+ face(0,base+1.06,.335,width,2.96,0xffffff,23,[0,0,512,174])
  for(let i=0;i<4;i++){
-  const y=.93+i*.27,z=2.64-i*.56
-  B(0,.66,z-.28,width,y-.66,.56,cream)
+  const y=base+(i+1)*.27,z=2.64-i*.56
+  B(0,base,z-.28,width,y-base,.56,cream)
   B(0,y-.025,z,width,.027,.025,0xd7ae58)
   const p=(a,b)=>[...P((a-.5)*(width-.15),y+.005,z-.46+b*.36),.006+.988*a,(174+(3-i)*39+2+35*b)/512]
   k.lib.tri(p(0,0),p(1,0),p(1,1),0xffffff,23,.9)
   k.lib.tri(p(0,0),p(1,1),p(0,1),0xffffff,23,.9)
  }
- k.lib.keyboards.push({site:k.site,width})
+ k.lib.keyboards.push({site:k.site,width,base})
  solid(0,.14,width,.1,4.7)
- k.floor(0,3.2,width,1.1,.667,0x1b385c)
+ k.floor(0,2.1,width+.24,4,base+.003,0xe5dac6,4)
+ k.floor(0,3.2,width,1.1,base+.012,0x1b385c)
 }
 export function forecourt(lib){
- const k=kit(lib,frame(0,0)),{B,Q,solid,rod}=k
+ const k=kit(lib,frame(0,0)),{B,Q,solid}=k
  const granite=0xb06c5b
  // Claret paving ties the stair and ramp to the path.
  k.floor(474,144.6,12,19.3,.142,0xcc9582,4,4,6)
@@ -240,26 +268,27 @@ export function forecourt(lib){
   B(x+.4,0,143,.8,y,16,granite,4)
   B(x+.77,y-.04,143,.065,.04,16,0xd1b6a2)
  }
- // Sloping stone ramp and steel rails to the left of the stair.
+ // Open stone ramp to the left of the stair.
  lib.quad([468,.66,151],[475,.115,151],[475,.115,154],[468,.66,154],granite,4,.92,3,1)
  for(const z of [151,154]){
   Q([468,.1,z],[475,.1,z],[475,.115,z],[468,.66,z],granite)
-  for(let j=0;j<=5;j++)B(468+1.4*j,.66-.109*j,z,.055,.95,.055,0xb4bec2)
-  for(const h of [.44,.7,.94])rod([468,.66+h,z],[475,.115+h,z],.047,0xb4bec2)
-  solid(471.5,z,7,.06,1.6)
  }
- // Blue mosaic fountain next to the landing, outside both walking routes.
- B(463.1,.01,162.7,9.5,.82,6.2,0x59bfea)
- B(463.1,.83,162.7,9.55,.09,6.25,0xebdfce)
- k.floor(463.1,162.7,9.2,5.9,.93,0x249ec9)
- solid(463.1,162.7,9.55,6.25,1)
+ // Close the exposed edges of the landing beside the unrailed ramp.
+ Q([468,.1,154],[468,.1,159.5],[468,.66,159.5],[468,.66,154],granite)
+ Q([468,.1,159.5],[456.5,.1,159.5],[456.5,.66,159.5],[468,.66,159.5],granite)
+ // Move the entire basin into the lawn between the two footpaths.
+ const pool=k.sub(473.75,159.55,0)
+ pool.B(0,.01,0,9.5,.82,6.2,0x59bfea)
+ pool.B(0,.83,0,9.55,.09,6.25,0xebdfce)
+ pool.floor(0,0,9.2,5.9,.93,0x249ec9)
+ pool.solid(0,0,9.55,6.25,1)
  for(let j=-2;j<=2;j++){
-  const x=463.1+j*1.73
+  const x=j*1.73
   for(let a=0;a<6;a++){
-   const dot=t=>[x+.73*t*cos(a*PI/3),.94+(1.45-abs(j)*.17)*4*t*(1-t),162.7+.73*t*sin(a*PI/3)]
-   for(let i=0;i<5;i++)rod(dot(i/5),dot((i+1)/5),.037,0xe3fbff)
+   const dot=t=>[x+.73*t*cos(a*PI/3),.94+(1.45-abs(j)*.17)*4*t*(1-t),.73*t*sin(a*PI/3)]
+   for(let i=0;i<5;i++)pool.rod(dot(i/5),dot((i+1)/5),.037,0xe3fbff)
   }
-  k.C(x,.934,162.7,.77,.01,0x73cbe9,15)
+  pool.C(x,.934,0,.77,.01,0x73cbe9,15)
  }
  // Blank side of the high end block, with recessed blue glass and a louvred corner.
  const end=k.sub(456.53,164,-PI/2)
