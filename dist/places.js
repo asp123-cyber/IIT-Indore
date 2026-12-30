@@ -7,7 +7,7 @@ export const places=[
  ['Academic PODs','Research',[277,54,-24,387,12,-115],[337,-125,412,6,-119]],
  ['Lecture Hall Complex','Teaching',[356,22,138,387,6,94],[384,109,384,3.8,98]],
  ['Nalanda Auditorium','Arts and events',[499,15,161,452,9,144],[478,143,450,6,144]],
- ['Seminar Hall Complex','Teaching',[477,29,168,452,7,108],[445,119.9,451,3,113.8]],
+ ['Seminar Hall Complex','Teaching',[477,29,168,452,7,108],[438.7,112.4,442.21,3,107.065]],
  ['Central Dining Hall','Student life',[475,35,-204,559,5,-153],[529,-148,554,3,-148]],
  ['CVR Hostel','Covered walk · Cycle parking',[360,56,-522,409.915,8,-450.235]],
  ['Hostel courts','Student residences',[268,85,-208,435,6,-368],[393,-326,421,6,-260]],

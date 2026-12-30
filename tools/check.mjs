@@ -17,12 +17,12 @@ const hash=x=>createHash('sha256').update(x).digest('hex')
 const rounded=x=>hash(JSON.stringify(x,(k,n)=>typeof n==='number'?Math.round(n*1e6)/1e6:n))
 assert.equal(hash(file('campus.json')),'da7a7d363c59610cd0503485cb1f43f4af80b26419f4789b3c869433a923679c')
 assert.equal(hash(file('terrain.bin')),'581c1b9c7594c15d98a8532bb8e88e2e950ed2cd24040bd271d7c512d6b26117')
-assert.equal(hash(file('places.js').toString().replaceAll('\r','')),'8ceb83a325fd44d30caf6fec18b87eec93db1c8af0717c61ac7edfb848392263')
+assert.equal(hash(file('places.js').toString().replaceAll('\r','')),'2d27acf41a5c41309733ce769167b8e46a47f26483a4dd277d7d04ac96072307')
 assert.equal(world.meshes.length,30)
 assert.equal(world.instances.length,world.plants)
 assert.ok(!world.clear(47,-33),'Fountain collision')
 assert.equal(rounded(world.instances),'b3ae3d529da72d7b394cdbe87066f1666eaa5b3df3d6beea5a77decf5a686151')
-assert.equal(rounded(world.solids),'de4a2fa3ba71fd40c874f9026d848ce3112874b49a0df1d0fcc204015dfd6fed')
+assert.equal(rounded(world.solids),'01614efa9388b96590faecc4ea3e0f406cf9650b0cdac557b6016a689fb02b2e')
 import {academicSites,bays,stairCentre,podStep,levelY} from '../dist/academic.js'
 assert.equal(academicSites(geo).length,6)
 assert(!world.clear(384,56.2)&&!world.clear(410,177),'Closed rear elevations')
@@ -36,7 +36,7 @@ route(404,110,424,116)
 route(424,116,440,130)
 route(440,130,450,153)
 import {nalandaStep,nalandaViews} from '../dist/nalanda.js'
-import {seminars,seminarViews} from '../dist/seminar.js'
+import {lobby,seminars,seminarViews} from '../dist/seminar.js'
 for(const [name,[x,y,z]] of Object.entries(seminarViews)){
  assert(world.clear(x,z),name+' arrival')
  assert(Math.abs(world.floor(x,z)+1.68-y)<.02,name+' eye height')
@@ -54,17 +54,36 @@ function seminarRoute(points){
   x=X;z=Z
  }
 }
-for(const [outer,inner] of [[[445,119.9],[455,109]],[[438.7,112.4],[445.5,102]]]){
- assert(!world.inSeminar(...outer)&&world.inSeminar(...inner))
- seminarRoute([outer,inner,[451.5,102]])
+assert.deepEqual(seminars.map(h=>h.name),['Maitreyi','Gargi','Kalidas','Sandipani'])
+for(const path of [
+ [[445,119.9],[450.69,113.8],lobby.at(7,10),lobby.at(0,9)],
+ [[438.7,112.4],[442.21,107.065],lobby.at(0,9)]
+]){
+ assert(!world.inSeminar(...path[0])&&world.inSeminar(...path.at(-1)))
+ seminarRoute([...path,lobby.at(0,0)])
 }
-for(const {site:{x,z}} of seminars){
- const aisle=z+18.8,front=z+5.87,lobby=z+27.5
- for(const side of [-1,1]){
-  const a=x+side*2.84
-  seminarRoute([[451.5,102],[451.5,lobby],[x,lobby],[x,aisle],[a,aisle],[a,front],[x,front],[x,z+2.6]])
-  assert(!world.clear(x,z+12.6),'Seat bank collision')
+// All surveyed edges must block the walker except the two gate openings.
+const shell=geo.lots.find(([,name])=>name.startsWith('Seminar Hall'))[2]
+for(let j=1;j<shell.length;j++){
+ const [x,z]=shell[j-1],[X,Z]=shell[j]
+ for(let i=0;i<=100;i++){
+  if((j===25||j===26)&&Math.abs(i-50)<18)continue
+  assert(!world.clear(x+(X-x)*i/100,z+(Z-z)*i/100),'Glazing or wall gap '+[j,i])
  }
+}
+assert.equal(world.leaves.length,8)
+for(const {site,door,portal} of seminars){
+ const {at}=site
+ for(const side of [-1,1]){
+  const a=side*2.62
+  seminarRoute([lobby.at(0,0),at(door,20),at(door,14.8),at(a,14.8),at(a,4.58),at(0,4.58),at(0,2.6)])
+  assert(!world.clear(...at(0,12.6)),'Seat bank collision')
+  assert(!world.clear(...at(door+side*1.5,18)),'Hall wall')
+ }
+ assert(world.slideDoors(portal.x,portal.z))
+ assert.equal(world.leaves.filter(l=>l.amount===1&&l.portal===portal).length,2)
+ assert(world.slideDoors(...at(0,14.8)))
+ assert(world.leaves.every(l=>l.amount===0))
 }
 assert.equal(world.keyboards.length,2)
 for(const {site} of world.keyboards){
@@ -135,7 +154,7 @@ for(let q=0;q<4;q++){
 }
 import {mph,walkLevel,lrc,lrcDeck,messSite,arcadeLevel,deckHeight,halls,cafes,areaPose,shade,parking,walks,residenceAt} from '../dist/layout.js'
 import {places,hostelPins,anchors,firstCafe} from '../dist/places.js'
-assert(world.count>1100000&&world.count<1500000)
+assert(world.count>1100000&&world.count<1510000)
 import {sportsViews} from '../dist/sports.js'
 for(const {name,p:[x,z]} of sportsViews)assert(world.clear(x,z),name+' arrival')
 function route(x,z,X,Z){
@@ -379,7 +398,7 @@ for(const duration of [.61,.99])for(const dir of [-1,1]){
 }
 assert(world.clear(...shade.at(0,0))&&world.ceiling(...shade.at(0,0))>3)
 assert(world.clear(...parking.at(0,0))&&world.ceiling(...parking.at(5.42,0))>3)
-assert.equal(world.solids.length,18280)
+assert.equal(world.solids.length,18323)
 assert(world.count+world.templates<api.triangleCapacity()&&world.templates>30000&&world.plants<40000)
 import {suiteFloors,suiteY,suiteStairHeight,suitePose} from '../dist/suites.js'
 import {suiteFloor} from '../dist/layout.js'
@@ -540,4 +559,4 @@ for(let mode of [0,1,2]){
  api.ripple(0)
  assert(actual.every((v,i)=>v===snapshot[i]),'Animation left stale pixels')
 }
-console.log('All 38 camera pairs, 3 seminar halls, Nalanda stage and balcony, 5 library floors, 8 walk-through hostels, 204 furnished sets, 9 food stops, covered walk, courts, table tennis, collision, water, lighting and animation replay checks passed.')
+console.log('All 38 camera pairs, 4 seminar halls, Nalanda stage and balcony, 5 library floors, 8 walk-through hostels, 204 furnished sets, 9 food stops, covered walk, courts, table tennis, collision, water, lighting and animation replay checks passed.')

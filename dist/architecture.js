@@ -352,7 +352,7 @@ export function architecture(lib,geo){
     gallery(a,b,inset(a),inset(b),i)
     lib.interior(false)
    }else if(glazed){
-    lib.interior(true)
+    lib.interior('seminarGlass')
     seminarFront(k,w,i)
     lib.interior(false)
    }else{

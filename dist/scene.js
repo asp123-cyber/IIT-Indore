@@ -16,7 +16,7 @@ const $=id=>document.getElementById(id)
 const {sin,cos,hypot,atan2,abs,max,min,PI}=Math
 export async function boot(){
  let [wasm,geo,dem]=await Promise.all([
-  fetch('render.wasm?v=seminar1').then(t=>t.arrayBuffer()).then(t=>WebAssembly.instantiate(t,{})),
+  fetch('render.wasm?v=rotunda1').then(t=>t.arrayBuffer()).then(t=>WebAssembly.instantiate(t,{})),
   fetch('campus.json').then(t=>t.json()),fetch('terrain.bin').then(t=>t.arrayBuffer())])
  let api=wasm.instance.exports,canvas=$('view'),g,gpu,info={},quality=2,scaleGPU=.86,frames=[],then=0
  await textures(api)
@@ -494,6 +494,7 @@ export async function boot(){
   if(!gpu&&hypot(cam.x-origin[0],cam.z-origin[1])>205&&!moving)bake()
   else if(!gpu&&!moving&&hypot(cam.x-nearCenter[0],cam.z-nearCenter[1])>26){nearCenter=[cam.x,cam.z];api.contact(...nearCenter)}
   const focus=focal=(innerWidth<innerHeight?max(w,h*.76):h)*.5/Math.tan(fov*PI/360)
+  if(world.slideDoors(cam.x,cam.z))gpu?.refreshDoors()
   const eye=cam
   const d=hypot(cam.x-115,cam.z+113,cam.y)
   const ahead=cos(cam.yaw)*(115-cam.x)+sin(cam.yaw)*(-113-cam.z)

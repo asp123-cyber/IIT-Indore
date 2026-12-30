@@ -235,7 +235,7 @@ static void scan(Proj a,Proj b,Proj c,Triangle *tr,int lighting){
    if(mir&&reflecting==2&&cy+yy*d>mirrorY-.025f)continue;
    if(IS_PANE(k)){
     float edge=absf(uu+.38f*vv-.68f);
-    if(k==TINTED)buffer[idx]=blend(buffer[idx],tr->color,.74f+.12f*sat(1-edge*12));
+    if(k==TINTED)buffer[idx]=blend(buffer[idx],tr->color,(tr->light==1.8f?.5f:.74f)+.12f*sat(1-edge*12));
     else buffer[idx]=blend(buffer[idx],tod==2?0xff77534b:0xfff7e6cb,.07f+.10f*sat(1-edge*14));
     continue;
    }

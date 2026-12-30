@@ -31,7 +31,7 @@ export function build(api,geo,dem){
   if(cursor>=F.length)throw Error('Geometry budget exceeded')
   let i=cursor;cursor+=20
   for(let p of [a,b,c]){F[i++]=p[0];F[i++]=p[1]+offsetY;F[i++]=p[2];F[i++]=p[3]||0;F[i++]=p[4]||0}
-  I[i++]=col>>16|col&65280|(col&255)<<16;I[i++]=k;F[i++]=room==='auditorium'?1.6:room==='seminar'?1.7:room?1.12+abs(L)*.18:L;F[i++]=limit**2;F[i]=start**2
+  I[i++]=col>>16|col&65280|(col&255)<<16;I[i++]=k;F[i++]=room==='seminarGlass'?1.8:room==='auditorium'?1.6:room==='seminar'?1.7:room?1.12+abs(L)*.18:L;F[i++]=limit**2;F[i]=start**2
  }
  function quad(a,b,c,d,col=0xffffff,k=0,L=.84,u=1,v=1){
   a=[...a,0,0];b=[...b,u,0];c=[...c,u,v];d=[...d,0,v]
@@ -209,7 +209,29 @@ export function build(api,geo,dem){
  const inSeminar=(x,z)=>x>=411&&x<=489&&z>=62&&z<=136&&inside(x,z,seminar)
  const foyer=[],keyboards=[]
  const inFoyer=(x,z)=>x>=393&&x<=457&&z>=104&&z<=161&&inside(x,z,foyer)
- const places={foyer,keyboards,libraryMark,storey:(n=null,y=0)=>{layer=n;offsetY=y},tri,quad,box,cyl,beam,plane,wall,strip,lamp,lod,tree,collider,band,ground,obstacles,roofs,interior:v=>room=v}
+ // Both renderers read the same door positions. Keep a copy of the closed
+ // geometry so repeated opening and closing cannot accumulate drift.
+ const leaves=[]
+ function doorLeaf(portal,side,draw){
+  const begin=cursor
+  draw()
+  leaves.push({portal,side,begin,end:cursor,closed:F.slice(begin,cursor),amount:0})
+ }
+ function slideDoors(x,z){
+  let changed=false
+  for(const leaf of leaves){
+   const {portal,side,begin,closed}=leaf
+   const amount=smooth((3.1-hypot(x-portal.x,z-portal.z))/1.45)
+   if(leaf.amount===amount)continue
+   changed=true;leaf.amount=amount
+   for(let i=0;i<closed.length;i+=20)for(let j=i;j<i+15;j+=5){
+    F[begin+j]=closed[j]+portal.c*side*1.24*amount
+    F[begin+j+2]=closed[j+2]+portal.s*side*1.24*amount
+   }
+  }
+  return changed
+ }
+ const places={doorLeaf,foyer,keyboards,libraryMark,storey:(n=null,y=0)=>{layer=n;offsetY=y},tri,quad,box,cyl,beam,plane,wall,strip,lamp,lod,tree,collider,band,ground,obstacles,roofs,interior:v=>room=v}
  architecture(places,geo)
  dining(places)
  function onLot(x,z,pad=0,level=0){
@@ -365,5 +387,5 @@ export function build(api,geo,dem){
    if(abs(a*o.c+b*o.s)<o.w+1.5&&abs(b*o.c-a*o.s)<o.d+1.5)height=max(height,o.h)
   }return height
  }
- return {inFoyer,inSeminar,keyboards,ranges,count,plants,meshes,instances,lights,fountain,templates:cursor/20-count,ground,floor,clear,ceiling,solids}
+ return {leaves,slideDoors,inFoyer,inSeminar,keyboards,ranges,count,plants,meshes,instances,lights,fountain,templates:cursor/20-count,ground,floor,clear,ceiling,solids}
 }

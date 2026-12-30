@@ -159,7 +159,7 @@ void main(){
   vec3 gleam=sky(reflect(-V,n),true);
   float sheen=1.-smoothstep(.01,.085,abs(uv.x+.38*uv.y-.68));
   if(k==57){
-   pixel=vec4(mix(color*(light==2?.56:.94),gleam,.075+.19*edge+.08*sheen),.74+.12*edge);
+   pixel=vec4(mix(color*(light==2?.56:.94),gleam,.075+.19*edge+.08*sheen),(abs(tone-1.8)<.001?.5:.74)+.12*edge);
    return;
   }
   pixel=vec4(.695*mix(vec3(.70,.85,.92),gleam,.64),.08+.32*edge+.07*sheen);
@@ -286,16 +286,17 @@ void main(){
  }
  // Repeated downlights and a softer wash over each seminar stage.
  if(abs(tone-1.7)<.001){
-  vec2 h=vec2(mod(pos.x-421.5,20.)-10.,pos.z-(pos.x>461.5?76.:71.));
-  vec3 warm=vec3(1.,.82,.62);
-  if(h.y<23.5){
-   vec2 d=fract(vec2(h.x/2.68,(h.y-2.5)/3.1)+.5)-.5;
-   float wall=abs(h.x)-9.8;
-   float along=5.84*(fract((h.y-4.45)/5.84+.5)-.5);
-   float cone=exp(-2.5*wall*wall-along*along-.48*abs(pos.y-3.7));
-   float wash=exp(-.028*h.x*h.x-.13*(h.y-2.)*(h.y-2.));
-   radiance*=.73+.17*loft;
-   radiance+=albedo*albedo*warm*(.28*exp(-10.*dot(d,d))+.52*wash+1.36*cone);
+  vec2 p=mat2(.8,-.6,.6,.8)*(pos.xz-vec2(452.7,99.4));
+  vec3 warm=vec3(1.,.9,.77);
+  if(p.y< -9.3||(abs(p.x)>10.4&&p.y<6.1)){
+   vec2 h=p.y< -9.3?vec2(abs(p.x)-7.5,p.y+27.3):vec2(p.y+1.4,28.4-abs(p.x));
+   vec2 d=fract(vec2(h.x/2.68,h.y/3.+.5)+.5)-.5;
+   float wash=exp(-.049*h.x*h.x-.16*(h.y-2.)*(h.y-2.));
+   radiance*=.8+.16*loft;
+   radiance+=albedo*albedo*warm*(.24*exp(-10.*dot(d,d))+.46*wash);
+  }else{
+   float cove=length(p)-6.1;
+   radiance+=albedo*albedo*warm*(.06+.19*exp(-cove*cove));
   }
   if(k==31)radiance=warm*2.3;
  }
