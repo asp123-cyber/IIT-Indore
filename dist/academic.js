@@ -7,7 +7,7 @@ export function academicSites(geo){
   const [l,r]=bounds(0),[t,b]=bounds(1)
   return {...frame((l+r)/2,(t+b)/2,.038),name,w:r-l-3,d:b-t-3}
  })
- list.push({...frame(384,78,Math.PI),name:'Lecture Hall Complex',w:42,d:30,lecture:true})
+ list.push({...frame(384,78,0),name:'Lecture Hall Complex',w:42,d:30,lecture:true})
  return list
 }
 export const labels=['POD 1A','POD 1B','POD 1C','POD 1D','POD 1E','Faculty office','Hardware lab','Computer lab','Electronics lab','Research lab','Lecture room','Lift']

@@ -277,7 +277,7 @@ void main(){
  if(light==2)air=vec3(.482,.407,.634);
  air+=vec3(.21,.118,.008)*pow(sat(dot(-V,sun)),6.);
  vec3 result=mix(sqrt(max(radiance,vec3(0.))),air,fog);
- if(k==46&&!mirror&&mirrorY>.5&&abs(pos.y-mirrorY)<.025){
+ if(k==46&&!mirror&&abs(mirrorY-.3)>.01&&abs(pos.y-mirrorY)<.025){
   vec2 hit=gl_FragCoord.xy/viewport;
   hit.y=1.-hit.y;
   vec3 image=texture(reflected,hit).rgb/.695;

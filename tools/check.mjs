@@ -17,15 +17,26 @@ const hash=x=>createHash('sha256').update(x).digest('hex')
 const rounded=x=>hash(JSON.stringify(x,(k,n)=>typeof n==='number'?Math.round(n*1e6)/1e6:n))
 assert.equal(hash(file('campus.json')),'da7a7d363c59610cd0503485cb1f43f4af80b26419f4789b3c869433a923679c')
 assert.equal(hash(file('terrain.bin')),'581c1b9c7594c15d98a8532bb8e88e2e950ed2cd24040bd271d7c512d6b26117')
-assert.equal(hash(file('places.js').toString().replaceAll('\r','')),'db29a7010be56fbd6bac7c1b678d09b6537544f05dd72c9daed747de4b95c16e')
+assert.equal(hash(file('places.js').toString().replaceAll('\r','')),'b616dc9a50e7dd00b334339da907bff856f919b0be9a0d1d3ff80446b4835f1d')
 assert.equal(world.meshes.length,30)
 assert.equal(world.instances.length,world.plants)
 assert.ok(!world.clear(47,-33),'Fountain collision')
-assert.equal(rounded(world.instances),'7bd7ee49822c5ef7fb5f5aa87cabf0dd57b31a886eec4afa3ab18f957c9a26c0')
-assert.equal(rounded(world.solids),'c5a6887fc3cdf63b41f2127bec17a48d7ead6eecbf9e0dea0293fdec904624af')
+assert.equal(rounded(world.instances),'ef2ede42a768ff763cecfcf629ca19fe76646983d04163c9a2fe64027ccef37d')
+assert.equal(rounded(world.solids),'f7fd486b4b4a241ee35e64441fa4aad559b285f6da87cc4372535665c2af667e')
 import {academicSites,bays,stairCentre,podStep,levelY} from '../dist/academic.js'
 assert.equal(academicSites(geo).length,6)
-for(let z=50;z<65;z+=.25)assert(world.clear(384,z),"Lecture hall entrance")
+assert(!world.clear(384,56.2)&&!world.clear(410,177),'Closed rear elevations')
+for(const side of [-.85,0,.85]){
+ route(384+side,109,384+side,78)
+ route(382,109.9+side,404,109.9+side)
+ route(408+side,101,408+side,111)
+}
+route(384,102,408,101)
+route(404,110,424,116)
+route(424,116,440,130)
+route(440,130,450,153)
+assert(world.inFoyer(400,110)&&!world.inFoyer(384,110))
+assert(!world.instances.some(([,x,,z])=>world.inFoyer(x,z)),'Keep the foyer clear of trees')
 for(const site of academicSites(geo)){
  const clear=(x,z)=>assert(world.clear(...site.at(x,z)),site.name+' '+x+','+z)
  for(let z=0;z<site.d/2+1;z+=.25)clear(0,z)
@@ -48,7 +59,7 @@ assert(world.count>1100000&&world.count<1415000)
 import {sportsViews} from '../dist/sports.js'
 for(const {name,p:[x,z]} of sportsViews)assert(world.clear(x,z),name+' arrival')
 function route(x,z,X,Z){
- for(let i=0;i<=300;i++)assert(world.clear(x+(X-x)*i/300,z+(Z-z)*i/300),'Sports route '+[x,z,X,Z,i])
+ for(let i=0;i<=300;i++)assert(world.clear(x+(X-x)*i/300,z+(Z-z)*i/300),'Walking route '+[x,z,X,Z,i])
 }
 route(-68,-178,-68,-210)
 route(-68,-202,-33,-202)
@@ -288,7 +299,7 @@ for(const duration of [.61,.99])for(const dir of [-1,1]){
 }
 assert(world.clear(...shade.at(0,0))&&world.ceiling(...shade.at(0,0))>3)
 assert(world.clear(...parking.at(0,0))&&world.ceiling(...parking.at(5.42,0))>3)
-assert.equal(world.solids.length,18083)
+assert.equal(world.solids.length,18130)
 assert(world.count+world.templates<api.triangleCapacity()&&world.templates>30000&&world.plants<40000)
 import {suiteFloors,suiteY,suiteStairHeight,suitePose} from '../dist/suites.js'
 import {suiteFloor} from '../dist/layout.js'

@@ -1,4 +1,3 @@
-import {explorer,drawExplorer} from './explorer.js'
 import {academicSites,levelY,bays,podStep,stairCentre} from './academic.js'
 import {libraryDisplay,libraryY,libraryStep,inLibrary,libraryRooms,libraryPose} from './library.js'
 import {isSuite,suiteFloors,suiteY,suiteStairHeight,suitePose} from './suites.js'
@@ -451,8 +450,6 @@ export async function boot(){
   location.replace(url)
  }
  let samples=[],movingLimit=732,lastRipple=0,buffer,stillMotion=false,focal=1,idleInterval=100
- const player=explorer()
- let actor=null
  function paint(moving){
   let t=performance.now()
   const wide=[1080,1440,1920,2560][quality],tall=[760,960,1250,1600][quality]
@@ -475,25 +472,25 @@ export async function boot(){
   if(!gpu&&hypot(cam.x-origin[0],cam.z-origin[1])>205&&!moving)bake()
   else if(!gpu&&!moving&&hypot(cam.x-nearCenter[0],cam.z-nearCenter[1])>26){nearCenter=[cam.x,cam.z];api.contact(...nearCenter)}
   const focus=focal=(innerWidth<innerHeight?max(w,h*.76):h)*.5/Math.tan(fov*PI/360)
-  actor=player.view&&!tour&&!orbit&&!transition&&!document.body.classList.contains('clean')?
-   player.follow(cam,mode==='fly',world,reduced.matches?0:time,focus,h,academicFloor||libraryLevel||suiteLevel||vsbLevel):null
-  const eye=actor?.eye||cam
+  const eye=cam
   const d=hypot(cam.x-115,cam.z+113,cam.y)
   const ahead=cos(cam.yaw)*(115-cam.x)+sin(cam.yaw)*(-113-cam.z)
   let reflects=d<(gpu?1530:706)&&(ahead> -56 || cam.pitch<-.73 || w/focus>2.3)
   // Indoors reuse the lake reflection pass for the polished floor on this storey.
+  if(mode==='walk'&&world.inFoyer(cam.x,cam.z))reflects=2
   if(idx===1&&mode==='walk'&&abs(cam.y-libraryY(libraryLevel)-1.68)<.02&&inLibrary(...lrc.inverse(cam.x,cam.z)))reflects=2
   if(mode==='walk'&&abs(cam.y-2.32-vsbLevel*rise)<.01&&vsbFloor(...vsb.site.inverse(cam.x,cam.z),vsbLevel))reflects=2
   if(gpu){
    try{
-    const result=gpu.frame(eye,quality,light,reduced.matches?0:time,focus,moving,actor?false:reflects,actor)
+    const result=gpu.frame(eye,quality,light,reduced.matches?0:time,focus,moving,reflects)
     info={renderer:'WebGL2',quality,moving,...result}
    }catch(e){console.warn('GPU frame failed',e);recover()}
    return
   }
-  api.frame(w,h,eye.x,eye.y,eye.z,cos(eye.yaw),sin(eye.yaw),cos(eye.pitch),sin(eye.pitch),focus,time,actor?0:reflects,+moving)
+  api.frame(w,h,eye.x,eye.y,eye.z,cos(eye.yaw),sin(eye.yaw),cos(eye.pitch),sin(eye.pitch),focus,time,reflects,+moving)
   const data=new Uint8ClampedArray(api.memory.buffer,api.address(-3),w*h*4)
-  buffer=new ImageData(data,w,h);g.putImageData(buffer,0,0);if(actor)drawExplorer(g,actor,focus);stillMotion=(d<180&&ahead>0)||api.geometry()>0
+  buffer=new ImageData(data,w,h)
+  g.putImageData(buffer,0,0);stillMotion=(d<180&&ahead>0)||api.geometry()>0
   info={renderer:'WASM',quality,moving,width:w,height:h,triangles:world.count+api.geometry()}
   let cost=performance.now()-t
   if(moving){
@@ -517,17 +514,16 @@ export async function boot(){
     paint(moving);wake=0;detail=+!moving;update(true);lastRipple=now
    }else if(gpu&&!reduced.matches&&now-lastRipple>=[94,66,41,32][quality]){
     paint(false);lastRipple=now
-   }else if(!gpu&&actor&&!reduced.matches&&now-lastRipple>200){paint(false);lastRipple=now
-   }else if(!gpu&&!actor&&stillMotion&&detail&&now-lastRipple>idleInterval&&!reduced.matches){
+   }else if(!gpu&&stillMotion&&detail&&now-lastRipple>idleInterval&&!reduced.matches){
     const start=performance.now()
     api.ripple(time);g.putImageData(buffer,0,0)
     lastRipple=performance.now();idleInterval=clamp((lastRipple-start)*.85,44,350)
    }
-   air?.(actor?.eye||cam,focal,time,light,detail||!moving)
+   air?.(cam,focal,time,light,detail||!moving)
   }
   requestAnimationFrame(tick)
  }
- const state={visitAcademic,campuses,get academicIndex(){return academicIndex},get academicFloor(){return academicFloor},inspectLibrary,get libraryView(){return libraryView},visitLibrary,get libraryLevel(){return libraryLevel},visitVSB,get vsbLevel(){return vsbLevel},visitSuite,get suiteLevel(){return suiteLevel},visitSport,get sport(){return sport},visitDining,get deck(){return deck},geo,cam,world,player,station,showFeature,get feature(){return feature},keys,stick,control,jump,disturb,manual,stop,travel,visitRoom,
+ const state={visitAcademic,campuses,get academicIndex(){return academicIndex},get academicFloor(){return academicFloor},inspectLibrary,get libraryView(){return libraryView},visitLibrary,get libraryLevel(){return libraryLevel},visitVSB,get vsbLevel(){return vsbLevel},visitSuite,get suiteLevel(){return suiteLevel},visitSport,get sport(){return sport},visitDining,get deck(){return deck},geo,cam,world,station,showFeature,get feature(){return feature},keys,stick,control,jump,disturb,manual,stop,travel,visitRoom,
   get area(){return area},
   toggleArea(){jump(idx,true,false,!area)},
   get info(){return info},get quality(){return quality},

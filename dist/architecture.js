@@ -1,3 +1,5 @@
+import {kit} from './fittings.js'
+import {frame} from './layout.js'
 import {academic,academicSites} from './academic.js'
 import {buildSuite,isSuite} from './suites.js'
 import {buildVSB} from './vsb.js'
@@ -247,39 +249,137 @@ export function architecture(lib,geo){
  }
  for(let z of [-126,-96])strip(285,z-3,476,z+4,4,.13,0xeed5bd,4)
  for(let i=0;i<86;i++)tree(306+i*1.66,-128+i*.054,.9+r()*.55,i%11<3?14:12,1.66)
- // A rounded roof plan for the three distinct lecture, seminar and auditorium footprints.
- for(let [id,name,p] of geo.lots.filter(v=>/Nalanda Auditorium|Lecture Hall|Seminar Hall/.test(v[1]))){
-  let [x,z,w,d]=extent(p),aud=name.startsWith('Nalanda'),h=aud?22.7:name.startsWith('Lecture')?16.1:14.2
-  let c=aud?[413,143]:name.startsWith('Lecture')?[379,78]:[452,95]
-  for(let i=1;i<p.length;i++){
-   let [u,v]=p[i-1],[U,V]=p[i],l=hypot(U-u,V-v)
-   let k=aud?0:18
-   const portal=name.startsWith('Lecture')&&u>390&&u<391&&U<383
-   wall(u,v,U,V,portal?3.6:0,portal?h-3.6:h,white,k,l/18,1,.63+.33*(v<V))
-   wall(u,v,U,V,h-1.17,1.43,stone)
-   tri([c[0],h,c[1]],[u,h,v],[U,h,V],0xe4e1d8,0,.91)
-   if(!portal)collider((u+U)/2,(v+V)/2,l,1.1,h,atan2(V-v,U-u))
+ // The recessed fronts share a paved court. Leave the roadside footprints intact.
+ const lots=geo.lots.filter(v=>/Nalanda Auditorium|Lecture Hall|Seminar Hall/.test(v[1]))
+ const edge=(a,b)=>kit(lib,frame((a[0]+b[0])/2,(a[1]+b[1])/2,atan2(b[1]-a[1],b[0]-a[0])))
+ const length=(a,b)=>hypot(b[0]-a[0],b[1]-a[1])
+ const bronze=0x78604c,ink=0x263139,ivory=0xfaf0de
+ function entrance(k,w,id){
+  const {B,face,solid}=k
+  for(const s of [-1,1]){
+   const x=s*(w+4)/4
+   face(x,0,0,(w-4)/2,4.1,white,2)
+   solid(x,0,(w-4)/2,.38,5)
+   B(s*2.04,0,0,.14,4.1,.28,bronze)
+   B(s*3.56,0,.74,.36,4.1,.36,bronze)
+   B(s*2.07,0,.2,.22,4.1,.17,ink)
   }
-  if(name.startsWith('Lecture'))academic(lib,sites[5],5)
-  else collider(c[0],c[1],w*.57,d*.54,h)
+  B(0,4,1,9,.26,2.8,ink)
+  B(0,4.25,2.3,9,.09,.18,bronze)
+  face(0,4.37,2.31,8.8,.98,white,id)
+  B(0,4.3,2.21,9,1.14,.16,bronze)
+  for(const s of [-1,1])solid(s*3.56,.74,.36,.36,4)
+ }
+ // One bay between each pair of surveyed arc points. The inner wall follows
+ // the glass line, so its joints, the ceiling and the floor inlays meet.
+ function gallery(a,b,A,D,i){
+  const w=length(a,b),k=edge(a,b),back=edge(A,D),v=length(A,D)
+  const point=([x,z],y)=>[x,y,z]
+  quad(...[a,b,D,A].map(p=>point(p,15)),ivory)
+  const corners=[a,b,D,A].map(p=>point(p,.18))
+  const center=[(a[0]+b[0]+A[0]+D[0])/4,.18,(a[1]+b[1]+A[1]+D[1])/4]
+  const tile=([x,y,z])=>[x,y,z,x/3,z/3]
+  for(let j=0;j<4;j++)tri(tile(corners[j]),tile(corners[(j+1)%4]),tile(center),[0xd1bfa7,0xf4e8d4,0x524d4b,0xf4e8d4][j],46,.92)
+  back.face(0,0,0,v,15,ivory)
+  back.solid(0,0,v,.4,16)
+  for(const y of [.18,2.8,6.1])back.face(0,y,.04,v,.13,bronze)
+  if(i===16)back.face(0,2.95,.08,v*.94,2.98,white,22,[0,256,512,512])
+  if(i%2)for(let j=0;j<10;j++)back.face(0,6.7+j*.6,.07,v,.21,0xa87954)
+  back.face(0,5.9,.74,v,.27,stone)
+  back.Q([-v/2,5.9,0],[v/2,5.9,0],[v/2,5.9,.74],[-v/2,5.9,.74],stone)
+  back.face(0,6.17,.7,v,1.14,white,54)
+  back.face(0,7.31,.7,v,.08,ink)
+  if(i===16)entrance(k,w,23)
+  else{
+   k.face(0,0,0,w,4.1,0x7693a6,2,[2,4,250,210])
+   k.solid(0,0,w,.35,22.7)
+  }
+  k.face(0,4.1,0,w,1,stone)
+  k.face(0,14.8,0,w,7.9,white)
+  const palette=[0x12bed3,0xf08b36,0xb8304b,0xc0d943,0x1eacd4,0xffce44]
+  const n=round(w/.82)
+  for(let j=0;j<n;j++){
+   const x=w*((j+.5)/n-.5)
+   k.face(x,5.1,0,w/n,9.7,palette[(i*5+j)%6])
+   k.face(x-w/(2*n)+.025,5.1,-.025,.055,9.7,ink)
+  }
+  for(let j=0;j<=4;j++)k.face(0,5.1+j*2.4,-.04,w,.085,ink)
+  for(const x of [-w/2,0]){
+   if(i===16&&x===0)continue
+   k.C(x,0,-.39,.34,4.8,bronze,8)
+   k.solid(x,-.39,.68,.68,5)
+  }
+  k.face(0,4.68,-.86,w,.42,stone)
+  k.Q([-w/2,4.68,0],[w/2,4.68,0],[w/2,4.68,-.86],[-w/2,4.68,-.86],stone)
+ }
+ for(const [,name,outline] of lots){
+  const aud=name.startsWith('Nalanda'),lecture=name.startsWith('Lecture')
+  const h=aud?22.7:lecture?16.1:14.2,c=aud?[413,143]:lecture?[379,78]:[452,95]
+  const p=outline.slice()
+  if(lecture){
+   p[7]=[378,99.5];p[8]=[390,96.5]
+  }
+  // Ease back only the concave approach, by at most 2.4 metres.
   if(aud){
-   let {block:B,sign,solid}=local(410,169,.047)
-   B(0,0,6.5,30,21,5,glass,2);B(0,19,9,39,2.2,10)
-   for(let j=-1;j<=1;j+=2){B(j*16,0,8,5,20,5);B(j*17,0,11.7,1,20,1.5)}
-   for(let j=-2;j<=2;j++)B(j*3.33,3,9.21,1.27,15,.6,[0xdf8740,0xd1aa57,0x7dacbe,0xa4ac69,0xc24b2e][j+2])
-   B(0,0,10.1,11,3.41,1.9,steel,2);B(0,3.49,11.5,15,.5,3.31);B(-8,21,1,21,2.66,13);sign(0,19.16,14.09,17.2,23)
-   solid(0,9,38,5,21)
+   for(let i=8;i<=17;i++){
+    const [x,z]=p[i]
+    p[i]=[x-2.4*(17-i)/10,z+2.4*(i-7)/10]
+   }
+   p[18]=[p[17][0],p[18][1]]
+  }
+  const inset=([x,z])=>[393.16+(x-393.16)*.82,163+(z-163)*.82]
+  for(let i=1;i<p.length;i++){
+   const a=p[i-1],b=p[i],w=length(a,b),k=edge(a,b)
+   const entry=lecture&&i===8,west=aud&&i===18
+   if(aud&&i>=8&&i<=17){
+    lib.interior(true)
+    gallery(a,b,inset(a),inset(b),i)
+    lib.interior(false)
+   }else{
+    const door=entry||west,end=west?inset(a):b
+    if(door)entrance(edge(a,end),length(a,end),entry?26:23)
+    if(west){
+     wall(...end,...b,0,4.1,white)
+     edge(end,b).solid(0,0,length(end,b),.5,h)
+    }
+    wall(...a,...b,door?4.1:0,door?h-4.1:h,aud?ivory:white,aud?0:18,w/18,1,.86)
+    if(!door)k.solid(0,0,w,1.1,h)
+   }
+   wall(...a,...b,h-1.17,1.43,stone)
+   tri([c[0],h,c[1]],[a[0],h,a[1]],[b[0],h,b[1]],0xe4e1d8,0,.91)
+  }
+  if(lecture){
+   academic(lib,sites[5],5)
+   // Taper the vestibule into the existing 3.6 m teaching corridor.
+   for(const s of [-1,1]){
+    const a=[384+s*1.86,92.58],b=[384+s*2,98-s*.5]
+    wall(...a,...b,0,4.1,ivory)
+    edge(a,b).solid(0,0,length(a,b),.15,4.1)
+   }
+   plane(384,95.8,5,6.5,.18,ivory,46)
+   plane(384,95.8,5,6.5,4.08,ivory)
+  }else if(aud){
+   const curve=p.slice(7,18)
+   lib.foyer.push(...curve,...curve.map(inset).reverse())
+   obstacles.push([419,131,77,60],[384,104,20,14])
+   const end=inset(p[7])
+   wall(...p[7],...end,0,15,ivory)
+   edge(p[7],end).solid(0,0,length(p[7],end),.45,15)
+   // Paving follows the bend to the Seminar Hall instead of filling the lawn.
+   const other=lots.find(v=>v[1].startsWith('Seminar'))[2].slice(-8)
+   const path=[p[17],p[16],p[15],p[14],p[13],p[12],p[11],p[10]]
+   for(let j=1;j<path.length;j++){
+    const at=([x,z])=>[x,.165,z]
+    quad(at(path[j-1]),at(path[j]),at(other[j]),at(other[j-1]),0xe5dac6,4,.9,3,3)
+   }
   }else{
-   let {block:B,sign}=local(x,z-d*.38,.075+PI)
-   if(name.startsWith('Lecture')){
-    B(0,3.6,4,24,8.4,5,glass,2)
-    for(const s of [-1,1])B(s*9,0,4,6,3.6,5,glass,2)
-   }else{B(0,0,4,24,12,5,glass,2);B(0,0,7.14,8,3.6,1.8,steel,2)}
-   B(0,3.7,7.8,10,.3,2);B(0,10.5,6.7,29,1.76,6)
-   for(let j of [-1,1])B(j*12,0,8,1.32,11,1.32)
-   if(name.startsWith('Lecture'))sign(0,10.62,9.77,15,26)
+   collider(452,95,43,39,h)
   }
  }
+ strip(370,114,380,106,5.5,.155,0xe5dac6,4)
+ plane(384,105,22,15,.17,0xf2e6d3,4,0,6,4)
+ plane(392,98,40,15,.16,0xe5dac6,4,0,13,5)
+ for(const z of [102,110.8])plane(384,z,18.3,.24,.178,0x514c49)
  // Hostels, staff residences and other campus facilities
  for(let [id,name,p] of geo.lots){
   const [x,z,w,d]=extent(p),a=.374
@@ -583,7 +683,7 @@ export function architecture(lib,geo){
    for(let i=3;i<33;i++){
     let [u,v]=at(0,j*i)
     if(name.endsWith('1B')&&j<0)continue
-    tree(u,v,1.24+r()*.45,12,1.32)
+    tree(u,v,(j>0?.33:1.24)+r()*.45,12,1.32)
    }
    for(let k of [-1,1]){
     for(let i=0;i<5;i++){
@@ -592,6 +692,18 @@ export function architecture(lib,geo){
     }
    }
   }
-  obstacles.push([x,z,85,36]);B(-21,g,1,8,2.37,1.5,0x39434a);sign(-21,g+.69,1.82,7.52,22)
+  obstacles.push([x,z,85,36])
+  // Both nameplates face the road. Leave the approach lanes clear.
+  const gate=kit(lib,frame(x,z,a))
+  B(0,g,1.14,6.7,2.68,.76,white)
+  B(0,g+.12,1.54,6.52,2.42,.12,0x133f96)
+  gate.face(0,g+.18,1.61,6.43,2.29,white,22,[0,0,512,256])
+  solid(0,1.12,6.7,1.03,g+2.68)
+  B(14.4,g,5.04,11.24,.89,1.14,0x25232a)
+  B(14.4,g+.89,5.03,10.74,2.91,.56,0x211e1b)
+  gate.face(14.4,g+.96,5.324,10.51,2.75,white,22,[0,256,512,512])
+  for(const dx of [-5.55,5.55])B(14.4+dx,g,5,.44,4.97,.98,white)
+  B(14.4,g+4.77,5,11.54,.49,.98,white)
+  solid(14.4,5,11.54,1.19,g+5.26)
  }
 }

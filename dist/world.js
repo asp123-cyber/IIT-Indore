@@ -203,7 +203,9 @@ export function build(api,geo,dem){
  }
  const ranges=[]
  const libraryMark=id=>ranges.push({id,first:cursor/20})
- const places={libraryMark,storey:(n=null,y=0)=>{layer=n;offsetY=y},tri,quad,box,cyl,beam,plane,wall,strip,lamp,lod,tree,collider,band,ground,obstacles,roofs,interior:v=>room=v}
+ const foyer=[]
+ const inFoyer=(x,z)=>x>=393&&x<=457&&z>=104&&z<=161&&inside(x,z,foyer)
+ const places={foyer,libraryMark,storey:(n=null,y=0)=>{layer=n;offsetY=y},tri,quad,box,cyl,beam,plane,wall,strip,lamp,lod,tree,collider,band,ground,obstacles,roofs,interior:v=>room=v}
  architecture(places,geo)
  dining(places)
  function onLot(x,z,pad=0,level=0){
@@ -339,6 +341,7 @@ export function build(api,geo,dem){
  nursery(api,tri,quad,()=>cursor/20,random,meshes)
  if(cursor>F.length)throw Error('Geometry budget exceeded')
  const floor=(x,z)=>{
+  if(inFoyer(x,z))return .18
   let d=hypot(x-X,z-Z)
   if(x>190&&x<735&&z<79&&z>-580)return walkLevel(x,z)??ground(x,z)+.115
   return ground(x,z)+(d<44?.3:d<50.45?.39+.73*(d-44)/6.45:d<55.7?1.12-.91*(d-50.45)/5.25:.115)
@@ -355,5 +358,5 @@ export function build(api,geo,dem){
    if(abs(a*o.c+b*o.s)<o.w+1.5&&abs(b*o.c-a*o.s)<o.d+1.5)height=max(height,o.h)
   }return height
  }
- return {ranges,count,plants,meshes,instances,lights,fountain,templates:cursor/20-count,ground,floor,clear,ceiling,solids}
+ return {inFoyer,ranges,count,plants,meshes,instances,lights,fountain,templates:cursor/20-count,ground,floor,clear,ceiling,solids}
 }

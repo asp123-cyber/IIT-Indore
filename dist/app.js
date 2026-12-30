@@ -45,30 +45,11 @@ function setup(s){
   levels.append(button)
  }
  function hide(){quality.hidden=true;settings.setAttribute('aria-expanded','false');menu.hidden=true;$('lighting').setAttribute('aria-expanded','false')}
- const angle=$('angle'),speech=$('speech')
- let saying=null,finish
- function endLine(){
-  clearTimeout(finish);speech.hidden=true;s.player.speaking=false
-  if(saying){saying.onend=saying.onerror=null;window.speechSynthesis.cancel();saying=null}
-  s.disturb()
- }
  function quiet(){
   document.body.classList.toggle('clean')
-  hide();endLine();s.disturb()
+  hide();s.disturb()
  }
  $('pure').onclick=quiet
- angle.onchange=()=>{s.player.view=angle.selectedIndex;angle.blur();s.disturb()}
- $('talk').onclick=()=>{
-  endLine()
-  const line='Welcome to '+$('name').textContent+'. '+(s.mode==='fly'?'Let’s explore IIT Indore from the sky!':'Let’s take a walk around campus.')
-  speech.textContent=line;speech.hidden=false;s.player.speaking=true;s.disturb()
-  finish=setTimeout(endLine,6500)
-  if(window.speechSynthesis&&window.SpeechSynthesisUtterance){
-   saying=new SpeechSynthesisUtterance(line);saying.lang='en-IN'
-   saying.onend=saying.onerror=()=>{s.player.speaking=false;saying=null}
-   window.speechSynthesis.speak(saying)
-  }
- }
  function clear(){s.keys.clear();active.clear();s.stick.x=s.stick.y=0;$('stick').firstElementChild.style.transform=''}
  function panel(which){
   hide();clear();s.stop();which.showModal()
@@ -118,7 +99,6 @@ function setup(s){
    if(e.code==='Home')$('home').click()
    if(e.code==='KeyM')panel(map)
    if(e.code==='KeyH')quiet()
-   if(e.code==='KeyV'){angle.selectedIndex=(angle.selectedIndex+1)%3;angle.onchange()}
    if(e.code==='Escape'){hide();s.stop();if(document.body.classList.contains('clean'))quiet()}
   }
   if(/^(Key[WASDQE]|ShiftLeft|ShiftRight|Arrow.*)$/.test(e.code)){e.preventDefault();s.keys.add(e.code)}

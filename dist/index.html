@@ -12,13 +12,11 @@
 #primer{text-align:center;font:500 clamp(13px,2vw,16px)/2 system-ui;color:#e4ede8;padding:8px}
 #primer strong{color:#ffdf96}
 #perspective{display:flex;align-items:center;position:fixed;right:3vw;top:clamp(88px,12vh,148px);padding:4px 10px;gap:6px;background:#102322d9;height:42px}
-#angle,#perspective button{color:#fff;font:600 14px system-ui;background:none;border:0;cursor:pointer;padding:5px}
-#angle option{color:#fff;background:#173532}
+#perspective button{color:#fff;font:600 14px system-ui;background:none;border:0;cursor:pointer;padding:5px}
 #perspective #pure{color:var(--gold);width:32px}
 #pure svg{width:21px;height:21px}
-#speech{position:fixed;bottom:20%;left:50%;transform:translateX(-50%);background:#102322ed;padding:12px 20px;border-radius:18px;width:max-content;max-width:87vw;text-align:center;pointer-events:none}
-body.clean :is(#perspective,#speech,#restore,.osm,#musicStatus),body:has(dialog[open]) #perspective{display:none!important}
-@media(max-width:1150px){#perspective{top:auto;bottom:36%;right:12px;height:37px}#angle,#perspective button{font-size:12px}}
+body.clean :is(#perspective,#restore,.osm,#musicStatus),body:has(dialog[open]) #perspective{display:none!important}
+@media(max-width:1150px){#perspective{top:auto;bottom:36%;right:12px;height:37px}#perspective button{font-size:12px}}
 </style>
 </head>
 <body>
@@ -26,11 +24,8 @@ body.clean :is(#perspective,#speech,#restore,.osm,#musicStatus),body:has(dialog[
 <div id="shade"></div>
 <audio id="soundtrack" preload="auto" loop src="media/campus.m4a"></audio>
 <aside id="perspective" class="capsule">
- <select id="angle" aria-label="Camera view" title="Camera view (V)"><option>First person</option><option>Behind</option><option>Front</option></select>
- <button id="talk" title="Hear a short greeting">Talk</button>
  <button id="pure" title="Hide controls (H)" aria-label="Hide controls" data-i="eye"></button>
 </aside>
-<div id="speech" role="status" hidden></div>
 <div id="musicStatus" hidden role="status"></div>
 <header>
  <button id="home" title="Return to the lake" aria-label="IIT Indore, return to the lake">
@@ -132,9 +127,8 @@ body.clean :is(#perspective,#speech,#restore,.osm,#musicStatus),body:has(dialog[
  <button class="close circle" aria-label="Close guide"><i data-i="close"></i></button>
  <div class="helpbody"><h2>Exploring Simrol</h2>
  <p>Choose a hostel and select Walk to approach its entrance, or choose Common room to step inside. Choose Food on the map to visit the stalls. Area view shows the surrounding roads and parking. Drag to look around. Scroll or pinch to change your field of view. On touchscreens, use the joystick to move. Music starts when you explore. Press B or use the music button to pause or resume. The sliders button changes graphics quality and music volume. Choose Low or Medium for faster movement. High and Ultra increase detail.</p>
- <p>Choose Badminton court at an enclosed hostel, then Walk to stand by the net. Enter a common room to play table tennis or run on the treadmill. Tap the scene to hide or restore controls. Drag to turn. Choose a camera view or press V. Talk plays a short greeting when your browser supports speech.</p>
+ <p>Choose Badminton court at an enclosed hostel, then Walk to stand by the net. Enter a common room to play table tennis or run on the treadmill. Tap the scene to hide or restore controls. Drag to turn.</p>
  <div class="rows">
- <div><span>Camera view</span><b>V</b></div>
  <div><span>Move</span><b>W A S D</b></div><div><span>Look around</span><b>Arrow keys</b></div>
  <div><span>Ascend / descend in flight</span><b>E / Q</b></div><div><span>Move faster</span><b>Shift</b></div>
  <div><span>Background music</span><b>B</b></div>
@@ -152,7 +146,7 @@ body.clean :is(#perspective,#speech,#restore,.osm,#musicStatus),body:has(dialog[
  Tap the scene to hide or show controls
 </section><small id="loadText">Preparing the 3D campus</small><div></div></div>
 <script type="importmap">
-{"imports":{"./gpu.js":"./gpu.js?v=pilot1","./music.js":"./music.js?v=pilot1","./world.js":"./world.js?v=coffee1","./cafes.js":"./cafes.js?v=coffee1","./map.js":"./map.js?v=coffee1","./academic.js":"./academic.js?v=stairs1","./activities.js":"./activities.js?v=pilot1","./scene.js":"./scene.js?v=pilot1","./app.js":"./app.js?v=pilot1","./architecture.js":"./architecture.js?v=stairs1","./layout.js":"./layout.js?v=coffee1","./materials.js":"./materials.js?v=stairs1","./mess.js":"./mess.js?v=mph1"}}
+{"imports":{"./places.js":"./places.js?v=foyer1","./shaders.js":"./shaders.js?v=foyer1","./gpu.js":"./gpu.js?v=foyer1","./music.js":"./music.js?v=foyer1","./world.js":"./world.js?v=foyer1","./cafes.js":"./cafes.js?v=coffee1","./map.js":"./map.js?v=coffee1","./academic.js":"./academic.js?v=foyer1","./activities.js":"./activities.js?v=foyer1","./scene.js":"./scene.js?v=foyer1","./app.js":"./app.js?v=foyer1","./architecture.js":"./architecture.js?v=foyer1","./layout.js":"./layout.js?v=coffee1","./materials.js":"./materials.js?v=foyer1","./mess.js":"./mess.js?v=mph1"}}
 </script>
-<script type="module" src="app.js?v=pilot1"></script>
+<script type="module" src="app.js?v=foyer1"></script>
 </body></html>

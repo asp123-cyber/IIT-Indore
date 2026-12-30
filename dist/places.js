@@ -5,9 +5,9 @@ export const places=[
  ['Learning Resource Center','Library',[158,8,-105,225,10.8,-114],[...lrc.at(0,41),...lrc.point(0,3.8,21)]],
  ['Abhinandan Bhawan','Administration',[70,17,10,156,17,-23],[87,-17,157,16,-20]],
  ['Academic PODs','Research',[277,54,-24,387,12,-115],[337,-125,412,6,-119]],
- ['Lecture Hall Complex','Teaching',[339,22,12,390,7,79],[347,38,391,6,80]],
- ['Nalanda Auditorium','Arts and events',[457,24,245,413,10,148],[429,219,410,9,149]],
- ['Seminar Hall Complex','Teaching',[510,31,32,452,7,95],[468,40,447,6,95]],
+ ['Lecture Hall Complex','Teaching',[356,22,138,387,6,94],[384,109,384,3.8,98]],
+ ['Nalanda Auditorium','Arts and events',[355,18,114,402,7,108],[382,109.9,393.16,3.75,109.9]],
+ ['Seminar Hall Complex','Teaching',[477,29,168,452,7,108],[466,140,445,6,111]],
  ['Central Dining Hall','Student life',[475,35,-204,559,5,-153],[529,-148,554,3,-148]],
  ['CVR Hostel','Covered walk · Cycle parking',[360,56,-522,409.915,8,-450.235]],
  ['Hostel courts','Student residences',[268,85,-208,435,6,-368],[393,-326,421,6,-260]],
@@ -43,7 +43,7 @@ export const hostelPins={
 }
 // A view can be composed off-centre. Anchor the pin to the landmark instead.
 export const anchors=places.map(([, ,pose],i)=>
- ({0:[114.9,-112.8],28:[164,-139]})[i]||[pose[3],pose[5]])
+ ({0:[114.9,-112.8],4:[384,78],5:[413,143],6:[452,95],28:[164,-139]})[i]||[pose[3],pose[5]])
 export const firstCafe=places.length
 for(const h of halls){
  places[h.index][3]=h.walk
