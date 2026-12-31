@@ -9,23 +9,31 @@ def fonts(t):
  for p in (d/'media').glob('*.woff2'):
   t=t.replace('url(media/'+p.name+')','url(data:font/woff2;base64,'+encode(p)+')')
  return t
-source=(d/'index.html').read_text(encoding='utf-8').replace('<link rel="stylesheet" href="style.css">','<style>'+fonts((d/'style.css').read_text(encoding='utf-8'))+'</style>')
+source=(d/'index.html').read_text(encoding='utf-8')
+source=re.sub(r'<link rel="stylesheet" href="style.css[^"]*">',lambda _: '<style>'+fonts((d/'style.css').read_text(encoding='utf-8'))+'</style>',source)
 source=re.sub('<link rel="preload".*?>','',source)
 references=(d/'references.html').read_text(encoding='utf-8').replace('href="campus.json" download','href="data:application/json;base64,'+encode(d/'campus.json')+'" download="campus.json"')
 references=references.replace('<head>','<head><base target="_blank">').replace('url(media/dm-sans.woff2)','local(Arial)').replace('url(media/source-serif-4.woff2)','local(Georgia)')
-source=re.sub(r'<a href="references.html".*?</a><a href="[^"]+">Download source</a>','<button id="refsOpen" style="color:var(--gold)">Reference inventory</button>',source)
+source=re.sub(r'<a href="references.html".*?</a><a href="[^"]+"[^>]*>Download source</a>','<button id="refsOpen" style="color:var(--gold)">Reference inventory</button>',source)
 source=source.replace('<div id="loading">','<dialog id="refs" style="width:min(950px,96vw);height:88vh;overflow:hidden"><button class="circle close" onclick="this.parentElement.close()" aria-label="Close references">×</button><iframe title="Sources" style="border:none;width:100%;height:100%" srcdoc="'+html.escape(references,quote=True)+'"></iframe></dialog><div id="loading">')
 data={p.name:encode(p) for p in [d/'render.wasm',d/'campus.json',d/'terrain.bin',*(d/'media').glob('*.jpg')]}
-js='const payload='+json.dumps(data)+';\nconst inlineAsset=name=>Promise.resolve(new Response(Uint8Array.from(atob(payload[name]),s=>s.charCodeAt(0))));\nconst modules={};\n'
-for module in ['layout','graphics','botany','fittings','sports','library','materials','detail','mess','residence','halls','suites','vsb','cafes','architecture','world','places','air','groves','shaders','gpu','scene','map','music','activities','app']:
- t=(d/(module+'.js')).read_text(encoding='utf-8')
- exports=re.findall(r'export (?:async )?(?:function|const) (\w+)',t)
- t=re.sub(r"import (\{[^}]+\}) from './(\w+).js'",r'const \1=modules.\2;',t)
- t=t.replace('export ','').replace('fetch(','inlineAsset(').replace("pic.src='media/'+name+'.jpg'","pic.src='data:image/jpeg;base64,'+payload[name+'.jpg']")
- js+='modules.'+module+'=(()=>{\n'+t+'\nreturn {'+','.join(exports)+'}})();\n'
-js+='document.getElementById("refsOpen").onclick=()=>document.getElementById("refs").showModal();'
-source=source.replace('<script type="module" src="app.js"></script>','<script type="module">'+js+'</script>')
-assert 'src="app.js"' not in source and 'from \'./' not in js
+# Keep ES modules (including cycles) intact and use the same dependency graph
+# as Pages. Bare specifiers resolve even when the importing URL is a data URI.
+imports={}
+for path in sorted(d.glob('*.js')):
+ t=path.read_text(encoding='utf-8')
+ t=re.sub(r"""(from\s+['"])\./([\w-]+\.js)""",r'\1simrol/\2',t)
+ if path.name=='scene.js':
+  t=t.replace("fetch('","window.inlineAsset('")
+ if path.name=='materials.js':
+  t=t.replace("pic.src='media/'+name+'.jpg'","pic.src='data:image/jpeg;base64,'+window.campusAssets[name+'.jpg']")
+ imports['simrol/'+path.name]='data:text/javascript;base64,'+base64.b64encode(t.encode('utf-8')).decode()
+js='<script>window.campusAssets='+json.dumps(data)+';\n'
+js+='window.inlineAsset=name=>Promise.resolve(new Response(Uint8Array.from(atob(window.campusAssets[name.split("?")[0]]),s=>s.charCodeAt(0))));</script>\n'
+js+='<script type="importmap">'+json.dumps({'imports':imports})+'</script>\n'
+js+='<script type="module">import "simrol/app.js";document.getElementById("refsOpen").onclick=()=>document.getElementById("refs").showModal();</script>'
+source=re.sub(r'<script type="importmap">.*?</script>\s*<script type="module" src="app\.js[^"]*"></script>',lambda _:js,source,flags=re.S)
+assert 'src="app.js' not in source and 'href="style.css' not in source and 'simrol/app.js' in source
 assert 'id="refsOpen"' in source and 'Download source</a>' not in source
 # Insert the soundtrack last to avoid copying a large string during assembly.
 track=d/'media'/'campus.m4a'

@@ -1,6 +1,6 @@
 import {vsb,link,wingEnd} from './layout.js'
 import {sportsViews} from './sports.js'
-import {messSite,cafes,halls,parking,walks,residenceAt} from './layout.js'
+import {campusRoads,messSite,cafes,halls,parking,walks,residenceAt} from './layout.js'
 import {places,hostelPins,anchors,firstCafe} from './places.js'
 import {clamp} from './world.js'
 const $=id=>document.getElementById(id)
@@ -23,10 +23,11 @@ export function atlas(s,icon){
   let x=Math.sin(i*36)*1310+358,z=Math.sin(i*7.236)*1210+94
   g.fillStyle=i%2?'#24463444':'#52705142';g.beginPath();g.arc(x,z,4+i%16,0,7);g.fill()
  }
- for(let [id,type,p] of geo.roads)poly(p,null,/path|footway/.test(type)?'#92a893':'#90a294',/path|footway/.test(type)?2.2:6)
+ for(let [id,type,p] of campusRoads(geo))poly(p,null,/path|footway/.test(type)?'#92a893':'#90a294',/path|footway/.test(type)?2.2:6)
  for(let [id,name,p] of geo.lots){
   let color=/pond|Lake|Pool/.test(name)?'#549da8':/Ground|ground/.test(name)?'#719561':name.includes('Parking')?'#718277':'#dcdac4'
   let mark=Object.values(hostelPins).find(entry=>entry[0]===id)
+  if(id===residenceAt(22).id)p=residenceAt(22).site.rect(0,0,37,43)
   if(id===vsb.id){
    for(const [x,z,w,d] of [[-26,0,14,2*wingEnd],[26,0,14,2*wingEnd],[0,0,2*link.start,12],[-link.x,0,link.length,2*link.half],[link.x,0,link.length,2*link.half],[0,-8,9,4],[0,-16,18,12],[0,8,9,4]])
     poly(vsb.site.rect(x,z,w,d),mark[1]+'c9','#233528',1.3)
@@ -47,7 +48,7 @@ export function atlas(s,icon){
  for(let z=-234;z< -214;z+=7)surface(-28,z,10,6,'#e4be88')
  poly(cafes[6].site.rect(0,6.25,24,16),'#d5c6b2')
  poly(cafes[6].site.rect(-20.625,7,17.25,4),'#d5c6b2')
- for(const {site,i} of cafes)poly(site.rect(0,0,i===5?15.7:6,i===5?11.4:4),'#f1b974','#4b4029',1)
+ for(const {site,i} of cafes)poly(i===9?site.rect(0,-9,10,18):site.rect(0,0,i===5?15.7:6,i===5?11.4:4),'#f1b974','#4b4029',1)
  for(const {court} of halls)if(court){
   poly(court.rect(0,0,7,14),'#188278','#f1edd8',.85)
   poly([court.at(-3.5,0),court.at(3.5,0)],null,'#fff9d2',.8)
@@ -110,7 +111,7 @@ export function atlas(s,icon){
    g.beginPath();g.arc(x,y,selected?16:10,0,7);g.fillStyle=selected?'#ffcb77':food?'#ffaf61':hostelPins[i]?.[1]||'#fffce8';g.fill();g.lineWidth=4;g.strokeStyle='#1c3931';g.stroke()
    pins.push([i,x-22,y-22,44,44])
    if(!food&&i%2===1&&i!==1&&!selected&&scale<1.3)continue
-   let text=food?({2:'Food street',5:'POD cafés',7:'Dining cafés'})[i-firstCafe]:({1:'Library',2:'Administration',5:'Nalanda',8:'CVR',7:'Dining',9:'Hostels',10:'Bose · South',11:'Sports',13:'Athletics',15:'Guest house',16:'Residences',17:'Workshop',22:'PM-AJAY',23:'HJB',24:'VSB · BH07',27:'APJ',28:'Sunset'})[i]||name
+   let text=food?({2:'Food street',5:'POD cafés',7:'Dining cafés',9:'La Fresco'})[i-firstCafe]:({1:'Library',2:'Administration',5:'Nalanda',8:'CVR',7:'Dining',9:'Hostels',10:'Bose · South',11:'Sports',13:'Athletics',15:'Guest house',16:'Residences',17:'Workshop',22:'PM-AJAY',23:'HJB',24:'VSB · BH07',27:'APJ',28:'Sunset'})[i]||name
    g.font='600 27px DM, sans-serif';let d=g.measureText(text).width+24,X=clamp(x-d/2,1,w-d-1),Y=y-68
    if(used.some(([a,b,c])=>Math.abs(b-Y)<51&&a<X+d&&a+c>X))continue
    if(i!==high&&ids.some(j=>{

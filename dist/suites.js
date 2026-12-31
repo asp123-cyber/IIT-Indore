@@ -489,6 +489,10 @@ export function buildSuite(lib,h){
   }
   if(n)upperLounge(sub(0,h.front,0),y,rise,h.index,last)
   lifts.forEach(([x,z,a],i)=>liftShaft(sub(x,z,a),y,rise,i,h.index))
+  if(p.narrow){
+   B(9.975,y,p.lobby+1.15,2.15,rise,2.3,cream)
+   k.solid(9.975,p.lobby+1.15,2.15,2.3,y+rise)
+  }
   for(const [x,z] of stairs)stairwell(sub(x,z,0),n,floors,y,rise)
   for(const [slot,x,z,a] of units){
    const wing=sub(x,z,a)

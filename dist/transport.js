@@ -10,7 +10,7 @@ export function transport({world,cam,keys,stick,refresh,arrive,disturb,zoom}){
  const panel=document.getElementById('transport')
  let target,stage='',elapsed=0,duration=0,landing=2,dest,braking=false,view=0,pan=0,tilt=0
  const views=['Cockpit','Chase','Bonnet'],sound=motor(),reduced=matchMedia('(prefers-reduced-motion: reduce)')
- let lag=0,shake=0,lastThrottle,nextCheck=0
+ let lag=0,shake=0,nextCheck=0
  const live=()=>stage!==''&&stage!=='near'
  function button(label,action,primary=false){
   const el=document.createElement('button')
@@ -106,7 +106,7 @@ export function transport({world,cam,keys,stick,refresh,arrive,disturb,zoom}){
    }
    show('open',.55);disturb()
   }else if(stage==='seat'){
-   keys.clear();view=pan=tilt=lag=shake=0;lastThrottle=null
+   keys.clear();view=pan=tilt=lag=shake=0
    if(!target.stalled)sound.start()
    show('enter',.4)
   }else if(stage==='drive')exit()
@@ -151,12 +151,14 @@ export function transport({world,cam,keys,stick,refresh,arrive,disturb,zoom}){
   const held=(a,b)=>Number(keys.has(a)||keys.has(b))
   const throttle=clamp(held('KeyW','ArrowUp')-held('KeyS','ArrowDown')-stick.y)
   const steering=clamp(held('KeyD','ArrowRight')-held('KeyA','ArrowLeft')+stick.x)
-  const moving=drive(target,throttle,steering,braking||keys.has('Space'),dt,world)
+  const brake=braking||keys.has('Space')
+  const boost=!!held('ShiftLeft','ShiftRight')&&throttle>0&&!brake
+  const moving=drive(target,throttle,steering,brake,dt,world,boost)
   if(moving){
    moveCar(target);refresh(target)
    if(world.tracks.mark(target,world.ground))refresh(world.tracks.owner)
    if(target.impact>1.1){
-    shake=min(1,target.impact/8)
+    shake=min(1,target.impact/14)
     sound.hit(target.impact)
     if(!reduced.matches)panel.animate([{boxShadow:'0 0 26px #ff742c'},{boxShadow:'0 6px 24px #0003'}],430)
     if(target.stalled){
@@ -166,7 +168,7 @@ export function transport({world,cam,keys,stick,refresh,arrive,disturb,zoom}){
    }
    const speed=document.getElementById('speed')
    if(!target.stalled){
-    const text=(target.skid&&abs(target.slip)>.13?'Drift · ':target.speed<0?'R · ':'')+round(abs(target.speed)*3.6)+' km/h'
+    const text=(target.skid&&abs(target.slip)>.13?'Drift · ':target.speed<0?'R · ':boost?'Boost · ':'')+round(abs(target.speed)*3.6)+' km/h'
     if(speed.textContent!==text)speed.textContent=text
    }
   }
@@ -181,8 +183,7 @@ export function transport({world,cam,keys,stick,refresh,arrive,disturb,zoom}){
    lag+=(target.slip*.66+target.steer*target.speed*.017-lag)*(1-Math.exp(-8*dt))
    position();disturb()
   }
-  if(moving||throttle!==lastThrottle)sound.update(target,throttle)
-  lastThrottle=throttle
+  sound.update(target,brake?0:throttle,boost)
   return true
  }
  function exit(){
@@ -203,7 +204,7 @@ export function transport({world,cam,keys,stick,refresh,arrive,disturb,zoom}){
    for(const car of world.cars)if(service(car,now)){
     refresh(car);disturb()
     if(car===target&&stage==='drive'){
-     sound.start();show('drive');lastThrottle=null
+     sound.start();show('drive')
     }else if(car===target&&stage==='seat')show('seat')
    }
   }

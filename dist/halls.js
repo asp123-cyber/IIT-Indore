@@ -1,3 +1,4 @@
+import {ajayFront,ajayLobby} from './ajay.js'
 import {recreation} from './residence.js'
 import {frame,rise,link,wingEnd} from './layout.js'
 import {kit,rack,iron,oak,aluminium,chalk,slate} from './fittings.js'
@@ -108,12 +109,13 @@ function porch(lib,h,K){
 export function commonRoom(lib,h,openSides=false){
  const K=kit(lib,h.door),{B,C,Q,at,solid,face,sub,floor,plant}=K
  const width=17.8
- court(lib,h)
+ if(h.index!==22)court(lib,h)
  if(h.court)badminton(lib,h)
  lib.roofs.push({frame:frame(...at(0,-6),h.site.a),w:width,d:12,h:h.index===10?31:22},
                 {frame:frame(...at(0,1.5),h.site.a),w:6.65,d:3.3,h:5.25})
  lib.lod(480)
- if(h.index===23)bhabha(K)
+ if(h.index===22)ajayFront(K,h)
+ else if(h.index===23)bhabha(K)
  else porch(lib,h,K)
  if(h.index===27)kalam(K)
  if(h.court)for(let i=0;i<4;i++){
@@ -121,7 +123,8 @@ export function commonRoom(lib,h,openSides=false){
   B(0,.09,-12.2-.4*i,3.11,y-.09,.41,0xd7d1c3)
   B(0,y,-12.36-.4*i,3.11,.014,.044,0xe4b53e)
  }
- loungeInterior(lib,h,K,openSides)
+ if(h.index===22){ajayLobby(K);games(K,h)}
+ else loungeInterior(lib,h,K,openSides)
 }
 export function loungeInterior(lib,h,K,openSides=false){
  const {B,C,Q,at,solid,face,sub,floor,plant}=K,width=17.8
@@ -240,6 +243,10 @@ function furniture(K,h){
  }
  solid(-2.77,-3.29,1.04,.41,1.79)
  }
+ games(K,h)
+}
+function games({sub,B,solid},h){
+ const black=0x232931
  // Table tennis court and treadmill along the back window.
  const table=sub(-5.4,-8.12,.1)
  table.B(0,1.38,0,2.74,.054,1.525,0x176164)

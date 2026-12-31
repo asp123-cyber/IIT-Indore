@@ -2,7 +2,7 @@
 
 [Enter the library atrium](https://asp123-cyber.github.io/IIT-Indore/?place=1&floor=0&zone=atrium) · [Visit APJ set 201](https://asp123-cyber.github.io/IIT-Indore/?place=27&floor=2&zone=U1) · [Walk inside VSB / BH07](https://asp123-cyber.github.io/IIT-Indore/?place=24&floor=1&zone=R1)
 
-[Explore the latest campus on GitHub Pages](https://asp123-cyber.github.io/IIT-Indore/). Use **Map → Food** for the nine food stops. [Juicilicious Café](https://asp123-cyber.github.io/IIT-Indore/?place=37&mode=area) sits at the junction opposite the raised canopy of the dining arcade. **Area view** shows the [numbered stalls and shade](https://asp123-cyber.github.io/IIT-Indore/?place=29&mode=area) or [Domino’s parking](https://asp123-cyber.github.io/IIT-Indore/?place=34&mode=area). The juice, rolls and sandwich stalls are illustrative. Shop positions and parking dimensions are estimated from the annotated views.
+[Explore the latest campus on GitHub Pages](https://asp123-cyber.github.io/IIT-Indore/). Use **Map → Food** for nine food stops and [La Fresco](https://asp123-cyber.github.io/IIT-Indore/?place=38&mode=walk). [Juicilicious Café](https://asp123-cyber.github.io/IIT-Indore/?place=37&mode=area) sits at the junction opposite the raised canopy of the dining arcade. **Area view** shows the [numbered stalls and shade](https://asp123-cyber.github.io/IIT-Indore/?place=29&mode=area) or [Domino’s parking](https://asp123-cyber.github.io/IIT-Indore/?place=34&mode=area). The juice, rolls and sandwich stalls are illustrative. Shop positions and parking dimensions are estimated from the annotated views.
 
 [Explore the Sports Complex](https://asp123-cyber.github.io/IIT-Indore/?place=11&sport=1). Choose a facility from the dropdown or use its arrows to follow the tour. You can walk from the main entrance to the badminton courts or turn down the passage for the gym, squash and pool. The building and outdoor facilities follow the supplied video. Court counts, distances and connections between cuts are approximate.
 
@@ -40,7 +40,14 @@ Walk up to a [parked car](https://asp123-cyber.github.io/IIT-Indore/dist/index.h
 
 - **C** cycles through cockpit, chase and bonnet views. The **Sound** button toggles vehicle effects independently of the campus soundtrack.
 - Hold **Space** while turning at speed to slide and leave tyre marks. On touchscreens, steer with the joystick while holding **Brake**.
-- A hard hit stalls the engine. Press **R** to restart, or choose **Exit** and walk to another car. Dents clear after three minutes stationary in the current session.
+- Hold **Shift** while accelerating for a higher top speed. Engine pitch and volume follow gear and throttle. Car traffic crosses the covered walk at the road openings.
+- Small hits can leave a dent. A direct impact at 15 m/s or more stalls the engine. Press **R** to restart, or choose **Exit** and walk to another car. Dents clear after three minutes stationary in the current session.
+
+### La Fresco and PM-AJAY
+
+La Fresco faces the back of DAH South. Walk towards the glass doors to open them. The fruit display is outside on the left. Bank and Post Office are exterior storefronts. The [hostel office](https://hostel.iiti.ac.in/) lists nearby services. The branch name and exact shop dimensions remain unverified.
+
+[PM-AJAY](https://asp123-cyber.github.io/IIT-Indore/?place=22) opens towards the western red forecourt. The service road curves around the rotated plan. Lift L3 beside the entrance serves all six levels. The colours and furnishings follow the supplied views. Room dimensions are estimates.
 
 ### Seminar Hall Complex
 
@@ -96,7 +103,7 @@ Open [the local explorer](http://127.0.0.1:8033/). Use [the software renderer](h
 
 ### V3 renderer
 
-The GPU path reads the same 20-word triangle records and procedural nursery as the C renderer. The updated scene uses about 1.62 million scene triangles, 32,634 shared prototype triangles and 35,507 plant placements. Trees are regenerated deterministically around the updated courtyards and paths. Actual submissions depend on frustum, view distance, altitude, field of view, movement and preset. `window.simrol.info` reports the main pass separately from that estimate.
+The GPU path reads the same 20-word triangle records and procedural nursery as the C renderer. The updated scene uses about 1.64 million scene triangles, 32,634 shared prototype triangles and 36,280 plant placements. Trees are regenerated deterministically around the updated courtyards and paths. Actual submissions depend on frustum, view distance, altitude, field of view, movement and preset. `window.simrol.info` reports the main pass separately from that estimate.
 
 | Preset | Render limit | Near / wide shadow sizes | Ground cover range | Still reflection scale |
 | --- | --- | --- | --- | --- |

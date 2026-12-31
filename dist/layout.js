@@ -38,6 +38,8 @@ function suitePlan(index,D){
                  [s*(8.9+inner)/2,(front+lobby)/2,inner-8.9,lobby-front],
                  [s*(gap+inner)/2,(rear+bridge)/2,inner-gap,bridge-rear])
  }
+ // PM-AJAY L3 opens beside the glass entrance on every floor.
+ if(narrow)lifts[2]=[2.98,D-2.45,Math.PI]
  const upper=[...galleries]
  if(gap)upper.push([0,(rear+bridge)/2,2*gap,bridge-rear])
  return {floors,units,stairs,lifts,galleries,upper,inner,outer,front,lobby,rear,bridge,
@@ -71,7 +73,7 @@ export const halls=[
  [27,1369518080,428.215,-257.69,74,52,34,'A P J Abdul Kalam Hostel','ए पी जे अब्दुल कलाम छात्रावास'],
  [10,1369519125,579.02,26.45,87,38,31,'J. C. Bose · South','जे सी बोस दक्षिण']
 ].map(([index,id,x,z,w,d,road,name,hi],slot)=>{
- const heading=index===25||index===26?dahAxis:index===10?.053:.374
+ const heading=index===22?.374+Math.PI/2:index===25||index===26?dahAxis:index===10?.053:.374
  const site=frame(x,z,heading+([8,23,26].includes(index)?Math.PI:0))
  const front=index===24?10:d/2,door=frame(...site.at(0,front),site.a)
  const distance=index===24?20:index===23?15:11
@@ -98,6 +100,19 @@ export const messSite=frame(574,-148,Math.PI/2)
 export const deckHeight=4.4
 const podE=frame(351.3,-76.9,.038)
 const coffee=frame(...podE.at(43.22+.595+1.755,0),podE.a-Math.PI/2)
+// Keep the service loop outside the rotated PM-AJAY wings and porch.
+export function campusRoads(geo){
+ const {site}=residenceAt(22)
+ const junction=site.at(21,29)
+ return geo.roads.map(([id,type,p])=>{
+  if(id!==1154572704)return [id,type,p]
+  const loop=[junction,site.at(-30,29),site.at(-30,-26),site.at(30,-26),site.at(30,29),junction]
+  return [id,type,p.length===6?loop:[...p.slice(0,-1),junction]]
+ })
+}
+// Shop coordinates are measured from the centre of the sliding doors.
+// Positive z looks out towards the back of DAH South.
+export const fresco=frame(...frame(302.7,-246.7,.395+Math.PI).at(1.45,9),.395+Math.PI)
 export const cafes=[
  ['Yevle Amruttulya','01 · Chai',stall(0),'yevle yevale yewale yevle tea'],
  ['A-S Canteen','02 · Snacks',stall(1),'as canteen a s canteen'],
@@ -107,8 +122,12 @@ export const cafes=[
  ["Domino’s",'POD 1E · Pizza',frame(478,-69,.048),'dominos domino pizza parking'],
  ['Nescafé','POD 1E · Coffee',coffee,'nescafe coffee kitkat'],
  ['Amul','Dining arcade · HDFC ATM & bank',frame(...messSite.at(-32,10),messSite.a),'milk ice cream bank hdfc atm'],
- ['Juicilicious Café','Near the dining hall bend',frame(509.85,-169.6,-1.74),'juicilicious cafe juice']
+ ['Juicilicious Café','Near the dining hall bend',frame(509.85,-169.6,-1.74),'juicilicious cafe juice'],
+ ['La Fresco','Suvidha Bhawan · General store',fresco,'lafresco lavish fruits groceries bank post office']
 ].map(([name,tag,site,alias],i)=>{
+ if(site===fresco)return {name,tag,site,alias,i,place:[name,tag,
+   [...site.point(6,3.6,13.8),...site.point(.5,2.83,0)],
+   [...site.at(0,7.7),...site.point(0,1.94,0)]]}
  const pizza=i===5
  const fly=i===6?site.point(-3.7,3.1,10):i===7?messSite.point(-32,3.15,43):site.point(pizza?9:i<5?-3.65:5,pizza?5.1:i<5?4.3:3.6,pizza?18:i<5?13.6:10.7)
  const look=site.point(0,pizza?2.25:1.75,1.5)
@@ -183,6 +202,7 @@ export function inRoom(h,cam){
 export function areaPose(i){
  if(i<5)return [294,43,-210,245,0,-233]
  if(i===5)return [446,34,-6,478,1,-49]
+ if(i===9)return [...fresco.point(16,29,26),...fresco.point(4,0,-5)]
  if(i===8)return [483,35,-182,536,3,-167]
  if(i===6)return [439,29,-47,400,1,-73]
  return [470,54,-216,551,3,-164]
@@ -206,6 +226,11 @@ export function arcadeLevel(x,z,previous){
 // Centre of mapped lot 1369533820.
 export const mph=frame(595.185,-80.1,.046)
 export function walkLevel(x,z){
+ if(x>276&&x<324&&z> -270&&z< -224){
+  const [u,v]=fresco.inverse(x,z)
+  if(u>=-5.1&&u<=14.4&&v>=-18&&v<=4.24)
+   return v<=3.1?.5:.5-.092*Math.ceil((v-3.1)/.38)
+ }
  if(x>392&&x<414&&z> -90&&z< -44){
   const [a,b]=coffee.inverse(x,z)
   if(Math.abs(a)<=12&&b>=-1.75&&b<=14.25)return .34
@@ -235,7 +260,11 @@ export function walkLevel(x,z){
   if(Math.abs(x-door.x)>20||Math.abs(z-door.z)>20)continue
   const [u,v]=door.inverse(x,z)
   if(Math.abs(u)<8.9&&v>=-12&&v<=.2)return .64
-  if(index===23&&v>0&&v<5){
+  if(index===22&&v>=0&&v<=4.5){
+   if(Math.abs(u)<4.5&&v<2.85)return .64
+   if(u>=4.5&&u<=12&&v<2.5)return .64-(u-4.5)*.066
+ }
+ if(index===23&&v>0&&v<5){
    if(Math.abs(u)<5.6)return .64-Math.max(0,v-2.6)*.21
    if(u< -5.5&&u> -13&&v<2.6)return .64+(u+5.5)*.066
   }

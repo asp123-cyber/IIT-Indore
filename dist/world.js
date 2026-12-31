@@ -3,7 +3,7 @@ import {lectureSurface} from './lecture.js'
 import {seminarFloor} from './seminar.js'
 import {nalandaStep} from './nalanda.js'
 import {dining} from './cafes.js'
-import {walkLevel,lrc,cafes} from './layout.js'
+import {walks,campusRoads,residenceAt,walkLevel,lrc,cafes} from './layout.js'
 import {nursery} from './botany.js'
 import {random} from './materials.js'
 import {architecture} from './architecture.js'
@@ -178,7 +178,7 @@ export function build(api,geo,dem){
   }
  }
  // Road ribbons, alternating kerbs, footpaths and service connectors
- for(let [id,type,points] of geo.roads){
+ for(let [id,type,points] of campusRoads(geo)){
   let small=['footway','path','track'].includes(type),w=small?2.5:type==='primary'?11:([987953069,987953067,987953068,987953070,987953078,987953073].includes(id)?7.3:5.4)
   let off=0
   for(let i=1;i<points.length;i++){
@@ -267,6 +267,7 @@ export function build(api,geo,dem){
   if(hypot(x-X,z-Z)<58+pad||onLot(x,z,pad)||onRoad(x,z,pad))return true
   return obstacles.some(([u,v,w,d])=>abs(x-u)<w/2+pad&&abs(z-v)<d/2+pad)
  }
+ obstacles.push([...residenceAt(22).site.at(-6,41),27,34])
  // Irregular tree belts along circulation and larger groves around the built core.
  const spacing=new Set()
  for(let [x,z,u,v,w,d] of routes){
@@ -304,9 +305,10 @@ export function build(api,geo,dem){
   lod(260);tree(x,z,.7+1.9*r(),r()<.25?14:12,1.7);lod()
  }
  // Red hardstanding visible on the west of PM-AJAY, inside the road bend.
- plane(648.2,-418.1,16.7,28.5,.061,0xcb886c,4,.374)
- plane(648.2,-418.1,15.2,27,.068,0xc56c5e,4,.374)
- obstacles.push([648.2,-418.1,25,32])
+ const apron=residenceAt(22).site.at(-6,41)
+ plane(...apron,16.7,28.5,.061,0xcb886c,4,.374)
+ plane(...apron,15.2,27,.068,0xc56c5e,4,.374)
+
  // Additional groves use a separate seed to preserve every earlier tree position.
  const grow=random(17039),crowns=[]
  function grove(x,z,size,k){
@@ -412,6 +414,9 @@ export function build(api,geo,dem){
  for(const [x,y,z] of lights)if(y-ground(x,z)<5.2)post(x,z,.105)
  function fits(car,p){
   if(p.x< -850||p.x>1610||p.z< -850||p.z>1180||!dry(p.x,p.z,2.3))return false
+  // Vehicle barriers follow each actual shade span, leaving junctions open to cars.
+  for(const {site,w} of walks)
+   if(overlaps(p,site.x,site.z,site.c,site.s,w/2,1.51))return false
   if(localSolids(p.x,p.z).some(o=>!o.layer&&overlaps(p,o.x,o.z,o.c,o.s,o.w,o.d)))return false
   for(const [x,z,r] of posts.get(cellKey(cell(p.x),cell(p.z)))||[]){
    if(abs(p.x-x)<3&&abs(p.z-z)<3&&overlaps(p,x,z,1,0,r,r))return false

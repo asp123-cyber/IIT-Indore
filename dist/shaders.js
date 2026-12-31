@@ -169,8 +169,8 @@ void main(){
  bool enamel=k==0&&abs(tone-.918)<.0001;
  bool stone=k==0&&!enamel&&color.r>.56;
  vec2 st=stone?vec2(pos.x*.23+pos.z*.21,pos.y*.33+pos.z*.064):uv;
- bool signboard=(k>=20&&k<=30&&k!=27)||(k>=37&&k<=40)||k==48||k==53||k==56;
- vec4 paint=texture(atlas,vec3(st,float(stone?36:clamp(k,0,56))),signboard?-3.2:leaf?-.46:-.31);
+ bool signboard=(k>=20&&k<=30&&k!=27)||(k>=37&&k<=40)||k==48||k==53||k==56||k==58;
+ vec4 paint=texture(atlas,vec3(st,float(stone?36:clamp(k,0,58))),signboard?-3.2:leaf?-.46:-.31);
  if(mirror&&pos.y<mirrorY+.025)discard;
  if(leaf&&paint.a<.395)discard;
  vec3 albedo=color;

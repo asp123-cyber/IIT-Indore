@@ -627,7 +627,7 @@ export function architecture(lib,geo){
    lib.roofs.push({frame:mph,w:64,d:38,h:12.2})
    obstacles.push([x,z,w,d])
   }
-  if(/Vidyanchal|Health Centre|Suvidha|Fresco|Workshop|CITC|SIC|Kendriya|ESS |Laundry/.test(name)){
+  if(/Vidyanchal|Health Centre|Workshop|CITC|SIC|Kendriya|ESS |Laundry/.test(name)){
    let guest=name.startsWith('Vidy'),medical=name==='Health Centre',kv=name.startsWith('Kendriya'),work=name==='Central Workshop',multi=name==='Multi Purpose Hall'
    let angle=guest?PI/2+.036:kv?.38:medical?.053:multi?PI/2:.04
    let W=guest?68:kv?84:multi?33:w*.81,D=guest?35:kv?23:multi?55:d*.76,h=guest?9:medical?13:multi?12:kv?6.7:work?8:name==='CITC'?13:7

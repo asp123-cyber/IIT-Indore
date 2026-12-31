@@ -1,4 +1,5 @@
 import {car} from './mobility.js'
+import {market} from './market.js'
 import {cafes,parking,walks,row} from './layout.js'
 import {kit,rack,cycle,iron,chalk,oak,aluminium,slate} from './fittings.js'
 const pair=[-1,1],red=0xb82931,blue=0x095586,cream=0xffebc7,navy=0x163449
@@ -298,6 +299,7 @@ export function dining(lib){
  for(const {site,i} of cafes){
   const k=kit(lib,site)
   lib.lod(490)
+  if(i===9){market(k);continue}
   if(i===6)lib.obstacles.push([426.808,-70.005,20,20]) // Keep the original lawn clear
   lib.obstacles.push([...site.at(0,4),20,20])
   if(i===7)continue // Built into the covered mess arcade.

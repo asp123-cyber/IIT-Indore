@@ -5,7 +5,7 @@ import {nalandaStep,nalandaViews} from './nalanda.js'
 import {academicSites,levelY,bays,podStep,stairCentre} from './academic.js'
 import {libraryDisplay,libraryY,libraryStep,inLibrary,libraryRooms,libraryPose} from './library.js'
 import {isSuite,suiteFloors,suiteY,suiteStairHeight,suitePose} from './suites.js'
-import {lrc,vsb,vsbLounge,rise,wingEnd} from './layout.js'
+import {fresco,lrc,vsb,vsbLounge,rise,wingEnd} from './layout.js'
 import {vsbPose,vsbFloor,stairHeight,lifts,stairs,inOpenView} from './vsb.js'
 import {sportsViews} from './sports.js'
 import {suiteFloor,mph,messSite,deckHeight,arcadeLevel,halls,residenceAt,walkLevel,inRoom,areaPose,shadePose,cafes,row} from './layout.js'
@@ -18,7 +18,7 @@ const $=id=>document.getElementById(id)
 const {sin,cos,hypot,atan2,abs,max,min,PI}=Math
 export async function boot(){
  let [wasm,geo,dem]=await Promise.all([
-  fetch('render.wasm?v=drive3').then(t=>t.arrayBuffer()).then(t=>WebAssembly.instantiate(t,{})),
+  fetch('render.wasm?v=simrol4').then(t=>t.arrayBuffer()).then(t=>WebAssembly.instantiate(t,{})),
   fetch('campus.json').then(t=>t.json()),fetch('terrain.bin').then(t=>t.arrayBuffer())])
  let api=wasm.instance.exports,canvas=$('view'),g,gpu,info={},quality=2,scaleGPU=.86,frames=[],then=0
  await textures(api)
@@ -623,6 +623,17 @@ export async function boot(){
  if(idx===11&&query.has('sport'))visitSport(Number(query.get('sport')))
  if(sceneMode==='dining'&&idx===7)visitDining(clamp(Math.trunc(Number(query.get('floor'))||0),0,5))
  if(sceneMode==='room')visitRoom()
+ if(sceneMode==='walk'){
+  const zone=query.get('zone')
+  if(cafes[idx-firstCafe]?.site===fresco){
+   if(zone==='inside')frameView([...fresco.point(.1,2.18,-.56),...fresco.point(.53,1.72,-6.48)],76)
+   if(zone==='fruit')frameView([...fresco.point(-8.61,1.82,.06),...fresco.point(-5.55,1.55,-2.45)],71)
+  }
+  if(idx===22&&zone==='lounge'){
+   const {door}=residenceAt(idx)
+   frameView([...door.point(-5.63,2.32,-3.46),...door.point(-8.26,1.96,-4.36)],78)
+  }
+ }
  if(idx===24&&sceneMode!=='room'&&query.has('floor'))visitVSB(+query.get('floor'),query.get('zone')||'middle')
  if(isSuite(idx)&&sceneMode!=='room'&&query.has('floor'))visitSuite(+query.get('floor'),query.get('zone')||'common',idx)
  if(sceneMode==='court'||(sceneMode==='shade'&&(idx===9||idx===29)))showFeature(sceneMode)

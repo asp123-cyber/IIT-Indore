@@ -336,7 +336,7 @@ export function overlaps(p,x,z,c,s,w,d){
 }
 // Grip recovers gradually after releasing the handbrake. Keep the chassis
 // heading separate from the direction the rear tyres are travelling.
-export function drive(car,throttle,turn,brake,dt,world){
+export function drive(car,throttle,turn,brake,dt,world,boost=false){
  if(car.stalled)return false
  const old=car.speed,speed=abs(old)
  const lights=brake||throttle*old<0
@@ -345,8 +345,14 @@ export function drive(car,throttle,turn,brake,dt,world){
  const sliding=brake&&abs(turn)>.25&&speed>3.8
  const decel=sliding?3.7:brake?12:throttle*old<0?7:2.6
  const coast=Math.sign(old)*max(0,speed-decel*dt)||0
- const accel=car.model==='coupe'?6.7:car.model==='suv'?4.2:5
- car.speed=brake||!throttle||throttle*old<0?coast:max(-5,min(car.model==='coupe'?16:13,old+throttle*accel*dt))
+ const coupe=car.model==='coupe',suv=car.model==='suv'
+ const pushing=boost&&throttle>0&&old>=0&&!brake
+ const accel=(coupe?6.7:suv?4.2:5)*(pushing?1.54:1)
+ const limit=(coupe?16:13)*(pushing?1.6:1)
+ // Releasing Shift should coast down through the gears, never snap to the limiter.
+ if(brake||!throttle||throttle*old<0)car.speed=coast
+ else if(old>limit)car.speed=max(limit,old-3.9*dt)
+ else car.speed=max(-5,min(limit,old+throttle*accel*dt))
  const target=turn*.56/(1+speed*.068)
  const delta=max(-dt*2.4,min(dt*2.4,target-car.steer))
  car.steer+=delta
@@ -362,14 +368,31 @@ export function drive(car,throttle,turn,brake,dt,world){
   const a=p.a+angle,path=a-angle/2-car.slip
   const pose=frame(p.x-ds*sin(path)+1.365*(p.s-sin(a)),p.z+ds*cos(path)+1.365*(cos(a)-p.c),a)
   if(!world.fits(car,pose)){
-   car.impact=abs(car.speed);car.speed=car.slip=0;car.brakeLights=false;car.skid=false
-   // Probe the corners to localise the crumple to the struck side.
-   if(car.impact>=2){
+   // A grazing contact can still move along the wall. Test a short lateral
+   // correction at the last safe heading, never jumping through a thin post.
+   let side=0,normal=1
+   for(const slope of [.23,.47,.82]){
+    const probe=s=>frame(...p.at(s*slope*abs(ds),ds*.82),p.a)
+    const left=probe(-1),right=probe(1)
+    const l=world.fits(car,left),r=world.fits(car,right)
+    if(l===r)continue
+    side=l?1:-1;normal=slope
+    car.pose=l?left:right
+    car.y=world.ground(car.pose.x,car.pose.z)
+    break
+   }
+   car.impact=abs(car.speed)*normal
+   const sign=Math.sign(ds)
+   car.speed=side?car.speed*(1-normal*.66):0
+   car.slip=0;car.brakeLights=false;car.skid=false
+   if(car.impact>=1.45){
     const free=s=>world.fits(car,frame(...pose.at(s*.21,0),a))
-    const side=Number(free(-1))-Number(free(1))
-    car.dent={x:side*.84,z:Math.sign(ds)*2.05,depth:min(.39,.043*car.impact)}
+    const corner=side||Number(free(-1))-Number(free(1))
+    const depth=min(.39,.019+.01*car.impact+.00046*car.impact**2)
+    if(!car.dent||depth>car.dent.depth)car.dent={x:corner*.84,z:sign*2.05,depth}
     car.parked=Date.now()
-    car.stalled=car.impact>=5.5
+    car.stalled=car.impact>=15
+    if(car.stalled)car.speed=0
    }
    break
   }
@@ -389,28 +412,35 @@ export function service(car,now){
 // A bounded strip of road decals, shared by the fleet. Each successive pair
 // follows the actual rear axle, even when the car is moving sideways.
 export function tyreTracks(record,quad){
- const size=144,owner={key:'tracks',parts:[],tracks:true}
+ const size=320,owner={key:'tracks',parts:[],tracks:true}
  let cursor=0,last=null
  const part=record(owner,()=>{
   const p=[0,-9,0]
-  for(let i=0;i<size*2;i++)quad(p,p,p,p,0x25262a,0,-.55)
+  for(let i=0;i<size*2;i++){
+   quad(p,p,p,p,0x1f2022,0,-.55)
+   quad(p,p,p,p,0x353435,0,-.55)
+  }
  })
  owner.parts.push(part)
  return {owner,breakLine(){last=null},mark(car,ground){
   if(!car.skid){last=null;return false}
   const p=car.pose
   if(!last){last=p;return false}
-  if(hypot(p.x-last.x,p.z-last.z)<.14)return false
-  let offset=cursor*80
+  if(hypot(p.x-last.x,p.z-last.z)<.24)return false
+  let offset=cursor*160
   for(const s of pair){
    const corner=(site,d)=>{
     const [x,z]=site.at(.85*s+d,-1.365)
     return [x,ground(x,z)+.154,z]
    }
-   const a=corner(last,-.087),b=corner(last,.087),c=corner(p,.087),d=corner(p,-.087)
-   for(const point of [a,b,c,a,c,d]){
-    part.write(offset,...point)
-    offset+=offset%20===10?10:5
+   // Two bands and a narrow tread groove, widening as the rear loses grip.
+   const width=.118+.063*abs(car.slip)
+   for(const [l,r] of [[-width,-.014],[.013,width]]){
+    const a=corner(last,l),b=corner(last,r),c=corner(p,r),d=corner(p,l)
+    for(const point of [a,b,c,a,c,d]){
+     part.write(offset,...point)
+     offset+=offset%20===10?10:5
+    }
    }
   }
   cursor=(cursor+1)%size;last=p

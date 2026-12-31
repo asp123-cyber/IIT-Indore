@@ -1,3 +1,4 @@
+import {shopAtlas} from './shop-art.js'
 import {teachingSigns} from './seminar.js'
 import {labels} from './academic.js'
 import {sportsAtlas} from './sports.js'
@@ -156,4 +157,5 @@ export async function textures(api) {
  graphics(g,save)
  residenceGraphics(g,save,random(710))
  libraryAtlas(g,save,random(118))
+ shopAtlas(g,save,random(208))
 }

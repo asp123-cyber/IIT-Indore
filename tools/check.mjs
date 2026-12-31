@@ -17,12 +17,12 @@ const hash=x=>createHash('sha256').update(x).digest('hex')
 const rounded=x=>hash(JSON.stringify(x,(k,n)=>typeof n==='number'?Math.round(n*1e6)/1e6:n))
 assert.equal(hash(file('campus.json')),'da7a7d363c59610cd0503485cb1f43f4af80b26419f4789b3c869433a923679c')
 assert.equal(hash(file('terrain.bin')),'581c1b9c7594c15d98a8532bb8e88e2e950ed2cd24040bd271d7c512d6b26117')
-assert.equal(hash(file('places.js').toString().replaceAll('\r','')),'2d27acf41a5c41309733ce769167b8e46a47f26483a4dd277d7d04ac96072307')
+assert.equal(hash(file('places.js').toString().replaceAll('\r','')),'90acac1a4c097f61f77ee60863ba5e0315f8e7220127a66a1cbd802aa3e550ba')
 assert.equal(world.meshes.length,30)
 assert.equal(world.instances.length,world.plants)
 assert.ok(!world.clear(47,-33),'Fountain collision')
-assert.equal(rounded(world.instances),'8da589c0de58663f25f083a77e16d53526792b9c5a26bc3ff67fc71eadbcac7d')
-assert.equal(rounded(world.solids),'f25853673f2667dfaf16b05296e4d0132b6aad2122861049349f079acc9f1eff')
+assert.equal(rounded(world.instances),'7e6ccdc90b364a4b0a5295fb57d8aa39bacabf58759351ef67511adf85d0c6ad')
+assert.equal(rounded(world.solids),'51372d8efeed30d4c992bdda14a83ebd5d68ad03c33c795dcf16212688206ec7')
 import {academicSites,bays,stairCentre,podStep,levelY} from '../dist/academic.js'
 assert.equal(academicSites(geo).length,6)
 assert(!world.clear(384,60)&&!world.clear(410,177),'Closed rear elevations')
@@ -71,7 +71,7 @@ for(let j=1;j<shell.length;j++){
   assert(!world.clear(x+(X-x)*i/100,z+(Z-z)*i/100),'Glazing or wall gap '+[j,i])
  }
 }
-assert.equal(world.leaves.length,8)
+assert.equal(world.leaves.length,10)
 for(const {site,door,portal} of seminars){
  const {at}=site
  for(const side of [-1,1]){
@@ -183,6 +183,8 @@ for(const [from,to] of [[0,1],[1,2],[2,3],[3,2],[2,1],[1,0]]){
  }
  assert.equal(y,lectureY(to))
 }
+import {revs} from '../dist/engine.js'
+import {frame} from '../dist/layout.js'
 import {nearby,openDoors,drive,moveCar,service} from '../dist/mobility.js'
 assert.equal(world.elevators.length,45)
 const stream=new Float32Array(api.memory.buffer,api.address(-1),world.count*20)
@@ -233,6 +235,19 @@ for(const car of world.cars){
 assert.deepEqual(new Set(world.cars.map(c=>c.model)),new Set(['sedan','suv','coupe']))
 {
  const c=world.cars[0],initial={...c},road={fits:()=>true,ground:()=>0}
+ // A hard side scrape should slide, while a direct collision can stall.
+ const scrape={...initial,pose:frame(0,0,0),speed:20}
+ drive(scrape,1,0,false,.032,{...road,fits:(_,p)=>p.x<0},true)
+ assert(scrape.dent&&!scrape.stalled&&scrape.speed>10&&scrape.pose.x<0)
+ const tap={...initial,speed:2}
+ drive(tap,0,0,false,.02,{fits:()=>false})
+ assert(tap.dent&&tap.dent.depth<.06&&!tap.stalled)
+ for(const model of ['sedan','suv','coupe']){
+  const idle=revs({model,speed:0},0,false,0)
+  const up=revs({model,speed:8},1,false,0)
+  assert(up.gear===1&&up.hz>idle.hz)
+  assert(revs({model,speed:-3},-1,false,3).gear===0)
+ }
  const body=c.parts[0],snapshot=()=>stream.slice(body.begin,body.end),clean=snapshot()
  c.speed=11
  for(let i=0;i<10;i++){
@@ -245,7 +260,22 @@ assert.deepEqual(new Set(world.cars.map(c=>c.model)),new Set(['sedan','suv','cou
  world.tracks.breakLine()
  c.pose=initial.pose;c.steer=c.slip=0
  drive(c,1,0,false,.025,{fits:()=>false})
- assert(c.stalled&&c.dent&&c.impact>5.5&&c.speed===0)
+ assert(!c.stalled&&c.dent&&c.dent.depth<.22&&c.speed===0,'Ordinary impact keeps engine running')
+ const shallow=c.dent.depth
+ drive(c,-1,0,false,.05,road)
+ assert(c.speed<0,'Can reverse out after contact')
+ c.speed=0
+ for(let i=0;i<140;i++)drive(c,1,0,false,.03,road)
+ const cruise=c.speed
+ for(let i=0;i<120;i++)drive(c,1,0,false,.03,road,true)
+ assert(c.speed>cruise*1.5)
+ const boosted=c.speed
+ drive(c,1,0,false,.03,road)
+ assert(c.speed< boosted&&c.speed>boosted-1)
+ assert(revs(c,1,true,2).rpm>revs(c,.25,false,2).rpm)
+ c.pose=initial.pose
+ drive(c,1,0,false,.025,{fits:()=>false},true)
+ assert(c.stalled&&c.dent.depth>shallow&&c.impact>=15&&c.speed===0)
  assert(!drive(c,1,0,false,.05,road))
  c.roll=0;moveCar(c)
  assert.notDeepEqual(snapshot(),clean)
@@ -267,7 +297,7 @@ for(let q=0;q<4;q++){
 }
 import {mph,walkLevel,lrc,lrcDeck,messSite,arcadeLevel,deckHeight,halls,cafes,areaPose,shade,parking,walks,residenceAt} from '../dist/layout.js'
 import {places,hostelPins,anchors,firstCafe} from '../dist/places.js'
-assert(world.count>1100000&&world.count<1630000)
+assert(world.count>1100000&&world.count<1650000)
 import {sportsViews} from '../dist/sports.js'
 for(const {name,p:[x,z]} of sportsViews)assert(world.clear(x,z),name+' arrival')
 function route(x,z,X,Z){
@@ -378,9 +408,9 @@ for(const [x,z,a] of stairs)for(let n=0;n<6;n++)for(const up of [true,false]){
 assert(!world.clear(-110,-210),'Pool water')
 assert.equal(geo.lots.length,47)
 assert.equal(geo.roads.length,86)
-assert.equal(places.length,38)
+assert.equal(places.length,39)
 assert.equal(halls.length,8)
-assert.equal(cafes.length,9)
+assert.equal(cafes.length,10)
 for(const q of academicSites(geo).slice(0,5)){
  const mid=stairCentre(q)
  const path=[]
@@ -416,7 +446,7 @@ for(const {name,index,door,road,front,site} of halls){
  assert(world.clear(...door.at(-1.1,-10.3)),name+' room view obstructed')
  assert.equal(world.floor(...door.at(0,-6)),.64)
  assert(world.ceiling(...door.at(0,-6))>18)
- for(const pos of [[8.8,-6],[2.92,-3.91],[-5.4,-8.12],[-5.85,-1.07],[8.14,-5.6]])
+ for(const pos of index===22?[[8.8,-6],[2.98,-1.5],[-5.4,-8.12],[-4.36,-2.13],[-8.1,-5.6],[5.55,-11.61]]:[[8.8,-6],[2.92,-3.91],[-5.4,-8.12],[-5.85,-1.07],[8.14,-5.6]])
   assert(!world.clear(...door.at(...pos)),name+' missing room collision '+pos)
  assert.deepEqual(places[index][3].slice(2),door.point(0,1.92,0))
 }
@@ -437,7 +467,17 @@ for(const [id,,path] of geo.roads){
 }
 for(const {site,i,name} of cafes){
  assert.deepEqual(anchors[firstCafe+i],site.at(0,0))
- assert(!world.clear(site.x,site.z),name+' kiosk collision')
+ if(i===9){
+  const dah=residenceAt(26)
+  assert(world.clear(...site.at(-8.61,.06)),'Fruit stall view')
+  assert(site.inverse(dah.site.x,dah.site.z)[1]>40&&dah.site.inverse(site.x,site.z)[1]<-40)
+  for(let v=8;v>=-7;v-=.1)assert(world.clear(...site.at(0,v)),'Store entrance '+v)
+  assert.equal(world.floor(...site.at(0,-3)),.5)
+  assert(!world.clear(...site.at(-2.5,-2.1))&&!world.clear(...site.at(2.4,0)))
+  world.slideDoors(site.x,site.z)
+  assert.equal(world.leaves.filter(l=>l.amount===1&&l.portal===site).length,2)
+  world.slideDoors(...site.at(0,7))
+ }else assert(!world.clear(site.x,site.z),name+' kiosk collision')
  const [x,y,z]=areaPose(i)
  assert(y>world.ceiling(x,z),name+' area view')
  const u=i===5?-2:0
@@ -449,6 +489,14 @@ assert.equal(vsb.id,1595241771)
 assert.equal(cvr.id,1369523315)
 assert(cvr.court)
 assert.deepEqual([cvr.w,cvr.d],[residenceAt(25).w,residenceAt(25).d])
+const pm=residenceAt(22)
+assert(world.clear(...pm.door.at(-5.63,-3.46)),'Lounge view')
+assert(pm.door.inverse(648.2,-418.1)[1]>12,'PM-AJAY faces the western forecourt')
+for(let v=-11;v<12;v+=.1)assert(world.clear(...pm.door.at(0,v)),'PM-AJAY entrance')
+for(const {site,w} of walks)for(const x of [0,w*.45,-w*.45])
+ assert(!world.fits(null,frame(...site.at(x,0),site.a)),'Pedestrian shade blocks vehicles')
+for(const x of [-16,-8,0,8,16])
+ assert(world.fits(null,frame(...pm.site.at(x,29),pm.site.a+Math.PI/2)),'PM-AJAY driveway')
 const canopy=walks.at(-1).site
 for(const x of [-5.5,5.5]){
  assert(!world.clear(...canopy.at(x,3.1)),'Cycle parking by CVR')
@@ -511,7 +559,7 @@ for(const duration of [.61,.99])for(const dir of [-1,1]){
 }
 assert(world.clear(...shade.at(0,0))&&world.ceiling(...shade.at(0,0))>3)
 assert(world.clear(...parking.at(0,0))&&world.ceiling(...parking.at(5.42,0))>3)
-assert.equal(world.solids.length,18788)
+assert.equal(world.solids.length,18824)
 assert(world.count+world.templates<api.triangleCapacity()&&world.templates>30000&&world.plants<40000)
 import {suiteFloors,suiteY,suiteStairHeight,suitePose} from '../dist/suites.js'
 import {suiteFloor} from '../dist/layout.js'
@@ -672,4 +720,4 @@ for(let mode of [0,1,2]){
  api.ripple(0)
  assert(actual.every((v,i)=>v===snapshot[i]),'Animation left stale pixels')
 }
-console.log('All 38 camera pairs, 28 cars, 45 lifts, 28 lecture rooms, 4 seminar halls, Nalanda stage and balcony, 5 library floors, 8 walk-through hostels, 204 furnished sets, 9 food stops, covered walk, courts, table tennis, collision, water, lighting and animation replay checks passed.')
+console.log('All 39 camera pairs, 28 cars, 45 lifts, 28 lecture rooms, 4 seminar halls, Nalanda stage and balcony, 5 library floors, 8 walk-through hostels, 204 furnished sets, 10 food and shop stops, covered walk, courts, table tennis, collision, water, lighting and animation replay checks passed.')

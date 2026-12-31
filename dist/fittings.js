@@ -30,6 +30,13 @@ export function kit(lib,site){
  const lamp=(x,z)=>lib.lamp(...at(x,z))
  return {site,B,C,P,Q,rod,sub,face,solid,floor,plant,lamp,at,lib}
 }
+// Draw the luminous underside separately from the rim. Standard cylinders
+// have a top cap only, so a ceiling viewed from below needs its own lens.
+export function downlight(k,x,y,z,r){
+ k.C(x,y,z,r,.042,0xb4b8b9,10)
+ const point=i=>k.P(x+r*.88*cos(i*PI/5),y-.002,z+r*.88*sin(i*PI/5))
+ for(let i=1;i<9;i++)k.lib.tri(point(0),point(i),point(i+1),0xfffbe8,31,1)
+}
 export function cycle(K,x,z,a,tint,y=.15){
  const {Q,rod,B,face}=K.sub(x,z,a)
  for(let s of [-1,1]){

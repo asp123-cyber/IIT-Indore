@@ -72,6 +72,7 @@ export function activities(s,clear){
   const count=suiteFloors(hall)
   if(shownSuiteHall!==hall){
    shownSuiteHall=hall;sLevel.length=0
+   sSpot.querySelector('[value="L3"]').textContent=hall.index===22?"Lift L3 · Lobby":"Lift L3 · Right"
    for(let f=0;f<count;f++)sLevel.add(new Option(f?'Floor '+f:'Ground',f))
    shownSuiteFloor=-1
   }

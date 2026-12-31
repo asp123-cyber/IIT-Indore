@@ -10,7 +10,7 @@ typedef unsigned char B;
 #define MAP 3072
 #define FINE 1536
 #define DENSITY 13.f
-#define MAXTRI 1680000
+#define MAXTRI 1700000
 #define GLAZING 54
 #define TINTED 57
 #define IS_PANE(k) ((k)==GLAZING||(k)==TINTED)
@@ -23,7 +23,7 @@ static Triangle tris[MAXTRI];
 static float depth[W*H], shade[MAP*MAP],nearShade[FINE*FINE],*shadowTarget;
 static float nearX,nearZ;
 static U buffer[W*H], reflection[960*625], sky[4096*1024];
-static U tex[57][350000];
+static U tex[59][350000];
 static int n,w,h,ww,hh,tod,fast,livingPass;
 static U cached[W*H],graded[W*H];
 static float zcache[W*H];
