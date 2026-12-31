@@ -1,4 +1,5 @@
-import {nearby,openDoors,moveCar,drive} from './mobility.js'
+import {nearby,openDoors,moveCar,drive,service} from './mobility.js'
+import {motor} from './engine.js'
 const {sin,cos,PI,abs,min,max,round}=Math
 const clamp=x=>min(1,max(-1,x))
 const floorName=n=>n?'Floor '+n:'Ground'
@@ -7,7 +8,9 @@ const smooth=t=>t*t*(3-2*t)
 // One active interaction. Starting a new tour or changing location cancels it.
 export function transport({world,cam,keys,stick,refresh,arrive,disturb,zoom}){
  const panel=document.getElementById('transport')
- let target,stage='',elapsed=0,duration=0,landing=2,dest,braking=false,chase=false,pan=0,tilt=0
+ let target,stage='',elapsed=0,duration=0,landing=2,dest,braking=false,view=0,pan=0,tilt=0
+ const views=['Cockpit','Chase','Bonnet'],sound=motor(),reduced=matchMedia('(prefers-reduced-motion: reduce)')
+ let lag=0,shake=0,lastThrottle,nextCheck=0
  const live=()=>stage!==''&&stage!=='near'
  function button(label,action,primary=false){
   const el=document.createElement('button')
@@ -41,13 +44,23 @@ export function transport({world,cam,keys,stick,refresh,arrive,disturb,zoom}){
    }
    button('Close',cancel,true)
   }else if(stage==='seat'){
-   button('Drive',activate,true);button('Close door',cancel)
+   button(target.stalled?'Get in':'Drive',activate,true);button('Close door',cancel)
   }else if(driving){
-   note('0 km/h').id='speed'
-   const brake=button('Brake',()=>{})
-   brake.onpointerdown=e=>{brake.setPointerCapture(e.pointerId);braking=true}
-   brake.onlostpointercapture=()=>{braking=false}
-   button('Camera',camera)
+   note(target.stalled?'Stalled':'0 km/h').id='speed'
+   if(target.stalled)button('Restart · R',restart,true)
+   else{
+    const brake=button('Brake',()=>{})
+    brake.onpointerdown=e=>{brake.setPointerCapture(e.pointerId);braking=true}
+    brake.onlostpointercapture=()=>{braking=false}
+    brake.title='Turn while braking at speed to drift'
+   }
+   const mode=button(views[view],camera)
+   mode.className='camera';mode.title='Switch camera (C)'
+   const audio=button(sound.muted?'Muted':'Sound',()=>{
+    sound.toggle();audio.textContent=sound.muted?'Muted':'Sound'
+    audio.setAttribute('aria-pressed',String(!sound.muted))
+   })
+   audio.setAttribute('aria-label','Vehicle sound');audio.setAttribute('aria-pressed',String(!sound.muted))
    button('Exit',exit,true)
   }else if(stage==='ride')note('Lift · '+floorName(target.n)+' → '+floorName(dest.n))
   else if(stage==='boarding')note('Going to '+floorName(dest.n))
@@ -61,7 +74,8 @@ export function transport({world,cam,keys,stick,refresh,arrive,disturb,zoom}){
  }
  function reset(){
   if(live()){
-   if(!target.bank){target.speed=0;target.steer=0;zoom(73)}
+   if(!target.bank){target.speed=target.slip=target.steer=0;target.skid=target.brakeLights=false
+    world.tracks.breakLine();sound.stop();zoom(73)}
    change(0)
    keys.clear()
   }
@@ -90,7 +104,9 @@ export function transport({world,cam,keys,stick,refresh,arrive,disturb,zoom}){
    }
    show('open',.55);disturb()
   }else if(stage==='seat'){
-   keys.clear();chase=false;pan=0;tilt=0;show('enter',.4)
+   keys.clear();view=pan=tilt=lag=shake=0;lastThrottle=null
+   if(!target.stalled)sound.start()
+   show('enter',.4)
   }else if(stage==='drive')exit()
   else if(stage==='floors')cancel()
  }
@@ -102,19 +118,70 @@ export function transport({world,cam,keys,stick,refresh,arrive,disturb,zoom}){
   if(stage==='seat'||stage==='floors'){dest=null;show('close',.38)}
   else if(stage==='drive')exit()
  }
+ function restart(){
+  if(stage!=='drive'||!target.stalled)return
+  target.stalled=false;target.impact=0;keys.clear();braking=false
+  sound.start();show('drive');disturb()
+ }
  function camera(){
-  chase=!chase;pan=tilt=0;position();disturb()
+  view=(view+1)%3;pan=tilt=lag=0
+  panel.querySelector('.camera').textContent=views[view]
+  position();disturb()
  }
  function position(){
-  const {pose:p,y}=target
-  const head=p.a+PI/2
-  if(chase){
-   const yaw=head+pan
-   Object.assign(cam,{x:p.x-6.6*cos(yaw),z:p.z-6.6*sin(yaw),y:y+3.06,yaw,pitch:-.29+tilt})
+  const {pose:p,y,model}=target
+  const head=p.a+PI/2,suv=model==='suv',coupe=model==='coupe'
+  const bump=reduced.matches?0:shake*shake*sin(32*shake)
+  if(view===1){
+   const yaw=head+pan-lag
+   const distance=6.25+abs(target.speed)*.041
+   Object.assign(cam,{x:p.x-distance*cos(yaw),z:p.z-distance*sin(yaw),y:y+(suv?3.27:2.87),yaw,pitch:-.211+tilt})
+  }else if(view===2){
+   const [x,z]=p.at(0,suv?1.06:1.277)
+   Object.assign(cam,{x,z,y:y+(suv?1.523:coupe?1.207:1.303),yaw:head+pan,pitch:-.137+tilt})
   }else{
    const [x,z]=p.at(-.414,-.085)
-   Object.assign(cam,{x,z,y:y+1.396,yaw:head+pan,pitch:-.23+tilt})
+   Object.assign(cam,{x,z,y:y+(suv?1.565:coupe?1.346:1.396),yaw:head+pan,pitch:(suv?-.254:-.23)+tilt})
   }
+  cam.pitch+=bump*.096;cam.y+=bump*.086
+ }
+ function driveFrame(dt){
+  const held=(a,b)=>Number(keys.has(a)||keys.has(b))
+  const throttle=clamp(held('KeyW','ArrowUp')-held('KeyS','ArrowDown')-stick.y)
+  const steering=clamp(held('KeyD','ArrowRight')-held('KeyA','ArrowLeft')+stick.x)
+  const moving=drive(target,throttle,steering,braking||keys.has('Space'),dt,world)
+  if(moving){
+   moveCar(target);refresh(target)
+   if(world.tracks.mark(target,world.ground))refresh(world.tracks.owner)
+   if(target.impact>1.1){
+    shake=min(1,target.impact/8)
+    sound.hit(target.impact)
+    if(!reduced.matches)panel.animate([{boxShadow:'0 0 26px #ff742c'},{boxShadow:'0 6px 24px #0003'}],430)
+    if(target.stalled){
+     sound.stop();keys.clear();braking=false
+     show('drive')
+    }
+   }
+   const speed=document.getElementById('speed')
+   if(!target.stalled){
+    const text=(target.skid&&abs(target.slip)>.13?'Drift · ':target.speed<0?'R · ':'')+round(abs(target.speed)*3.6)+' km/h'
+    if(speed.textContent!==text)speed.textContent=text
+   }
+  }
+  if(target.stalled){
+   const seconds=max(0,Math.ceil((target.parked+180000-Date.now())/1000))
+   const text='Stalled · Repair '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
+   const speed=document.getElementById('speed')
+   if(speed.textContent!==text)speed.textContent=text
+  }
+  if(moving||shake||abs(lag)>.001){
+   shake=max(0,shake-dt*1.65)
+   lag+=(target.slip*.66+target.steer*target.speed*.017-lag)*(1-Math.exp(-8*dt))
+   position();disturb()
+  }
+  if(moving||throttle!==lastThrottle)sound.update(target,throttle)
+  lastThrottle=throttle
+  return true
  }
  function exit(){
   target.speed=0;keys.clear();braking=false
@@ -123,29 +190,28 @@ export function transport({world,cam,keys,stick,refresh,arrive,disturb,zoom}){
    if(!world.clear(x,z)||world.floor(x,z)-world.ground(x,z)>.29)continue
    const yaw=Math.atan2(target.pose.z-z,target.pose.x-x)
    Object.assign(cam,{x,z,yaw,pitch:-.36,y:world.floor(x,z)+1.68})
-   zoom(73);show('leave',.85);disturb();return
+   sound.stop();zoom(73);show('leave',.85);disturb();return
   }
   document.getElementById('speed').textContent='Move to a clear spot'
  }
  function advance(dt,enabled){
+  const now=Date.now()
+  if(now>=nextCheck){
+   nextCheck=now+500
+   for(const car of world.cars)if(service(car,now)){
+    refresh(car);disturb()
+    if(car===target&&stage==='drive'){
+     sound.start();show('drive');lastThrottle=null
+    }else if(car===target&&stage==='seat')show('seat')
+   }
+  }
   if(!enabled){if(stage)reset();return false}
   if(!live()){
    const pick=nearby(world,cam)
    if(pick!==target){target=pick;show(pick?'near':'')}
    return false
   }
-  if(stage==='drive'){
-   const held=(a,b)=>Number(keys.has(a)||keys.has(b))
-   const throttle=clamp(held('KeyW','ArrowUp')-held('KeyS','ArrowDown')-stick.y)
-   const steering=clamp(held('KeyD','ArrowRight')-held('KeyA','ArrowLeft')+stick.x)
-   if(drive(target,throttle,steering,braking||keys.has('Space'),dt,world)){
-    moveCar(target);refresh(target);position();disturb()
-    const speed=document.getElementById('speed')
-    const text=(target.speed<0?'R · ':'')+round(abs(target.speed)*3.6)+' km/h'
-    if(speed.textContent!==text)speed.textContent=text
-   }
-   return true
-  }
+  if(stage==='drive')return driveFrame(dt)
   if(!duration)return true
   elapsed+=dt
   const t=min(1,elapsed/duration),p=smooth(t)
@@ -177,6 +243,7 @@ export function transport({world,cam,keys,stick,refresh,arrive,disturb,zoom}){
   if(!live())return false
   if(code==='Escape'){cancel();return true}
   if(stage==='drive'){
+   if(code==='KeyR'){restart();return true}
    if(code==='KeyC'){camera();return true}
    return false
   }
@@ -190,6 +257,6 @@ export function transport({world,cam,keys,stick,refresh,arrive,disturb,zoom}){
   if(stage==='drive'){pan+=dx;tilt=max(-.48,min(.56,tilt+dy));position();disturb()}
   return live()
  }
- return {advance,reset,key,look,get stage(){return stage},get target(){return target},
+ return {advance,reset,key,look,get view(){return views[view]},get stage(){return stage},get target(){return target},
   tap(){if(stage==='near')activate();return !!stage}}
 }

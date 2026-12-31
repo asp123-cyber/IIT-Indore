@@ -166,7 +166,8 @@ void main(){
   return;
  }
  bool leaf=cutout(k),blade=k>=42&&k<=45,wood=k==32,grass=k==1,glass=k==2;
- bool stone=k==0&&color.r>.56;
+ bool enamel=k==0&&abs(tone-.918)<.0001;
+ bool stone=k==0&&!enamel&&color.r>.56;
  vec2 st=stone?vec2(pos.x*.23+pos.z*.21,pos.y*.33+pos.z*.064):uv;
  bool signboard=(k>=20&&k<=30&&k!=27)||(k>=37&&k<=40)||k==48||k==53||k==56;
  vec4 paint=texture(atlas,vec3(st,float(stone?36:clamp(k,0,56))),signboard?-3.2:leaf?-.46:-.31);
@@ -176,7 +177,7 @@ void main(){
  if(k!=31&&!blade&&(k!=0||stone))albedo*=paint.rgb;
  bool inset=k>=16&&k<=19&&paint.g<.395;
  bool metal=k==52||(k==0&&all(lessThan(abs(color-vec3(180.,190.,194.)/255.),vec3(.001))));
- float rough=glass?.14:inset?.23:metal?.32:k==46?.41:k==51?.48:.69;
+ float rough=enamel?.23:glass?.14:inset?.23:metal?.32:k==46?.41:k==51?.48:.69;
  if(leaf){
   albedo/=max(.78,paint.a);
   float orange=step(.035,albedo.r-albedo.g);
@@ -225,6 +226,11 @@ void main(){
  vec3 radiance=albedo*albedo*(ambient*occlusion+sunlight*(nl*lit)*occlusion);
  if(!leaf&&!blade&&!grass&&k!=31&&!mirror)
     radiance+=sunlight*highlight(n,V,rough,glass?.075:.032)*lit;
+ if(enamel&&!mirror){
+  vec3 r=reflect(-V,n);
+  vec3 env=mix(vec3(.16,.19,.2),sky(r,true),smoothstep(-.05,.19,r.y));
+  radiance+=env*env*(.068+.39*pow5(1.-sat(dot(n,V))));
+ }
  if(inset&&!mirror&&distanceToEye<150.){
   vec3 reflectedSky=sky(reflect(-V,n),false);
   float fresnel=.055+.24*pow5(1.-sat(dot(n,V)));

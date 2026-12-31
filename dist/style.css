@@ -256,3 +256,10 @@ body.driving #speed{color:var(--gold);min-width:92px;text-align:center}
 @media(max-width:760px){#transport{font-size:14px;bottom:23%}#transport button{padding:0 9px}body.driving #mini{bottom:24px;top:auto}}
 body.driving #transport{top:max(12px,env(safe-area-inset-top));bottom:auto}
 body.driving #shade{display:none}
+body.driving #lift{display:none}
+body.driving .camera{min-width:94px}
+body.driving #transport button[aria-pressed=true]{color:var(--gold)}
+@media(max-width:540px){
+ body.driving #transport{font-size:13px;gap:3px;padding:4px}
+ body.driving #transport :is(button,span){min-width:0;padding:0 8px}
+}

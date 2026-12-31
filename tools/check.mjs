@@ -183,7 +183,7 @@ for(const [from,to] of [[0,1],[1,2],[2,3],[3,2],[2,1],[1,0]]){
  }
  assert.equal(y,lectureY(to))
 }
-import {nearby,openDoors,drive,moveCar} from '../dist/mobility.js'
+import {nearby,openDoors,drive,moveCar,service} from '../dist/mobility.js'
 assert.equal(world.elevators.length,45)
 const stream=new Float32Array(api.memory.buffer,api.address(-1),world.count*20)
 for(const bank of world.elevators){
@@ -221,15 +221,40 @@ for(const car of world.cars){
  for(const dir of [-1,1]){
   for(let i=0;i<80;i++)drive(car,dir,0,false,.025,world)
   free=Math.max(free,Math.hypot(car.pose.x-start.x,car.pose.z-start.z))
-  for(let j=0;j<10;j++)drive(car,0,.4,true,.1,world)
+  for(let j=0;j<15;j++)drive(car,0,0,true,.1,world)
   assert.equal(car.speed,0)
   assert(world.fits(car,car.pose))
-  Object.assign(car,{pose:start,roll:0,steer:0,door:0,y:0})
+  Object.assign(car,{pose:start,roll:0,steer:0,door:0,y:0,slip:0,stalled:false,impact:0,dent:null,parked:0,skid:false,brakeLights:false})
  }
  assert(free>3,car.key+' cannot leave the parking bay')
  moveCar(car)
 }
 
+assert.deepEqual(new Set(world.cars.map(c=>c.model)),new Set(['sedan','suv','coupe']))
+{
+ const c=world.cars[0],initial={...c},road={fits:()=>true,ground:()=>0}
+ const body=c.parts[0],snapshot=()=>stream.slice(body.begin,body.end),clean=snapshot()
+ c.speed=11
+ for(let i=0;i<10;i++){
+  drive(c,0,1,true,.035,road)
+  world.tracks.mark(c,road.ground)
+ }
+ assert(c.brakeLights&&c.skid&&c.slip>.4&&c.pose.a>initial.pose.a)
+ const track=world.tracks.owner.parts[0]
+ assert(stream[track.begin+1]>.15)
+ world.tracks.breakLine()
+ c.pose=initial.pose;c.steer=c.slip=0
+ drive(c,1,0,false,.025,{fits:()=>false})
+ assert(c.stalled&&c.dent&&c.impact>5.5&&c.speed===0)
+ assert(!drive(c,1,0,false,.05,road))
+ c.roll=0;moveCar(c)
+ assert.notDeepEqual(snapshot(),clean)
+ assert(!service(c,c.parked+179999))
+ assert(service(c,c.parked+180000))
+ assert(!c.stalled&&!c.dent)
+ assert.deepEqual(snapshot(),clean)
+ Object.assign(c,initial)
+}
 const grove=groves(world,api)
 for(const m of grove.models){
  assert.equal(m.vertices.length%30,0)
@@ -242,7 +267,7 @@ for(let q=0;q<4;q++){
 }
 import {mph,walkLevel,lrc,lrcDeck,messSite,arcadeLevel,deckHeight,halls,cafes,areaPose,shade,parking,walks,residenceAt} from '../dist/layout.js'
 import {places,hostelPins,anchors,firstCafe} from '../dist/places.js'
-assert(world.count>1100000&&world.count<1610000)
+assert(world.count>1100000&&world.count<1630000)
 import {sportsViews} from '../dist/sports.js'
 for(const {name,p:[x,z]} of sportsViews)assert(world.clear(x,z),name+' arrival')
 function route(x,z,X,Z){

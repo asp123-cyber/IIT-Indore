@@ -268,8 +268,8 @@ function approach(lib,k){
  k.floor(384,111.47,48,.19,.17,ash)
  lib.lod(135)
  rack(k,374.7,104.5,6)
- car(k.sub(363,108,0),0xe4e9ee)
- car(k.sub(366,108,PI),0x8d352c)
+ car(k.sub(363,108,0),0xffaa16,'coupe')
+ car(k.sub(366,108,PI),0x39464b,'suv')
  // Existing striped bays at the north end of Nalanda Parking.
  for(const [i,tint] of [0xf4eee4,0x2d526b].entries())
   car(k.sub(361.4,154.1+i*3,PI/2),tint)

@@ -385,6 +385,7 @@ export function accelerate(canvas,api,world){
   const f=new Float32Array(api.memory.buffer,api.address(-1),world.count*20)
   gl.bindBuffer(gl.ARRAY_BUFFER,terrain.buffer)
   for(const group of terrain.groups)if(owner?owner===group.owner:group[kind]){
+   if(owner?.tracks)group.radius=3300
    if(owner?.pose){group.x=owner.pose.x;group.z=owner.pose.z;group.y=owner.y+1;group.radius=4}
    const {data,source}=group
    let dy=0

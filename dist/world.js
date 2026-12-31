@@ -1,4 +1,4 @@
-import {overlaps} from './mobility.js'
+import {overlaps,tyreTracks} from './mobility.js'
 import {lectureSurface} from './lecture.js'
 import {seminarFloor} from './seminar.js'
 import {nalandaStep} from './nalanda.js'
@@ -377,6 +377,7 @@ export function build(api,geo,dem){
   tri([X,.3,Z],p(j*tau/160),p((j+1)*tau/160),0x376c6f,-1,1)
  }
  lod()
+ const tracks=tyreTracks(record,quad)
  const count=cursor/20
  nursery(api,tri,quad,()=>cursor/20,random,meshes)
  if(cursor>F.length)throw Error('Geometry budget exceeded')
@@ -398,9 +399,23 @@ export function build(api,geo,dem){
   const [u,v]=p.inverse(x,z)
   return abs(u)<1.32&&abs(v)<2.52
  }))
+ // Index posts and tree trunks separately from the walking collision map.
+ const posts=new Map()
+ function post(x,z,r){
+  for(let i=cell(x-3);i<=cell(x+3);i++)for(let j=cell(z-3);j<=cell(z+3);j++){
+   const key=cellKey(i,j)
+   if(!posts.has(key))posts.set(key,[])
+   posts.get(key).push([x,z,r])
+  }
+ }
+ for(const [,x,y,z,h] of instances)if(h>3.5&&y-ground(x,z)<1)post(x,z,min(.25,h*.019))
+ for(const [x,y,z] of lights)if(y-ground(x,z)<5.2)post(x,z,.105)
  function fits(car,p){
   if(p.x< -850||p.x>1610||p.z< -850||p.z>1180||!dry(p.x,p.z,2.3))return false
   if(localSolids(p.x,p.z).some(o=>!o.layer&&overlaps(p,o.x,o.z,o.c,o.s,o.w,o.d)))return false
+  for(const [x,z,r] of posts.get(cellKey(cell(p.x),cell(p.z)))||[]){
+   if(abs(p.x-x)<3&&abs(p.z-z)<3&&overlaps(p,x,z,1,0,r,r))return false
+  }
   if(cars.some(c=>c!==car&&overlaps(p,c.pose.x,c.pose.z,c.pose.c,c.pose.s,1,2.12)))return false
   for(const [x,z] of p.rect(0,0,1.98,4.26)){
    if(!dry(x,z,.08)||floor(x,z)-ground(x,z)>.29)return false
@@ -418,5 +433,5 @@ export function build(api,geo,dem){
    if(abs(a*o.c+b*o.s)<o.w+1.5&&abs(b*o.c-a*o.s)<o.d+1.5)height=max(height,o.h)
   }return height
  }
- return {fits,movers,elevators,cars,leaves,slideDoors,inFoyer,inSeminar,keyboards,ranges,count,plants,meshes,instances,lights,fountain,templates:cursor/20-count,ground,floor,clear,ceiling,solids}
+ return {tracks,fits,movers,elevators,cars,leaves,slideDoors,inFoyer,inSeminar,keyboards,ranges,count,plants,meshes,instances,lights,fountain,templates:cursor/20-count,ground,floor,clear,ceiling,solids}
 }

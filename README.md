@@ -36,7 +36,11 @@ Choose **Lecture Hall Complex → Walk** to start on the tiled plaza. Enter thro
 
 In Walk mode, face a [lift](https://asp123-cyber.github.io/IIT-Indore/dist/index.html?place=4&mode=walk&floor=0&room=8) and press **F** or tap **Call lift**. Select a floor to board and exit automatically. **G** is ground.
 
-Walk up to a [parked car](https://asp123-cyber.github.io/IIT-Indore/dist/index.html?place=4&mode=walk&zone=parking) and choose **Open car door** and **Drive**, or press **F** twice. Use **W/S** for forward and reverse, **A/D** to steer, **Space** to brake, **C** to switch cameras and **F** to exit. Touch controls include a joystick and buttons for braking, switching views and exiting.
+Walk up to a [parked car](https://asp123-cyber.github.io/IIT-Indore/dist/index.html?place=4&mode=walk&zone=parking) and choose **Open car door** and **Drive**, or press **F** twice. Use **W/S** for forward and reverse, **A/D** to steer, **Space** to brake, **C** to switch cameras and **F** to exit. The yellow sports coupé and dark SUV start side by side at LHC. Sedans are mixed into the other parking lots.
+
+- **C** cycles through cockpit, chase and bonnet views. The **Sound** button toggles vehicle effects independently of the campus soundtrack.
+- Hold **Space** while turning at speed to slide and leave tyre marks. On touchscreens, steer with the joystick while holding **Brake**.
+- A hard hit stalls the engine. Press **R** to restart, or choose **Exit** and walk to another car. Dents clear after three minutes stationary in the current session.
 
 ### Seminar Hall Complex
 
@@ -92,7 +96,7 @@ Open [the local explorer](http://127.0.0.1:8033/). Use [the software renderer](h
 
 ### V3 renderer
 
-The GPU path reads the same 20-word triangle records and procedural nursery as the C renderer. The updated scene uses 1,338,069 static triangles, 32,634 shared prototype triangles and 35,502 plant placements. Trees are regenerated deterministically around the updated courtyards and paths. Actual submissions depend on frustum, view distance, altitude, field of view, movement and preset. `window.simrol.info` reports the main pass separately from that estimate.
+The GPU path reads the same 20-word triangle records and procedural nursery as the C renderer. The updated scene uses about 1.62 million scene triangles, 32,634 shared prototype triangles and 35,507 plant placements. Trees are regenerated deterministically around the updated courtyards and paths. Actual submissions depend on frustum, view distance, altitude, field of view, movement and preset. `window.simrol.info` reports the main pass separately from that estimate.
 
 | Preset | Render limit | Near / wide shadow sizes | Ground cover range | Still reflection scale |
 | --- | --- | --- | --- | --- |

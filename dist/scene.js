@@ -18,7 +18,7 @@ const $=id=>document.getElementById(id)
 const {sin,cos,hypot,atan2,abs,max,min,PI}=Math
 export async function boot(){
  let [wasm,geo,dem]=await Promise.all([
-  fetch('render.wasm?v=rides2').then(t=>t.arrayBuffer()).then(t=>WebAssembly.instantiate(t,{})),
+  fetch('render.wasm?v=drive3').then(t=>t.arrayBuffer()).then(t=>WebAssembly.instantiate(t,{})),
   fetch('campus.json').then(t=>t.json()),fetch('terrain.bin').then(t=>t.arrayBuffer())])
  let api=wasm.instance.exports,canvas=$('view'),g,gpu,info={},quality=2,scaleGPU=.86,frames=[],then=0
  await textures(api)
@@ -161,7 +161,7 @@ export async function boot(){
   sport=-1;feature='';mode='walk';idx=q.lecture?4:3
   academicIndex=i;academicFloor=n
   if(q.lecture){
-   if(room===-3&&!n){academicIndex=-1;return frameView([361.1,1.84,109.65,363,1,108],78)}
+   if(room===-3&&!n){academicIndex=-1;return frameView([360.5,1.84,111.13,363.81,.97,108.1],78)}
    if(room===-2&&!n)return frameView([384,1.84,111,384,4.3,98],76)
    return frameView(lectureView(n,room),79)
   }
