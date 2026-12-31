@@ -88,12 +88,12 @@ h3{font-size:1.22rem;margin:26px 0 7px}
 #loading div:after{content:'';width:60%;height:2px;background:var(--gold);display:block;animation:wait 1s infinite alternate ease-in-out}
 @keyframes wait{from{transform:translateX(-60%)}to{transform:translateX(125%)}}
 #touch{display:none}#restore{position:absolute;top:25px;right:var(--edge);opacity:.62}
-body.clean :is(header,nav,#shade,#caption,#mini,#touch,#lights,#qualities){display:none!important}
+body.clean :is(header,nav,#shade,#caption,#mini,#transport,#lift,#lights,#qualities),body.clean:not(.steering) #touch{display:none!important}
 body.clean .osm{opacity:.68}
 @media(max-width:1000px){nav button{padding:0 14px}#caption{max-width:calc(50% - 155px)}}
 @media(pointer:coarse){
  #touch{display:block}
- #stick{position:absolute;top:45%;left:var(--edge);background:#10242146;width:92px;height:92px;border-radius:50%;border:var(--rule);touch-action:none;display:grid;place-items:center}
+ #stick{position:absolute;bottom:calc(24px + env(safe-area-inset-bottom));left:max(20px,calc(12px + env(safe-area-inset-left)));background:#10242170;width:92px;height:92px;border-radius:50%;border:var(--rule);touch-action:none;display:grid;place-items:center}
  #stick b{background:#fff9;width:36px;height:36px;border-radius:50%;pointer-events:none}
  #lift{position:absolute;right:var(--edge);top:45%;display:grid;gap:6px}
  #lift button{touch-action:none}
@@ -120,7 +120,7 @@ body.clean .osm{opacity:.68}
  .helpbody{padding:24px}
  .tools{right:10px;bottom:10px;gap:4px}
  .close{top:10px;right:10px}
- #stick,#lift{top:37%}
+ #lift{top:37%}
 }
 @media(max-height:570px){
  :root{--bottom:22px;--edge:19px}
@@ -129,7 +129,7 @@ body.clean .osm{opacity:.68}
  #mini{width:85px;bottom:24px}.osm{font-size:10px;bottom:4px;right:16px;transform:none}
  nav button{padding:0 10px;font-size:14px;height:36px;gap:5px}
  nav{bottom:23px}
- #stick{width:73px;height:73px;top:32%}
+ #stick{width:73px;height:73px}
  #lift{top:32%}
  .atlasgrid{display:grid;grid-template-columns:42% auto}.chart{height:100%;order:1}
  .sidebar h2{display:none}.sidebar{padding:12px}
@@ -142,7 +142,7 @@ body.clean .osm{opacity:.68}
  #home{gap:6px}.mark{width:33px;height:33px}#home span{font-size:18px}
  #home small{font-size:9px}.actions{gap:4px}.actions button{width:36px;height:36px}
 }
-@media(max-height:570px) and (max-width:720px){#caption{bottom:72px;max-width:55%}#stick{top:28%}}
+@media(max-height:570px) and (max-width:720px){#caption{bottom:72px;max-width:55%}}
 #qualities{position:absolute;right:calc(var(--edge) + 110px);top:calc(clamp(21px,4vh,46px) + 60px);width:233px;z-index:3;padding:16px;border-radius:19px;background:#0e2227e3}
 .qualityTitle{font-weight:600;font-size:16px}
 #levels{margin:12px 0;display:grid;grid-template-columns:1fr 1fr;gap:5px}
@@ -252,7 +252,7 @@ body:is(.driving,.riding) :is(header,nav,#caption,#perspective,#activities,#ligh
 body:is(.driving,.riding) #transport{bottom:max(32px,env(safe-area-inset-bottom))}
 body.riding :is(#mini,#touch){display:none!important}
 body.driving #speed{color:var(--gold);min-width:92px;text-align:center}
-@media(pointer:coarse){#transport kbd{display:none}body.driving #touch{display:block!important}}
+@media(pointer:coarse){#transport kbd{display:none}}
 @media(max-width:760px){#transport{font-size:14px;bottom:23%}#transport button{padding:0 9px}body.driving #mini{bottom:24px;top:auto}}
 body.driving #transport{top:max(12px,env(safe-area-inset-top));bottom:auto}
 body.driving #shade{display:none}
@@ -262,4 +262,26 @@ body.driving #transport button[aria-pressed=true]{color:var(--gold)}
 @media(max-width:540px){
  body.driving #transport{font-size:13px;gap:3px;padding:4px}
  body.driving #transport :is(button,span){min-width:0;padding:0 8px}
+}
+
+/* Reserve the thumb zone even while the menus are visible. */
+@media(pointer:coarse){
+ #caption{bottom:calc(130px + env(safe-area-inset-bottom))}
+ #transport{bottom:calc(123px + env(safe-area-inset-bottom))}
+}
+@media(pointer:coarse) and (max-width:795px) and (min-height:571px){
+ #mini{bottom:calc(130px + env(safe-area-inset-bottom))}
+ body:not(.driving,.riding) #transport{bottom:auto;top:calc(128px + env(safe-area-inset-top))}
+}
+@media(pointer:coarse) and (max-width:580px){
+ nav{left:121px;right:var(--edge);bottom:calc(40px + env(safe-area-inset-bottom));transform:none;justify-content:space-evenly}
+ nav button{padding:0 6px;gap:5px;font-size:14px}
+ nav div{margin:0}
+}
+@media(pointer:coarse) and (max-width:388px){
+ nav button i{display:none}
+}
+@media(pointer:coarse) and (max-height:570px){
+ #caption{bottom:calc(106px + env(safe-area-inset-bottom));max-width:32%}
+ #transport{bottom:calc(82px + env(safe-area-inset-bottom))}
 }

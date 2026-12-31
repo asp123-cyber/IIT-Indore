@@ -46,8 +46,15 @@ function setup(s){
  }
  function hide(){quality.hidden=true;settings.setAttribute('aria-expanded','false');menu.hidden=true;$('lighting').setAttribute('aria-expanded','false')}
  function quiet(){
+  document.body.classList.remove('steering')
   document.body.classList.toggle('clean')
   hide();s.disturb()
+ }
+ function focusMovement(){
+  if(document.body.classList.contains('clean')||s.rides.target?.stalled)return
+  if(!['','near','drive'].includes(s.rides.stage))return
+  hide()
+  document.body.classList.add('clean','steering')
  }
  $('pure').onclick=quiet
  function clear(){s.keys.clear();active.clear();s.stick.x=s.stick.y=0;$('stick').firstElementChild.style.transform=''}
@@ -94,6 +101,9 @@ function setup(s){
  addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]'))return
   if(e.target?.tagName==='SELECT')return
+  if(!e.repeat&&document.body.classList.contains('clean')&&['Escape','KeyH'].includes(e.code)){
+   quiet();e.preventDefault();return
+  }
   if(!e.repeat&&s.rides.key(e.code)){e.preventDefault();return}
   if(e.code==='Space'&&s.rides.stage==='drive'){e.preventDefault();s.keys.add(e.code);return}
   if(e.target===$('volume')&&e.code!=='Escape')return
@@ -101,9 +111,12 @@ function setup(s){
    if(e.code==='Home')$('home').click()
    if(e.code==='KeyM')panel(map)
    if(e.code==='KeyH')quiet()
-   if(e.code==='Escape'){hide();s.stop();if(document.body.classList.contains('clean'))quiet()}
+   if(e.code==='Escape'){hide();s.stop()}
   }
-  if(/^(Key[WASDQE]|ShiftLeft|ShiftRight|Arrow.*)$/.test(e.code)){e.preventDefault();s.keys.add(e.code)}
+  if(/^(Key[WASDQE]|ShiftLeft|ShiftRight|Arrow.*)$/.test(e.code)){
+   if(!e.repeat&&/^(Key[WASD]|Arrow.*)$/.test(e.code))focusMovement()
+   e.preventDefault();s.keys.add(e.code)
+  }
  })
  addEventListener('keyup',e=>s.keys.delete(e.code))
  const gap=()=>{let [a,b]=active.values();return Math.hypot(a.x-b.x,a.y-b.y)}
@@ -115,7 +128,12 @@ function setup(s){
  }
  canvas.onpointerup=canvas.onpointercancel=e=>{
   active.delete(e.pointerId)
-  if(tap&&e.type==='pointerup'&&performance.now()-tap[2]<440&&Math.hypot(e.clientX-tap[0],e.clientY-tap[1])<7&&!s.rides.tap())quiet()
+  if(tap&&e.type==='pointerup'&&performance.now()-tap[2]<440&&Math.hypot(e.clientX-tap[0],e.clientY-tap[1])<7){
+   // The first tap restores the HUD, even beside a door or lift.
+   if(document.body.classList.contains('clean'))quiet()
+   else if(s.rides.stage==='drive')focusMovement()
+   else if(!s.rides.tap())quiet()
+  }
   tap=null
  }
  canvas.onpointermove=e=>{
@@ -127,13 +145,16 @@ function setup(s){
  }
  canvas.onwheel=e=>{e.preventDefault();s.zoom(Math.max(-6,Math.min(6,e.deltaY*.035)))}
  const stick=$('stick')
+ let movedStick=false
  function moveStick(e){
   if(!stick.hasPointerCapture(e.pointerId))return
   let b=stick.getBoundingClientRect(),x=e.clientX-b.x-b.width/2,y=e.clientY-b.y-b.height/2,len=Math.max(b.width*.31,Math.hypot(x,y))
+  // Hide once per gesture so another finger can restore controls mid-turn.
+  if(!movedStick&&Math.hypot(x,y)>4){movedStick=true;focusMovement()}
   s.stick.x=x/len;s.stick.y=y/len
   stick.firstElementChild.style.transform='translate('+s.stick.x*26+'px,'+s.stick.y*26+'px)'
  }
- stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);moveStick(e)}
+ stick.onpointerdown=e=>{movedStick=false;stick.setPointerCapture(e.pointerId);moveStick(e)}
  stick.onpointermove=moveStick
  stick.onlostpointercapture=()=>{s.stick.x=s.stick.y=0;stick.firstElementChild.style.transform=''}
  for(let [id,k] of [['up','KeyE'],['lower','KeyQ']]){

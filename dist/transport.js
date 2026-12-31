@@ -28,6 +28,8 @@ export function transport({world,cam,keys,stick,refresh,arrive,disturb,zoom}){
  function show(next,seconds=0){
   stage=next;elapsed=0;duration=seconds
   const driving=stage==='drive'
+  // Door menus, exits and crash recovery always need visible controls.
+  if(live()&&(!driving||target.stalled))document.body.classList.remove('clean','steering')
   document.body.classList.toggle('driving',driving)
   document.body.classList.toggle('riding',live()&&!driving)
   panel.hidden=!stage;panel.replaceChildren()
