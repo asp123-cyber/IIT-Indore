@@ -5,7 +5,7 @@ export function frame(x,z,a=0){
  const inverse=(X,Z)=>[c*(X-x)+s*(Z-z),-s*(X-x)+c*(Z-z)]
  const point=(u,y,v)=>{const [X,Z]=at(u,v);return [X,y,Z]}
  const rect=(l,t,w,d)=>[[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].map(([i,j])=>at(l+i*w/2,t+j*d/2))
- return {x,z,a,at,inverse,point,rect}
+ return {x,z,a,c,s,at,inverse,point,rect}
 }
 // One plan drives slabs, doors, destinations and the walkable outline.
 // Suites are 12 m across by 11.6 m deep. Rotate the narrow block's sets

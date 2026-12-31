@@ -1,3 +1,4 @@
+import {shaft,liftDoors} from './mobility.js'
 import {kit,chalk,iron,slate,aluminium} from './fittings.js'
 import {frame,messSite,deckHeight} from './layout.js'
 const {sin,cos,PI}=Math
@@ -59,7 +60,9 @@ function entrance({B,C,face,rod,Q,solid}){
 function hall(k){
  const {B,face,solid,lib,sub,C,floor}=k
  // The lift core stands free of the facade. The passages on either side remain open.
- B(0,0,21,8.4,17.35,5,0x343e45)
+ B(0,0,20,8.4,17.35,3,0x343e45)
+ for(const s of [-1,1])B(s*3.98,0,22.5,.44,17.35,2,0x343e45)
+ B(0,13.32,22.5,7.52,4.03,2,iron)
  solid(0,21,8.4,5,18)
  B(0,12.95,23.59,6.05,4.22,.18,chalk,2)
  B(0,17.32,21,9,.24,5.65)
@@ -110,8 +113,8 @@ function hall(k){
   }
   for(const s of [-1,1]){
    const x=s*1.88
-   B(x,y,23.58,2.26,2.99,.2,iron)
-   for(const t of [-1,1])B(x+t*.49,y,23.7,.97,2.67,.05,t>0?steel:aluminium)
+   shaft(sub(x,23.59,0),y,3.76,deckHeight,2.12,1.94,2.67,iron)
+   liftDoors(sub(x,23.69,0),y,1.94,2.67,7)
    face(x,y+2.74,23.71,.31,.13,0xffb857,31)
    face(x+1.31,y+1,23.61,.16,.45,aluminium)
    face(x+1.31,y+1.3,23.64,.06,.06,light,31)

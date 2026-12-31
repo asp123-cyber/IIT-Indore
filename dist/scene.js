@@ -1,3 +1,4 @@
+import {transport} from './transport.js'
 import {lectureY,lectureStep,lectureSurface,lectureView} from './lecture.js'
 import {seminarViews} from './seminar.js'
 import {nalandaStep,nalandaViews} from './nalanda.js'
@@ -17,7 +18,7 @@ const $=id=>document.getElementById(id)
 const {sin,cos,hypot,atan2,abs,max,min,PI}=Math
 export async function boot(){
  let [wasm,geo,dem]=await Promise.all([
-  fetch('render.wasm?v=lecture1').then(t=>t.arrayBuffer()).then(t=>WebAssembly.instantiate(t,{})),
+  fetch('render.wasm?v=rides2').then(t=>t.arrayBuffer()).then(t=>WebAssembly.instantiate(t,{})),
   fetch('campus.json').then(t=>t.json()),fetch('terrain.bin').then(t=>t.arrayBuffer())])
  let api=wasm.instance.exports,canvas=$('view'),g,gpu,info={},quality=2,scaleGPU=.86,frames=[],then=0
  await textures(api)
@@ -43,6 +44,7 @@ export async function boot(){
  const bake=()=>{nearCenter=origin=[cam.x,cam.z];if(!gpu)api.bake(world.count,...origin,light)}
  let deck=0,area=false,feature=''
  function frameView([x,y,z,X,Y,Z],angle){
+  rides.reset()
   transition=null;area=false;tour=false;keys.clear()
   Object.assign(cam,{x,y,z,yaw:atan2(Z-z,X-x),pitch:atan2(Y-y,hypot(Z-z,X-x))})
   fov=targetFov=angle;bake();disturb();update()
@@ -63,6 +65,7 @@ export async function boot(){
   disturb()
  }
  function inspectLibrary(view,n=libraryLevel){
+  rides.reset()
   if(!['isolate','section','open','explode','orbit'].includes(view))return visitLibrary(n)
   sport=-1;idx=1;deck=0;vsbLevel=suiteLevel=0;feature='';mode='fly'
   libraryLevel=n;libraryView=view;transition=null;area=false;tour=false;keys.clear()
@@ -158,6 +161,7 @@ export async function boot(){
   sport=-1;feature='';mode='walk';idx=q.lecture?4:3
   academicIndex=i;academicFloor=n
   if(q.lecture){
+   if(room===-3&&!n){academicIndex=-1;return frameView([361.1,1.84,109.65,363,1,108],78)}
    if(room===-2&&!n)return frameView([384,1.84,111,384,4.3,98],76)
    return frameView(lectureView(n,room),79)
   }
@@ -239,6 +243,7 @@ export async function boot(){
   update()
  }
  function jump(i,animate=true,automatic=false,overview=false){
+   rides.reset()
    if(academicIndex>=0)animate=false
    academicIndex=-1;academicFloor=0
    feature=''
@@ -264,6 +269,7 @@ export async function boot(){
    wait=performance.now()+4600;disturb();update()
  }
  function control(m){
+  rides.reset()
   if(libraryView)return m==='walk'?visitLibrary(libraryLevel):jump(1,false)
   const court=residenceAt(idx)?.court
   if(feature==='court'&&m==='walk'&&court){
@@ -430,7 +436,25 @@ export async function boot(){
   }
   cam.x=clamp(cam.x,-865,1620);cam.z=clamp(cam.z,-857,1190)
  }
+ const rides=transport({world,cam,keys,stick,disturb,zoom:value=>{fov=targetFov=value},
+  refresh(owner){
+   if(gpu)gpu.refreshMoving(owner)
+   else{
+    const parts=owner.parts||owner.stops.flatMap(stop=>stop.panels)
+    api.moved(parts[0].begin/20,parts.at(-1).end/20)
+   }
+  },
+  arrive({bank,n}){
+   idx=bank.place;feature='';sport=-1
+   academicIndex=idx===4?5:bank.pod
+   academicFloor=academicIndex>=0?n:0
+   libraryLevel=idx===1?n:0;deck=idx===7?n:0
+   vsbLevel=idx===24?n:0;suiteLevel=isSuite(idx)?n:0
+   bake();disturb();update()
+  }
+ })
  const action=(now,dt)=>{
+  if(rides.advance(dt,mode==='walk'&&!tour&&!transition&&!orbit))return
   if(transition){
    let {a,b,t,duration,lift}=transition,p=clamp((now-t)/duration,0,1),m=smooth(p)
    for(let k in cam)cam[k]=a[k]+(b[k]-a[k])*m
@@ -568,7 +592,7 @@ export async function boot(){
   }
   requestAnimationFrame(tick)
  }
- const state={visitVenue,visitAcademic,campuses,get academicIndex(){return academicIndex},get academicFloor(){return academicFloor},inspectLibrary,get libraryView(){return libraryView},visitLibrary,get libraryLevel(){return libraryLevel},visitVSB,get vsbLevel(){return vsbLevel},visitSuite,get suiteLevel(){return suiteLevel},visitSport,get sport(){return sport},visitDining,get deck(){return deck},geo,cam,world,station,showFeature,get feature(){return feature},keys,stick,control,jump,disturb,manual,stop,travel,visitRoom,
+ const state={rides,visitVenue,visitAcademic,campuses,get academicIndex(){return academicIndex},get academicFloor(){return academicFloor},inspectLibrary,get libraryView(){return libraryView},visitLibrary,get libraryLevel(){return libraryLevel},visitVSB,get vsbLevel(){return vsbLevel},visitSuite,get suiteLevel(){return suiteLevel},visitSport,get sport(){return sport},visitDining,get deck(){return deck},geo,cam,world,station,showFeature,get feature(){return feature},keys,stick,control,jump,disturb,manual,stop,travel,visitRoom,
   get area(){return area},
   toggleArea(){jump(idx,true,false,!area)},
   get info(){return info},get quality(){return quality},
@@ -581,7 +605,7 @@ export async function boot(){
   get idx(){return idx},get light(){return light},get mode(){return mode},get tour(){return tour},
   lighting(id){light=id;bake();disturb();update()},
   play(){tour=!tour;if(tour){mode='fly';jump(idx+1,true,true)}update()},
-  look(dx,dy){manual();if(orbit)return rotateLibrary(dx,dy);cam.yaw+=dx;cam.pitch=clamp(cam.pitch+dy,-1.53,1.52)},
+  look(dx,dy){if(rides.look(dx,dy))return;manual();if(orbit)return rotateLibrary(dx,dy);cam.yaw+=dx;cam.pitch=clamp(cam.pitch+dy,-1.53,1.52)},
   zoom(delta){manual();targetFov=clamp(targetFov+delta,23,83)},
   listen(fn){update=fn;fn()},
  }
@@ -593,6 +617,7 @@ export async function boot(){
  if((idx===3||idx===4)&&(query.has('floor')||sceneMode==='walk'))
   visitAcademic(idx===4?5:Math.max(0,'ABCDE'.indexOf(query.get('pod')||'A')),Number(query.get('floor'))||0,Number(query.get('room')??(idx===4&&!query.has('floor')?-2:-1)))
  if((idx===5||idx===6)&&(sceneMode==='walk'||query.has('zone')))visitVenue(idx,query.get('zone')||'entry')
+ if(idx===4&&query.get('zone')==='parking')visitAcademic(5,0,-3)
  if(idx===1&&query.has('floor'))visitLibrary(+query.get('floor'),query.get('zone'))
  if(idx===1&&query.has('view'))inspectLibrary(query.get('view'))
  if(idx===11&&query.has('sport'))visitSport(Number(query.get('sport')))

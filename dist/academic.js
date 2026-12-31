@@ -1,3 +1,4 @@
+import {shaft,liftDoors} from './mobility.js'
 import {frame} from './layout.js'
 import {kit} from './fittings.js'
 // Indicative interiors. Footprints come from the campus survey, not room plans.
@@ -90,7 +91,11 @@ export function academic(lib,site,index){
    floor(stairCentre(site),-1.8,4,.32,y+3.92,0xfff7e4,31)
   }
   for(const s of [-1,1]){
-   wall(s*r,0,.18,D*2)
+   if(s>0)wall(r,0,.18,D*2)
+   else{
+    for(const t of [-1,1])B(-r,y,t*(D+1.32)/2,.18,4,D-1.32,cream)
+    if(!n)solid(-r,0,.18,D*2,12.6)
+   }
    wall(s*2,s*(D+H)/2,.18,D-H)
    wall(s*2,-s*(D+H)/2,.18,D-H)
    for(const t of [-1,1])wall(s*(r+2-(s>0&&t<0?5.2:0))/2,t*(D+H)/2,.16,D-H)
@@ -100,8 +105,8 @@ export function academic(lib,site,index){
   }
   // Lift at the left end, with floor selection in the navigation bar.
   const lift=sub(-r+.14,0,-Math.PI/2)
-  lift.B(0,y,0,2.65,3.12,.1,ink)
-  for(const a of [-1,1])lift.B(.53*a,y,.08,1.03,2.72,.09,0xa0aeb3)
+  shaft(lift,y,2.65,4,.65,1.96,2.69,ink)
+  liftDoors(lift.sub(0,.055,0),y,1.96,2.69,3,index)
   plaque(lift,0,y+2.78,.08,11,1.8)
   for(const {side:s,x,b,id} of bays(site,n)){
    const k=sub(x,H*s,s<0?0:Math.PI),a=(b-2)/2

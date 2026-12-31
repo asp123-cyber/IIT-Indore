@@ -310,9 +310,9 @@ export function activities(s,clear){
     const add=(name,i)=>acRoom.add(new Option(name,i))
     add('Corridor',-1)
     if(s.idx===4){
-     if(!s.academicFloor)add('Entrance',-2)
-     lectureStops.forEach((name,i)=>{if(i!==4||s.academicFloor)add(name,8+i)})
-     rooms.forEach((_,i)=>add('Lecture Hall '+(i+1),i))
+     if(!s.academicFloor){add('Entrance',-2);add('Parking',-3)}
+     lectureStops.forEach((name,i)=>{if(i!==4||s.academicFloor)add(i===0?'Twin lifts':name,8+i)})
+     rooms.forEach((room,i)=>{if(room)add('Lecture Hall '+(i+1),i)})
     }else{
      add('Lift',8);add('Stairs',9)
      bays(s.campuses[choose()],s.academicFloor).forEach((b,i)=>add(labels[b.id]+' · '+(i+1),i))

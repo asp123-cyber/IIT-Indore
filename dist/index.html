@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#1a302e">
 <link rel="icon" href="data:,">
 <title>IIT Indore · Simrol 3D · V3</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=rides2">
 <link rel="preload" href="media/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="media/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -65,6 +65,7 @@ body.clean :is(#perspective,#restore,.osm,#musicStatus),body:has(dialog[open]) #
 </nav>
 <button id="mini" aria-label="Expand campus map" title="Campus map"><canvas id="compass" width="400" height="400"></canvas><b>N</b></button>
 <a class="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
+<section id="transport" aria-label="Campus transport" hidden></section>
 <div id="touch"><div id="stick"><b></b></div><div id="lift"><button id="up" class="circle" aria-label="Ascend"><i data-i="plus"></i></button><button id="lower" class="circle" aria-label="Descend"><i data-i="minus"></i></button></div></div>
 <button id="restore" hidden class="circle" title="Show controls"><i data-i="eye"></i></button>
 <div id="activities" class="capsule" hidden>
@@ -136,6 +137,7 @@ body.clean :is(#perspective,#restore,.osm,#musicStatus),body:has(dialog[open]) #
 <dialog id="help">
  <button class="close circle" aria-label="Close guide"><i data-i="close"></i></button>
  <div class="helpbody"><h2>Exploring Simrol</h2>
+ <p>Walk near a lift or a car and press F or tap the prompt. Choose a floor after the lift opens. In a car use W/S to drive or reverse, A/D to steer, Space to brake, C to change camera and F to exit. On touchscreens use the joystick and driving buttons.</p>
  <p>Choose a hostel and select Walk to approach its entrance, or choose Common room to step inside. Choose Food on the map to visit the stalls. Area view shows the surrounding roads and parking. Drag to look around. Scroll or pinch to change your field of view. On touchscreens, use the joystick to move. Music starts when you explore. Press B or use the music button to pause or resume. The sliders button changes graphics quality and music volume. Choose Low or Medium for faster movement. High and Ultra increase detail.</p>
  <p>Choose Badminton court at an enclosed hostel, then Walk to stand by the net. Enter a common room to play table tennis or run on the treadmill. Tap the scene to hide or restore controls. Drag to turn.</p>
  <div class="rows">
@@ -156,7 +158,7 @@ body.clean :is(#perspective,#restore,.osm,#musicStatus),body:has(dialog[open]) #
  Tap the scene to hide or show controls
 </section><small id="loadText">Preparing the 3D campus</small><div></div></div>
 <script type="importmap">
-{"imports":{"./lecture.js":"./lecture.js?v=lecture1","./seminar.js":"./seminar.js?v=lecture1","./nalanda.js":"./nalanda.js?v=lecture1","./places.js":"./places.js?v=lecture1","./shaders.js":"./shaders.js?v=lecture1","./gpu.js":"./gpu.js?v=lecture1","./music.js":"./music.js?v=lecture1","./world.js":"./world.js?v=lecture1","./cafes.js":"./cafes.js?v=lecture1","./map.js":"./map.js?v=coffee1","./academic.js":"./academic.js?v=lecture1","./activities.js":"./activities.js?v=lecture1","./scene.js":"./scene.js?v=lecture1","./app.js":"./app.js?v=lecture1","./architecture.js":"./architecture.js?v=lecture1","./layout.js":"./layout.js?v=coffee1","./materials.js":"./materials.js?v=lecture1","./mess.js":"./mess.js?v=mph1"}}
+{"imports":{"./transport.js":"./transport.js?v=rides2","./mobility.js":"./mobility.js?v=rides2","./lecture.js":"./lecture.js?v=rides2","./seminar.js":"./seminar.js?v=rides2","./nalanda.js":"./nalanda.js?v=rides2","./places.js":"./places.js?v=rides2","./shaders.js":"./shaders.js?v=rides2","./gpu.js":"./gpu.js?v=rides2","./music.js":"./music.js?v=rides2","./world.js":"./world.js?v=rides2","./cafes.js":"./cafes.js?v=rides2","./map.js":"./map.js?v=coffee1","./academic.js":"./academic.js?v=rides2","./activities.js":"./activities.js?v=rides2","./scene.js":"./scene.js?v=rides2","./app.js":"./app.js?v=rides2","./architecture.js":"./architecture.js?v=rides2","./layout.js":"./layout.js?v=rides2","./materials.js":"./materials.js?v=rides2","./mess.js":"./mess.js?v=rides2"}}
 </script>
-<script type="module" src="app.js?v=lecture1"></script>
+<script type="module" src="app.js?v=rides2"></script>
 </body></html>

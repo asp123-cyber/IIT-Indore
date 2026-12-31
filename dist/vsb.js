@@ -1,3 +1,4 @@
+import {shaft,liftDoors} from './mobility.js'
 import {kit,iron,chalk,aluminium} from './fittings.js'
 import {frame,vsb,vsbLounge,rise,link,outsideLink,wingEnd,stairZ,roomEnd,roomStride,liftSign} from './layout.js'
 import {loungeInterior,visvesvaraya} from './halls.js'
@@ -33,10 +34,9 @@ export function inOpenView(x,z){
 function lift(k,id){
  // Continuous wall returns run to the room partitions behind each pair.
  const depth=id<2?1.4:2.14
- k.B(0,.64,-depth/2,liftWidth,rise,depth,cream)
+ shaft(k,.64,liftWidth,rise,depth,1.53,2.49,cream)
  k.solid(0,-depth/2,liftWidth,depth,4)
- k.face(0,.64,.011,1.78,2.64,iron)
- k.face(0,.64,.021,1.53,2.49,0xffffff,52)
+ liftDoors(k.sub(0,.015,0),.64,1.53,2.49,24)
  k.face(.948,1.65,.027,.14,.37,iron)
  k.face(.948,1.83,.03,.073,.081,0xffbc45,31)
  k.face(0,3.37,.02,.97,.37,iron)

@@ -26,7 +26,7 @@ function chunks(api,world){
  const f=new Float32Array(api.memory.buffer,api.address(-1),world.count*20)
  const u=new Uint32Array(f.buffer,f.byteOffset,f.length),batches=new Map()
  const begin=world.ranges[0].first*20,end=world.ranges.at(-1).first*20
- let count=0,leaf=0
+ let count=0,leaf=0,moving=0
  for(let i=0;i<f.length;i+=20){
   let k=u[i+16]|0
   if(k>=5&&k<=14)continue
@@ -38,8 +38,12 @@ function chunks(api,world){
   while(leaf<world.leaves.length&&i>=world.leaves[leaf].end)leaf++
   const door=leaf<world.leaves.length&&i>=world.leaves[leaf].begin
   if(door)key=glazing?'doorGlass':'doors'
+  while(moving<world.movers.length&&i>=world.movers[moving].end)moving++
+  const part=world.movers[moving]
+  const owner=part&&i>=part.begin?part.owner:null
+  if(owner)key='moving:'+owner.key+':'+glazing
   if(library)key='library:'+key
-  if(!batches.has(key))batches.set(key,{indices:[],library,door,far,water:k<0,glazing,land:k===1})
+  if(!batches.has(key))batches.set(key,{indices:[],owner,library,door,far,water:k<0,glazing,land:k===1})
   batches.get(key).indices.push(i);count++
  }
  let vertices=new Float32Array(count*30),j=0
@@ -58,14 +62,14 @@ function chunks(api,world){
     vertices[j++]=u[i+16]|0;vertices[j++]=f[i+17]
    }
   }
-  if(group.library||group.door){
+  if(group.library||group.door||group.owner){
    group.source=new Uint32Array(group.indices)
    group.data=vertices.slice(group.first*10,j)
   }
   group.count=j/10-group.first;delete group.indices
   group.x=(x0+x1)/2;group.z=(z0+z1)/2;group.y=(y0+y1)/2
   group.radius=.5*hypot(x1-x0,y1-y0,z1-z0)
-  if(group.door)group.radius+=1.25
+  if(group.door||group.owner)group.radius+=1.25
   if(group.library)group.normalRadius=group.radius
  }
  return {vertices,groups}
@@ -377,10 +381,11 @@ export function accelerate(canvas,api,world){
  }
  if(gl.getError()!==gl.NO_ERROR)throw Error('GPU resources unavailable')
  // Only upload geometry that moved.
- function refresh(kind){
+ function refresh(kind,owner){
   const f=new Float32Array(api.memory.buffer,api.address(-1),world.count*20)
   gl.bindBuffer(gl.ARRAY_BUFFER,terrain.buffer)
-  for(const group of terrain.groups)if(group[kind]){
+  for(const group of terrain.groups)if(owner?owner===group.owner:group[kind]){
+   if(owner?.pose){group.x=owner.pose.x;group.z=owner.pose.z;group.y=owner.y+1;group.radius=4}
    const {data,source}=group
    let dy=0
    for(let j=0;j<source.length;j++)for(let i=0;i<3;i++){
@@ -391,8 +396,9 @@ export function accelerate(canvas,api,world){
    if(group.library)group.radius=max(group.normalRadius,dy+group.normalRadius)
    gl.bufferSubData(gl.ARRAY_BUFFER,group.first*40,data)
   }
-  if(kind==='library')cache=[]
+  if(kind==='library'||owner?.pose&&!!owner.wasMoving!==!!owner.speed)cache=[]
+  if(owner?.pose)owner.wasMoving=!!owner.speed
   mirrorKey=''
  }
- return {frame,gl,refreshLibrary:()=>refresh('library'),refreshDoors:()=>refresh('door')}
+ return {frame,gl,refreshMoving:owner=>refresh('owner',owner),refreshLibrary:()=>refresh('library'),refreshDoors:()=>refresh('door')}
 }

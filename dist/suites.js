@@ -1,3 +1,4 @@
+import {shaft,liftDoors} from './mobility.js'
 import {sign} from './residence.js'
 import {frame,residenceAt,unitDepth,unitHalfW,roomStride,liftSign} from './layout.js'
 import {kit,iron,oak,aluminium,chalk,slate} from './fittings.js'
@@ -309,12 +310,11 @@ function buildUnit(k,y0,h,n,slot,lastFloor,narrow){
  furnitureBedroom(sub(4.1,-7.6,0),y0,idBase+3,3.8,4.0,true)
 }
 
-function liftShaft(k,y0,h,i){
+function liftShaft(k,y0,h,i,index){
  const depth=2.3,w=2.15
- k.B(0,y0,-depth/2,w,h,depth,cream)
+ shaft(k,y0,w,h,depth,1.44,2.2,cream)
  k.solid(0,-depth/2,w,depth,y0+h)
- k.face(0,y0,.012,1.68,2.32,iron)
- k.face(0,y0,.022,1.44,2.20,white,52)
+ liftDoors(k.sub(0,.017,0),y0,1.44,2.2,index)
  k.face(.89,y0+.98,.026,.13,.34,iron)
  k.face(.89,y0+1.16,.03,.065,.07,0xffbc45,31)
  sign(k,liftSign+i,0,y0+2.42,.025,.54,.28)
@@ -488,7 +488,7 @@ export function buildSuite(lib,h){
    k.solid(0,z,2*p.gap,d,y+rise)
   }
   if(n)upperLounge(sub(0,h.front,0),y,rise,h.index,last)
-  lifts.forEach(([x,z,a],i)=>liftShaft(sub(x,z,a),y,rise,i))
+  lifts.forEach(([x,z,a],i)=>liftShaft(sub(x,z,a),y,rise,i,h.index))
   for(const [x,z] of stairs)stairwell(sub(x,z,0),n,floors,y,rise)
   for(const [slot,x,z,a] of units){
    const wing=sub(x,z,a)

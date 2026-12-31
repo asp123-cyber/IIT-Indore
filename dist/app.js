@@ -94,6 +94,8 @@ function setup(s){
  addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]'))return
   if(e.target?.tagName==='SELECT')return
+  if(!e.repeat&&s.rides.key(e.code)){e.preventDefault();return}
+  if(e.code==='Space'&&s.rides.stage==='drive'){e.preventDefault();s.keys.add(e.code);return}
   if(e.target===$('volume')&&e.code!=='Escape')return
   if(!e.repeat){
    if(e.code==='Home')$('home').click()
@@ -113,7 +115,7 @@ function setup(s){
  }
  canvas.onpointerup=canvas.onpointercancel=e=>{
   active.delete(e.pointerId)
-  if(tap&&e.type==='pointerup'&&performance.now()-tap[2]<440&&Math.hypot(e.clientX-tap[0],e.clientY-tap[1])<7)quiet()
+  if(tap&&e.type==='pointerup'&&performance.now()-tap[2]<440&&Math.hypot(e.clientX-tap[0],e.clientY-tap[1])<7&&!s.rides.tap())quiet()
   tap=null
  }
  canvas.onpointermove=e=>{

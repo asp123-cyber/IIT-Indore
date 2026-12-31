@@ -1,3 +1,4 @@
+import {overlaps} from './mobility.js'
 import {lectureSurface} from './lecture.js'
 import {seminarFloor} from './seminar.js'
 import {nalandaStep} from './nalanda.js'
@@ -232,7 +233,19 @@ export function build(api,geo,dem){
   }
   return changed
  }
- const places={doorLeaf,foyer,keyboards,libraryMark,storey:(n=null,y=0)=>{layer=n;offsetY=y},tri,quad,box,cyl,beam,plane,wall,strip,lamp,lod,tree,collider,band,ground,obstacles,roofs,interior:v=>room=v}
+ // Movable parts keep an immutable copy of their original vertex positions.
+ const movers=[],elevators=[],cars=[]
+ function record(owner,draw){
+  const begin=cursor
+  draw()
+  const end=cursor,source=F.slice(begin,end)
+  const part={owner,begin,end,source,write:(i,x,y,z)=>{
+   F[begin+i]=x;F[begin+i+1]=y;F[begin+i+2]=z
+  }}
+  movers.push(part)
+  return part
+ }
+ const places={record,elevators,cars,base:()=>offsetY,doorLeaf,foyer,keyboards,libraryMark,storey:(n=null,y=0)=>{layer=n;offsetY=y},tri,quad,box,cyl,beam,plane,wall,strip,lamp,lod,tree,collider,band,ground,obstacles,roofs,interior:v=>room=v}
  architecture(places,geo)
  dining(places)
  function onLot(x,z,pad=0,level=0){
@@ -378,7 +391,22 @@ export function build(api,geo,dem){
   if(x>190&&x<735&&z<79&&z>-580)return walkLevel(x,z)??ground(x,z)+.115
   return ground(x,z)+(d<44?.3:d<50.45?.39+.73*(d-44)/6.45:d<55.7?1.12-.91*(d-50.45)/5.25:.115)
  }
- const clear=(x,z,level=0)=>hypot(x-X,z-Z)>44.56&&hypot(x-fx,z-fz)>fr+.32&&!onLot(x,z,.42,level)&&!geo.lots.some(([id,name,p])=>name==='pond'&&inside(x,z,p))
+ const ponds=geo.lots.filter(([,name])=>name==='pond')
+ const dry=(x,z,pad)=>hypot(x-X,z-Z)>44.14+pad&&hypot(x-fx,z-fz)>fr+pad&&!ponds.some(([,name,p])=>inside(x,z,p))
+ const clear=(x,z,level=0)=>dry(x,z,.42)&&!onLot(x,z,.42,level)&&(level>0||!cars.some(({pose:p})=>{
+  if(abs(p.x-x)>3||abs(p.z-z)>3)return false
+  const [u,v]=p.inverse(x,z)
+  return abs(u)<1.32&&abs(v)<2.52
+ }))
+ function fits(car,p){
+  if(p.x< -850||p.x>1610||p.z< -850||p.z>1180||!dry(p.x,p.z,2.3))return false
+  if(localSolids(p.x,p.z).some(o=>!o.layer&&overlaps(p,o.x,o.z,o.c,o.s,o.w,o.d)))return false
+  if(cars.some(c=>c!==car&&overlaps(p,c.pose.x,c.pose.z,c.pose.c,c.pose.s,1,2.12)))return false
+  for(const [x,z] of p.rect(0,0,1.98,4.26)){
+   if(!dry(x,z,.08)||floor(x,z)-ground(x,z)>.29)return false
+  }
+  return true
+ }
  function ceiling(x,z){
   let height=inSeminar(x,z)?9.97:0
   for(let o of roofs){
@@ -390,5 +418,5 @@ export function build(api,geo,dem){
    if(abs(a*o.c+b*o.s)<o.w+1.5&&abs(b*o.c-a*o.s)<o.d+1.5)height=max(height,o.h)
   }return height
  }
- return {leaves,slideDoors,inFoyer,inSeminar,keyboards,ranges,count,plants,meshes,instances,lights,fountain,templates:cursor/20-count,ground,floor,clear,ceiling,solids}
+ return {fits,movers,elevators,cars,leaves,slideDoors,inFoyer,inSeminar,keyboards,ranges,count,plants,meshes,instances,lights,fountain,templates:cursor/20-count,ground,floor,clear,ceiling,solids}
 }

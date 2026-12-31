@@ -10,7 +10,7 @@ typedef unsigned char B;
 #define MAP 3072
 #define FINE 1536
 #define DENSITY 13.f
-#define MAXTRI 1650000
+#define MAXTRI 1680000
 #define GLAZING 54
 #define TINTED 57
 #define IS_PANE(k) ((k)==GLAZING||(k)==TINTED)
@@ -333,8 +333,8 @@ static void scan(Proj a,Proj b,Proj c,Triangle *tr,int lighting){
   }
  }
 }
-static void groupMesh(void){
- for(int i=0;i<n;i+=GROUP){
+static void groupRange(int start,int end){
+ for(int i=start/GROUP*GROUP;i<end;i+=GROUP){
   float X=1e5f,Y=1e5f,Z=1e5f,U=-1e5f,V=-1e5f,W0=-1e5f,far=0;
   int reflects=0;
   for(int j=i;j<i+GROUP&&j<n;j++){
@@ -349,8 +349,9 @@ static void groupMesh(void){
   float radius=.5f*__builtin_sqrtf(sqr(X-U)+sqr(Y-V)+sqr(Z-W0));
   groups[i/GROUP]=(Cluster){(X+U)*.5f,(Y+V)*.5f,(Z+W0)*.5f,radius,sqr(__builtin_sqrtf(far)+radius),reflects};
  }
- grouped=1;
 }
+API void moved(int first,int end){if(grouped&&first>=0&&end<=n)groupRange(first,end);}
+static void groupMesh(void){groupRange(0,n);grouped=1;}
 static void shadowFace(Triangle *tr,float ox,float oz,float scale){
  Proj a[3];
  for(int j=0;j<3;j++){

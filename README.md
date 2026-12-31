@@ -30,7 +30,13 @@ Pages loads the modules in `dist`. Both public HTML entry points open the same a
 
 ### Lecture Hall Complex
 
-Choose **Lecture Hall Complex → Walk** to start on the tiled plaza. Enter through the folded metal gate and take the stairs on the left, or use the floor selector for lift access. Ground through third each have two halls on each front wing and four along the curved inner corridor. The upper levels have open balconies. **Go to…** includes the rear glass passage, lift, stairs, washrooms and each classroom. Room numbers and dimensions are illustrative, based on the supplied plan and classroom tour.
+Choose **Lecture Hall Complex → Walk** to start on the tiled plaza. Enter through the folded metal gate and take the stairs on the left, or use the floor selector for lift access. Ground through third each have seven classrooms. Two recessed lifts occupy the former LH 5 bay. The upper levels have open balconies. **Go to…** includes the rear glass passage, twin lifts, parking, stairs, washrooms and each classroom. Room numbers and dimensions are illustrative, based on the supplied plan and classroom tour.
+
+### Lifts and cars
+
+In Walk mode, face a [lift](https://asp123-cyber.github.io/IIT-Indore/dist/index.html?place=4&mode=walk&floor=0&room=8) and press **F** or tap **Call lift**. Select a floor to board and exit automatically. **G** is ground.
+
+Walk up to a [parked car](https://asp123-cyber.github.io/IIT-Indore/dist/index.html?place=4&mode=walk&zone=parking) and choose **Open car door** and **Drive**, or press **F** twice. Use **W/S** for forward and reverse, **A/D** to steer, **Space** to brake, **C** to switch cameras and **F** to exit. Touch controls include a joystick and buttons for braking, switching views and exiting.
 
 ### Seminar Hall Complex
 

@@ -1,6 +1,6 @@
+import {shaft,liftDoors,car} from './mobility.js'
 import {frame} from './layout.js'
 import {kit,iron,aluminium,rack} from './fittings.js'
-import {car} from './cafes.js'
 import {levelY,stairs,stairStep} from './academic.js'
 
 const {abs,PI,cos,sin,hypot,atan2}=Math
@@ -11,6 +11,7 @@ export const lectureY=n=>levelY(n)+.4
 // Each front chord supplies both the door frame and the viewpoint.
 const arc=[77.2,78.65,79.1,78.65,77.2]
 export const rooms=Array.from({length:8},(_,i)=>{
+ if(i===4)return null // LH 5 is the recessed lift bank on every floor.
  const wing=i>=4,w=wing?(i<6?8.6:9):8
  const x=wing?(i<6?364.3+(i-4)*w:394.5+(i-6)*w):371+8*i
  const front=wing?98:(arc[i]+arc[i+1])/2,back=wing?85:65
@@ -29,10 +30,11 @@ export function lectureStep(x,z,y){
 }
 export const lectureStops=['Lift','Stairs','Rear gallery','Washrooms & cooler','Balcony']
 export function lectureView(n,id){
+ if(id===4)id=8
  const y=lectureY(n)+1.68,h=rooms[id]
  if(h)return [h.x,y,h.front-1.3,h.x,y-.42,h.back]
  const [x,z,X,Z,dy]=({
-  8:[363.7,78,363.7,74,-.2],
+  8:[363.65,82.85,364.3,86.4,-.26],
   9:[stairX+(n===3?1.3:-1.3),97,stairX,91,n===3?-1.7:1],
   10:[376,62.5,391,60,-.28],
   11:[365,69,360,64,-.38],
@@ -163,14 +165,23 @@ function services(k){
   for(const t of pair)B(u+.37*t,1.02,61.19,.065,.18,.14,aluminium)
   solid(u,60.69,1.44,.94,1.51)
  }
- const lift=k.sub(364,74,0)
- lift.B(0,0,-1.53,3.26,height,3.06,cream)
- lift.solid(0,-1.53,3.26,3.06,height)
- lift.B(0,0,.07,2.45,2.99,.16,iron)
- for(const s of pair)lift.B(s*.551,0,.17,1.08,2.72,.09,aluminium)
- lift.face(0,2.78,.17,1.48,.18,0xffffff,25,[0,462,512,504])
- lift.B(1.35,1.1,.06,.13,.27,.08,iron)
- lift.face(1.35,1.25,.11,.06,.055,0xc0ef7f,31)
+ // Set the paired doors 1.4 m behind the old classroom line, facing the concourse.
+ solid(364.3,92.2,8.6,11.6,height)
+ B(364.3,0,93.2,8.6,height,9.6,cream)
+ for(const x of [360.5,368.1])B(x,0,87.4,1,height,2,cream)
+ for(const x of [362.65,365.95]){
+  const lift=k.sub(x,86.39,PI)
+  shaft(lift,0,3.3,height,2.02,2.08,2.67,cream)
+  lift.B(0,2.68,.02,2.36,.34,.05,iron)
+  liftDoors(lift.sub(0,.066,0),0,2.08,2.67,4)
+  lift.face(0,2.75,.08,1.48,.2,0xffffff,25,[0,462,512,504])
+  lift.B(1.39,1.1,.06,.15,.33,.08,iron)
+  lift.face(1.39,1.25,.11,.075,.08,0xc0ef7f,31)
+  lift.floor(0,.32,2.7,.5,.014,ash)
+  lift.floor(0,.92,1.45,.32,3.95,cream,31)
+  k.face(x,1.15,98.02,2.56,1.7,blue,2)
+  for(const y of [1.06,2.85])B(x,y,98.09,2.8,.09,.24,cream)
+ }
  B(366.3,.82,76.5,.85,.085,2.25,wood)
  for(const s of pair)B(366.3,0,76.5+s*.98,.77,.82,.08,iron)
  solid(366.3,76.5,.85,2.25,1)
@@ -277,7 +288,7 @@ export function buildLecture(lib){
   lib.interior(true)
   deck(k,n)
   lib.lod(170)
-  rooms.forEach((room,i)=>classroom(k.sub(room.x,room.back,0),room,i))
+  rooms.forEach((room,i)=>room&&classroom(k.sub(room.x,room.back,0),room,i))
   services(k)
   lib.interior(false);lib.lod()
  }

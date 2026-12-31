@@ -1,3 +1,4 @@
+import {shaft,liftDoors} from './mobility.js'
 // Provisional LRC plan, not a survey. Local +X points north, -Z towards the lake.
 // The video establishes the stair finishes, galleries, inlay and shelving.
 // Room boundaries, heights, lift positions and collection zoning are estimates.
@@ -158,8 +159,8 @@ function lift(k,n){
  }
  C(0,0,0,1.35,.09,ink,24)
  B(0,0,-.55,1.74,3.77,.58,0x677784,52)
- B(0,0,1.15,1.73,3.64,.17,ink)
- face(0,.04,1.244,1.51,2.6,milk,52)
+ shaft(k.sub(0,1.23,0),0,1.74,3.64,1.46,1.5,2.6,ink)
+ liftDoors(k.sub(0,1.24,0),0,1.5,2.6,1)
  label(k,21+n,0,2.79,1.25,1.38)
  B(.95,1.05,1.14,.12,.39,.08,ink)
  B(.95,1.23,1.19,.072,.072,.03,gold,31)

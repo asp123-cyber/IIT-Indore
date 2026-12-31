@@ -1,3 +1,4 @@
+import {car} from './mobility.js'
 import {cafes,parking,walks,row} from './layout.js'
 import {kit,rack,cycle,iron,chalk,oak,aluminium,slate} from './fittings.js'
 const pair=[-1,1],red=0xb82931,blue=0x095586,cream=0xffebc7,navy=0x163449
@@ -162,36 +163,6 @@ function kiosk(k,i){
   for(let j=0;j<11;j++)B(2.05+j*.18,3.16,.53,.046,.04,4.51,cream)
  }
  C(w/2+.87,y,3,.26,.74,0x15746d);C(w/2+.87,y+.74,3,.282,.125,0x214947)
-}
-export function car(k,tint){
- const {B,Q,C,solid}=k
- const dark=0x18242c
- B(0,.412,0,1.81,.57,4.11,tint);B(0,.33,0,1.73,.2,4.18,slate)
- for(let s of pair){
-  // Windscreens, side glass and pillars on a tapered passenger cell.
-  const a=s*.89,b=s*.69
-  Q([a,.97,-1.63],[a,.97,1.26],[b,1.58,.53],[b,1.58,-1.07],0x607d8c,2)
-  Q([a,.97,-1.63],[b,1.58,-1.07],[b,1.58,-.95],[a,.97,-1.48],tint)
-  Q([a,.97,1.26],[b,1.58,.53],[b,1.58,.41],[a,.97,1.14],tint)
-  Q([a,.97,-.42],[b,1.58,-.35],[b,1.58,-.27],[a,.97,-.34],dark)
-  B(s*.965,1.055,.77,.23,.13,.184,tint)
-  B(s*.583,.72,2.07,.53,.16,.055,cream)
-  B(s*.649,.69,-2.07,.44,.21,.056,red)
-  for(let j of pair){
-   const w=k.sub(s*.85,j*1.33,-s*PI*.5)
-   for(let l=0;l<12;l++){
-    const p=(n,z,r=.343)=>[cos(n*PI/6)*r,.501+sin(n*PI/6)*r,z]
-    w.Q(p(l,-.11),p(l+1,-.11),p(l+1,.125),p(l,.125),dark)
-    w.Q(p(l,.125),p(l+1,.125),p(l+1,.125,.196),p(l,.125,.196),dark)
-    k.lib.tri(w.P(0,.501,.126),w.P(...p(l,.126,.196)),w.P(...p(l+1,.126,.196)),aluminium,0,.72)
-   }
-  }
- }
- Q([-.89,.97,1.26],[.89,.97,1.26],[.69,1.58,.53],[-.69,1.58,.53],aluminium,2)
- Q([-.89,.97,-1.63],[.89,.97,-1.63],[.69,1.58,-1.07],[-.69,1.58,-1.07],aluminium,2)
- B(0,1.58,-.27,1.41,.095,1.67,tint)
- B(0,.54,2.066,.66,.19,.081,dark);B(0,.54,2.11,.41,.091,.025,chalk)
- solid(0,0,1.86,4.14,1.69)
 }
 function cars(k,n){
  const {B,floor,rod,lib,at}=k
