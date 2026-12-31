@@ -1,5 +1,7 @@
 # IIT Indore · Simrol 3D V3
 
+**© 2026 [@asp123-cyber](https://github.com/asp123-cyber) · All rights reserved.** You may explore the campus and share its link. Reuse of original project materials requires prior written permission and visible credit, subject to the [copyright and terms of use](LICENSE.md).
+
 [Enter the library atrium](https://asp123-cyber.github.io/IIT-Indore/?place=1&floor=0&zone=atrium) · [Visit APJ set 201](https://asp123-cyber.github.io/IIT-Indore/?place=27&floor=2&zone=U1) · [Walk inside VSB / BH07](https://asp123-cyber.github.io/IIT-Indore/?place=24&floor=1&zone=R1)
 
 [Explore the latest campus on GitHub Pages](https://asp123-cyber.github.io/IIT-Indore/). Use **Map → Food** for nine food stops and [La Fresco](https://asp123-cyber.github.io/IIT-Indore/?place=38&mode=walk). [Juicilicious Café](https://asp123-cyber.github.io/IIT-Indore/?place=37&mode=area) sits at the junction opposite the raised canopy of the dining arcade. **Area view** shows the [numbered stalls and shade](https://asp123-cyber.github.io/IIT-Indore/?place=29&mode=area) or [Domino’s parking](https://asp123-cyber.github.io/IIT-Indore/?place=34&mode=area). The juice, rolls and sandwich stalls are illustrative. Shop positions and parking dimensions are estimated from the annotated views.
