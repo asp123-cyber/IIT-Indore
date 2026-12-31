@@ -2,7 +2,7 @@ import {shaft,liftDoors} from './mobility.js'
 // Provisional LRC plan, not a survey. Local +X points north, -Z towards the lake.
 // The video establishes the stair finishes, galleries, inlay and shelving.
 // Room boundaries, heights, lift positions and collection zoning are estimates.
-import {lrc,lrcDeck} from './layout.js'
+import {lrc,lrcDeck,westLevel,westSteps,lrcSteps} from './layout.js'
 import {kit} from './fittings.js'
 const {PI,cos,sin,abs,atan2,hypot,min,max,round}=Math
 const both=[-1,1],rise=3.90,cz=-1.5,inner=5.65,outer=8,arc=.67,end=.96
@@ -50,10 +50,129 @@ function label(k,id,x,y,z,w=2.2){
  k.face(x,y,z,w,w*.156,milk,56,[u,v,u+256,v+39])
 }
 
+// Viewed from the lake, positive X is right. The two stairways follow
+// the curtain wall, leaving a separate, level route underneath the landings.
+const startWest=.33,endWest=1.08,rx=17.7,rz=12.7,ri=.82,ro=.98
+const bow=(s,t,r,h)=>[s*rx*sin(t)*r,h,12+rz*cos(t)*r]
+function westStep(u,z,old){
+ const x=abs(u)
+ const level=round((old-lrcDeck)/rise)
+ if(level>=2)return x<11&&z<=20?undefined:null
+ const r=hypot(x/rx,(z-12)/rz),t=atan2(x/rx,(z-12)/rz)
+ if(t>=startWest&&t<=endWest&&r>=ri-.015&&r<=ro+.015){
+  const h=rise*(t-startWest)/(endWest-startWest)
+  if(h>2.32&&old<lrcDeck+.3)return lrcDeck
+  if(r<ri+.019||r>ro-.019)return null
+  return abs(old-lrcDeck-h)<.34?lrcDeck+h:null
+ }
+ if(!level)return westLevel(u,z)
+ if(x<=11&&z<=18.12)return libraryY(1)
+ if(x>=11&&x<=15.02&&z>=14.95&&z<=min(17.72,17.2+max(0,x-12.8)*.26))return libraryY(1)
+ return null
+}
+function westLanding(k){
+ const {Q,B,rod}=k
+ for(const s of both){
+  const a=bow(s,endWest,ri,0),b=bow(s,endWest,ro,0)
+  const c=[s*11,0,17.2],d=[s*11,0,14.55],e=[b[0],0,14.55]
+  Q(a,b,e,d,sand,46)
+  k.lib.tri(k.P(...c),k.P(...a),k.P(...d),sand,0,.9)
+  for(const [p,q] of [[c,a],[b,e],[e,d]]){
+   Q(p,q,[q[0],-.23,q[2]],[p[0],-.23,p[2]],milk)
+   for(const h of [.46,.74,1])rod([p[0],h,p[2]],[q[0],h,q[2]],.05,h===1?oak:steel)
+   for(const t of [0,.5,1])B(p[0]+t*(q[0]-p[0]),0,p[2]+t*(q[2]-p[2]),.05,1,.05,ink)
+  }
+ }
+}
+function westPortico(k){
+ const {B,C,Q,solid,floor,rod,sub}=k
+ const {back,depth,count,half}=westSteps
+ const stone=0xe2d5bf,trim=0x615754
+ B(0,-.64,(20+back)/2,half*2,.64,back-20,stone)
+ floor(0,22.96,18.16,5.91,.006,sand,46,9,3)
+ for(let i=0;i<count;i++){
+  const y=-i*lrcSteps.rise,z=back+(i+.5)*depth
+  B(0,y-.112,z,half*2,.111,depth,stone)
+  B(0,y-.002,z+depth/2-.033,half*2,.009,.055,trim)
+ }
+ for(const x of [-4.2,0,4.2]){
+  C(x,0,25.32,.275,3.34,milk,16);solid(x,25.32,.54,.54,3.34)
+  C(x,0,25.32,.32,.18,trim,16)
+  C(x,3.1,25.32,.33,.17,oak,16)
+ }
+ for(const s of both){
+  B(s*13.75,-.64,19.05,5.5,.64,9.7,stone)
+  B(s*10.05,-.64,21.95,1.9,.64,3.9,stone)
+  const x=s*(half-.17)
+  rod([x,.93,back],[x,.93-count*lrcSteps.rise,back+count*depth],.064,steel)
+  for(let i=0;i<=count;i+=2)B(x,-i*lrcSteps.rise,back+i*depth,.06,.94,.06,ink)
+  solid(x,back+count*depth/2,.09,count*depth,1)
+  for(const u of [2.1,6.3])floor(s*u,24.2,1.49,.17,3.28,0xffedc0,31)
+  // The reading room has a continuous reflective screen. Only the
+  // outer stair enclosure uses translucent blue glass.
+  for(const outside of [false,true]){
+   const steps=outside?12:10,r=outside?1:.595
+   const start=outside?PI/8:0,stop=outside?(s<0?1.20:1.37):1.03
+   const edge=(j,h)=>bow(s,start+j*(stop-start)/steps,r,h)
+   const H=outside?3.66:3.61
+   for(let j=0;j<steps;j++){
+    const a=edge(j,0),b=edge(j+1,0)
+    const dx=b[0]-a[0],dz=b[2]-a[2]
+    Q(a,b,edge(j+1,H),edge(j,H),outside?0x205680:0xdaeeff,outside?57:2)
+    for(const h of [.08,1.37,2.72,H-.08])rod(edge(j,h),edge(j+1,h),h===.08?.085:.045,ink)
+    B(a[0],0,a[2],.067,H,.07,ink)
+    sub((a[0]+b[0])/2,(a[2]+b[2])/2,atan2(dz,dx)).solid(0,0,hypot(dx,dz),.06,H)
+   }
+   const [a,,b]=edge(steps,0)
+   B(a,0,b,.095,H,.09,ink)
+  }
+  // Lift the soffit clear of the upper part of each flight.
+  for(let i=0;i<12;i++){
+   const edge=(j,r)=>bow(s,j*.1,r,3.6)
+   Q(edge(i,.57),edge(i+1,.57),edge(i+1,.812),edge(i,.812),milk)
+  }
+  // Two inlays trace the ground-level route around the glass core.
+  const n=24
+  for(let i=0;i<n;i++){
+   const t=i/n,u=(i+1)/n
+   const guide=(p,r)=>bow(s,p*.96,r,.014)
+   for(const r of [.659,.735])Q(guide(t,r),guide(u,r),guide(u,r+.006),guide(t,r+.006),trim)
+   const point=(p,r,h)=>bow(s,startWest+(endWest-startWest)*p,r,h)
+   const lo=rise*t,hi=rise*u
+   const step=(a,b,h,j,color)=>Q(point(t,a,h),point(t,b,h),point(u,b,j),point(u,a,j),color)
+   step(ri,ro,hi,hi,i%2?0xbc9b85:0xc9aa92)
+   step(ri,ro,lo-.19,hi-.19,milk)
+   Q(point(t,ri,lo),point(t,ro,lo),point(t,ro,hi),point(t,ri,hi),trim)
+   rod(point(t,ri,hi),point(t,ro,hi),.026,gold)
+   for(const r of [ri,ro]){
+    Q(point(t,r,lo-.19),point(t,r,hi),point(u,r,hi),point(u,r,hi-.19),milk)
+    for(const h of [.46,.74,1])rod(point(t,r,lo+h),point(u,r,hi+h),h===1?.065:.032,h===1?oak:steel)
+    if(i%3===0){
+     const [a,,b]=point(t,r,lo)
+     B(a,lo,b,.055,1.01,.055,ink)
+    }
+   }
+  }
+ }
+ // A short side passage leads to a small raised platform and equipment cases.
+ B(-21.3,-.64,16.05,9.6,.64,3.7,stone)
+ B(-24.56,0,16.05,2.95,.34,3.66,oak,49)
+ solid(-24.56,16.05,2.95,3.66,.34)
+ B(-25.97,.34,16.05,.16,2.92,3.67,teal)
+ for(let i=0;i<9;i++)B(-25.84,.34,14.45+i*.4,.09,2.92,.073,oak)
+ for(const v of [14.84,17.22]){
+  B(-24.96,.34,v,.91,.77,.74,ink)
+  B(-24.96,.94,v,.93,.04,.76,steel)
+  B(-24.49,.7,v,.04,.07,.21,steel)
+ }
+ C(-19.9,0,17.55,.36,rise,milk,12);solid(-19.9,17.55,.73,.73,rise)
+}
+
 // Both curved flights follow this polar coordinate system. Each one starts
 // on a level apron and climbs towards the west, then joins the next gallery.
 const polar=(s,t,r,y=0)=>[s*r*cos(t),y,cz+r*sin(t)]
 export function libraryStep(x,z,old){
+ if(z<=-14.2)return westStep(x,-z,old)
  const d=z-cz,r=hypot(x,d),t=atan2(d,abs(x))
  if(r>outer+.42)return
  if(abs(t)>end||r<inner+.36)return old>lrcDeck+.35&&r<outer+.37?null:undefined
@@ -67,7 +186,7 @@ export function libraryStep(x,z,old){
  const height=libraryY(n)+rise*p
  return abs(height-old)<.33?height:null
 }
-export const inLibrary=(x,z)=>abs(x)<26&&z<15.5&&z>=-20&&
+export const inLibrary=(x,z)=>westLevel(x,-z)!==undefined||abs(x)<26&&z<15.5&&z>=-20&&
  (z>=-11.05||abs(x)<11)&&(z<7.8||abs(x)<19)&&(z<12||abs(x)<5)
 function flight(k,s){
  const {Q,rod,B}=k,n=24,p=(i,r,y)=>polar(s,arc-2*arc*i/n,r,y)
@@ -178,8 +297,14 @@ function slab(k,n){
   solid(s*25.88,-1.6,.24,19,rise)
   B(s*18.5,0,-10.94,15,rise,.19,milk)
   solid(s*18.5,-10.94,15,.19,rise)
-  B(s*10.91,0,-15.52,.18,rise,9.16,milk)
-  solid(s*10.91,-15.52,.18,9.16,rise)
+  const jamb=(z,d)=>{
+   B(s*10.91,0,z,.18,rise,d,milk)
+   solid(s*10.91,z,.18,d,rise)
+  }
+  if(n<2){
+   jamb(-12.74,3.6);jamb(-17.76,1.12)
+   B(s*10.91,2.94,-15.87,.19,.96,2.68,milk)
+  }else jamb(-15.52,9.16)
   B(s*22.49,0,7.72,7.02,rise,.16,milk)
   solid(s*22.49,7.72,7.02,.16,rise)
   B(s*18.91,0,9.9,.18,rise,4.23,milk)
@@ -196,7 +321,8 @@ function slab(k,n){
   }
   lift(k.sub(s*4.42,6.87,0),n)
  }
- tile(0,-10.275,52,1.55);tile(0,-15.525,22,8.95)
+ tile(0,-10.275,52,1.55);const depth=n===1?7.25:8.95
+ tile(0,-11.05-depth/2,22,depth)
  tile(0,7.15,52,1.3);tile(0,9.9,38,4.2)
  if(n){
   B(0,0,11.9,10,rise,.2,milk);solid(0,11.9,10,.2,rise)
@@ -205,12 +331,17 @@ function slab(k,n){
   tile(0,13.75,10,3.5);tile(0,cz,16,16);inlay(k)
  }
  if(n<4)for(const s of both)flight(k,s)
- // Glazed reading bay inside the west bow.
- B(0,0,-19.94,22,.56,.11,milk)
- face(0,.56,-19.93,22,rise-.56,milk,54)
- for(let i=-5;i<=5;i++)B(2.12*i,.53,-19.9,.073,rise-.53,.09,steel)
- B(0,1.13,-19.87,22,.046,.08,steel)
- B(0,3.45,-19.87,22,.16,.14,ink)
+ if(!n)westPortico(k.sub(0,0,PI))
+ if(n===1)westLanding(k.sub(0,0,PI))
+ // Leave the reading bay open to the lake-side portico at ground level.
+ if(n){
+  const z=n===1?-18.24:-19.94
+  B(0,0,z,22,.56,.11,milk)
+  face(0,.56,z+.01,22,rise-.56,milk,54)
+  for(let i=-5;i<=5;i++)B(2.12*i,.53,z+.04,.073,rise-.53,.09,steel)
+  B(0,1.13,z+.07,22,.046,.08,steel)
+  B(0,3.45,z+.07,22,.16,.14,ink)
+ }
  for(const x of [-23,-17,-12,-7,0,7,12,17,23])for(const z of [-9,-4,1,6,10]){
   if(abs(x)<8&&z<9||z>7&&abs(x)>18)continue
   floor(x,z,1.86,.42,3.57,0xfff6db,31)
@@ -427,10 +558,10 @@ function readingBay(k,n){
   f.B(0,0,0,6.9,3.61,.19,milk);f.solid(0,0,6.9,.19,3.61)
   shelf(sub(s*7.65,-10.65,0),id===4?8:id)
   for(const x of [3.1,7.35]){
-   desk(sub(s*x,-13.82,0),n===1?'read':'pc',x<4?3:1)
-   desk(sub(s*x,-17.54,0),n===0?'pc':'read',1)
+   if(n||x<4)desk(sub(s*x,-13.82,0),n===1?'read':'pc',x<4?3:1)
+   if(n>=2)desk(sub(s*x,-17.54,0),'read',1)
   }
-  if(n===1)for(const z of [-13.65,-15.73,-17.81])desk(sub(s*9.86,z,-s*PI/2),'solo')
+  if(n===1)desk(sub(s*9.86,-13.45,-s*PI/2),'solo')
  }
  B(0,2.68,-11.11,8.1,.93,.23,teal)
  label(k,id,0,2.814,-10.977,3.94)
@@ -474,6 +605,10 @@ export function buildLibrary(lib){
 // Named eye-level destinations in local metres. The last value is the
 // height to look at relative to the floor, so the same stops work upstairs.
 export const libraryStops={
+ lake:['Lake entrance',-2,-25.45,0,-14.2,1.18],
+ terrace:['Curved stairs',-.8,-22.3,-9.8,-20.9,1.73],
+ stage:['Stage & storage',18.5,-15.8,24,-15.2,1.2],
+ landing:['Lake landing',-11.9,-15.6,-14.3,-19.4,.06],
  entry:['Entrance',0,24,0,9,1.8],
  atrium:['Atrium',0,4.46,0,-4,3.59],
  skylight:['Skylight',0,-1,0,-5.85,19.4],
@@ -494,8 +629,8 @@ export const libraryStops={
  liftR:['Right lift',4.42,10.09,4.42,7,1.72]
 }
 export const libraryRooms=[
- ['atrium','skylight','counter','west','seminar','electronics','cabins'],
- ['gallery','swadhyay','river','kids'],
+ ['atrium','lake','terrace','stage','skylight','counter','west','seminar','electronics','cabins'],
+ ['gallery','landing','swadhyay','river','kids'],
  ['gallery','books','west'],
  ['gallery','books','west'],
  ['gallery','research','cabins','west']

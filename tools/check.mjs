@@ -22,7 +22,7 @@ assert.equal(world.meshes.length,30)
 assert.equal(world.instances.length,world.plants)
 assert.ok(!world.clear(47,-33),'Fountain collision')
 assert.equal(rounded(world.instances),'7e6ccdc90b364a4b0a5295fb57d8aa39bacabf58759351ef67511adf85d0c6ad')
-assert.equal(rounded(world.solids),'51372d8efeed30d4c992bdda14a83ebd5d68ad03c33c795dcf16212688206ec7')
+assert.equal(rounded(world.solids),'277829e7c5baa18fb7d7ac5a12c300e61e4e20066f9342421cd5d6c51ae2bcba')
 import {academicSites,bays,stairCentre,podStep,levelY} from '../dist/academic.js'
 assert.equal(academicSites(geo).length,6)
 assert(!world.clear(384,60)&&!world.clear(410,177),'Closed rear elevations')
@@ -559,7 +559,7 @@ for(const duration of [.61,.99])for(const dir of [-1,1]){
 }
 assert(world.clear(...shade.at(0,0))&&world.ceiling(...shade.at(0,0))>3)
 assert(world.clear(...parking.at(0,0))&&world.ceiling(...parking.at(5.42,0))>3)
-assert.equal(world.solids.length,18824)
+assert.equal(world.solids.length,18865)
 assert(world.count+world.templates<api.triangleCapacity()&&world.templates>30000&&world.plants<40000)
 import {suiteFloors,suiteY,suiteStairHeight,suitePose} from '../dist/suites.js'
 import {suiteFloor} from '../dist/layout.js'
@@ -626,7 +626,7 @@ for(const [i,[id]] of Object.entries(hostelPins)){
 }
 // The LRC is now hollow. Keep all five storeys in the original envelope,
 // including thin lift trim that can otherwise pierce distant structures.
-import {libraryDisplay,libraryStep,libraryY,libraryPose,libraryRooms,libraryPlan} from '../dist/library.js'
+import {inLibrary,libraryDisplay,libraryStep,libraryY,libraryPose,libraryRooms,libraryPlan} from '../dist/library.js'
 {
  const floors=world.ranges.filter(g=>Number.isInteger(g.id))
  assert.deepEqual(floors.map(g=>g.id),[0,1,2,3,4])
@@ -666,6 +666,47 @@ import {libraryDisplay,libraryStep,libraryY,libraryPose,libraryRooms,libraryPlan
    }
    assert.equal(y,libraryY(from+dir))
   }
+ }
+}
+// Lake portico. Follow the flat return aisles, then climb and descend
+// each outside stair, including the transition to the first-floor passage.
+{
+ const route=(points,n=0)=>{
+  let [x,z]=points[0],y=libraryY(n)
+  for(const [X,Z] of points.slice(1)){
+   const steps=Math.ceil(Math.hypot(X-x,Z-z)/.1)
+   for(let i=1;i<=steps;i++){
+    const u=x+(X-x)*i/steps,v=z+(Z-z)*i/steps
+    const level=Math.round((y-lrcDeck)/3.9)
+    const h=libraryStep(-u,-v,y)
+    const next=h===undefined?libraryY(level):h
+    assert(inLibrary(-u,-v)&&next!==null&&Math.abs(next-y)<.15&&world.clear(...lrc.at(-u,-v),level),'Lake route '+[u,v,y,next])
+    y=next
+   }
+   x=X;z=Z
+  }
+  return y
+ }
+ assert(!world.clear(...lrc.at(0,-19.36)))
+ assert(!world.clear(...lrc.at(0,-25.32)))
+ for(const s of [-1,1]){
+  for(let z=29;z>=25;z-=.1){
+   const at=lrc.at(-s*2,-z)
+   assert(world.clear(...at)&&Math.abs(world.floor(...at)-world.floor(...lrc.at(-s*2,.1-z)))<.04)
+  }
+  const bend=Array.from({length:25},(_,i)=>[s*12.39*Math.sin(i*.04),12+8.89*Math.cos(i*.04)])
+  const walk=[[s*2,25.8],[s*2,22],...bend,[s*10,15.8]]
+  if(s<0)assert.equal(route([...walk,[-22,15.8]]),lrcDeck)
+  const pathToFront=[...walk,[s*9.75,14.76],[s*7.25,12.06],[0,12.06],[0,-15.4]]
+  assert.equal(route(pathToFront),lrcDeck)
+  assert.equal(route(pathToFront.reverse()),lrcDeck)
+  const flight=Array.from({length:65},(_,i)=>{
+   const t=.3+.79*i/64
+   return [s*15.93*Math.sin(t),12+11.43*Math.cos(t)]
+  })
+  const path=[[0,22.9],...flight,[s*14,15.8],[0,15.8]]
+  assert.equal(route(path),libraryY(1))
+  assert.equal(route(path.reverse(),1),lrcDeck)
  }
 }
 // The east gate and both waiting areas are reachable from the street.

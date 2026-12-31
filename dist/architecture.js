@@ -39,12 +39,12 @@ export function architecture(lib,geo){
   library(lib,local(237.1,-113.4,1.608))
   // Keep a recessed entrance between the two street-facing wings.
   solid(-35,4,15,26,13)
-  solid(0,22.4,22,4.8,22)
+  // The west bow is open at ground level. The portico has its own colliders.
   for(const s of [-1,1]){
    solid(s*11.25,-17.75,12.5,4.5,18)
    solid(s*25.75,-15.25,13.5,15,23)
    solid(s*29,1.8,6,19.6,21)
-   solid(s*14.5,15.8,7,8.6,21)
+   solid(s*14.5,12.8,7,2.8,21)
   }
   lib.obstacles.push([237.1,-113.4,52,65])
   // Hollow out the existing mass. Keep the silhouette, fins and west bow.
@@ -70,8 +70,10 @@ export function architecture(lib,geo){
   for(let x of [-1,1]){
    B(x*26,0,-15,12,22,14);B(x*22.2,0,-17,6,23.1,12)
    for(let j=0;j<4;j++)for(let i=0;i<5;i++)front(x*(30.4-j*2.6),.77+4.33*i,-22.05,1.24,3.85,white,2,.14,.4,true)
-   B(x*19.9,0,15,5.5,7,3)
-   column(x*19.9,0,16.3,2.7,7,white,16)
+   const base=x<0?4.68:0
+   B(x*19.9,base,15,5.5,7-base,3)
+   column(x*19.9,base,16.3,2.7,7-base,white,16)
+   if(x>0)solid(19.9,16.3,5.1,5.1,7)
   }
   for(const s of [-1,1])B(s*11.25,0,-16,12.5,7.3,8,glass,2)
   B(0,7.3,-16,35,9.7,8,glass,2)
@@ -81,7 +83,7 @@ export function architecture(lib,geo){
   for(const j of [-2,-1,1,2])column(j*7,0,-22,.47,7.3)
   sign(0,6.8,-24.13,19,20,true)
   // Elliptical, faceted glass. UVs are continuous across the mullions.
-  function arc(rx,rz,y,h,col,k=0,segments=32,offset=0,z0=12,start=0,span=PI){
+  function arc(rx,rz,y,h,col,k=0,segments=32,offset=0,z0=12,start=0,span=PI,cap=true){
    for(let i=0;i<segments;i++){
     const a=start+span*i/segments,b=a+span/segments
     let [x,z]=at(offset+rx*cos(a),z0+rz*sin(a)),[X,Z]=at(offset+rx*cos(b),z0+rz*sin(b))
@@ -89,14 +91,13 @@ export function architecture(lib,geo){
     let u=i*.125,v=(i+1)*.125
     tri([X,y+h,Z,v,0],[x,y+h,z,u,0],[x,y,z,u,h/10],col,k,l)
     tri([x,y,z,u,h/10],[X,y,Z,v,h/10],[X,y+h,Z,v,0],col,k,l)
-    if(y!==7.3)tri([at(offset,z0)[0],y+h,at(offset,z0)[1]],[X,y+h,Z],[x,y+h,z],k?0xd9dad8:col,0,.93)
+    if(cap&&y!==7.3)tri([at(offset,z0)[0],y+h,at(offset,z0)[1]],[X,y+h,Z],[x,y+h,z],k?0xd9dad8:col,0,.93)
    }
   }
-  arc(17.7,12.7,.18,20.8,0xefedfc,2);arc(18,12.93,7.3,.36,white)
+  arc(17.7,12.7,4.68,16.3,0xefedfc,2);arc(17.78,12.8,4.39,.31,white,0,32,0,12,0,PI,false);arc(18,12.93,7.3,.36,white)
   arc(18.2,13.05,20.66,.6,white);arc(17.58,12.5,21.19,1.08,0xebe9e4)
   B(0,20.91,24.8,16,1.64,.75);sign(0,20.91,25.19,15.7,20)
-  B(0,0,23.96,18,3.74,1.85,glass,2);B(0,3.73,24,19,.6,4.24,0xb18465)
-  for(let j=-2;j<=2;j++)column(j*4.2,0,25.72,.28,3.86)
+  B(0,4.08,24,19,.42,4.5,0xb18465)
   for(let x of [-33.8,33.8]){
    // Slightly broaden the lower annex, keeping its junction with the LRC fixed.
    const lower=x>0,h=lower?6.95:10.8,w=lower?16.3:15.1,d=lower?22.2:21
@@ -113,7 +114,6 @@ export function architecture(lib,geo){
   buildLibrary(lib)
   lib.libraryMark("end")
   plane(235,-113,58,91,.052,0xfff5eb,4,.036)
-  for(let i=0;i<5;i++)B(0,.101+i*.094,28-i*.46,17.7,.105,.51,0xcfc3ad)
   for(let i of [-1,1]){
    for(let j=0;j<20;j++)tree(...at(i*(11+j),29),1.46,12,1.46,.11)
    for(let j=0;j<3;j++)tree(...at(i*(14+8*j),29),4.3+r(),10,1,.1)

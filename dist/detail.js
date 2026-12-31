@@ -35,8 +35,8 @@ export function library(lib,L){
  const curve=(a,y)=>pt(17.77*cos(a),y,12+12.78*sin(a))
  for(let j=0;j<=32;j++){
   let a=j*PI/32
-  B(17.77*cos(a),.3,12+12.78*sin(a),.096,20.44,.105,metal)
-  if(j<32)for(let y of [3.84,9.55,13.82,17.72]){
+  B(17.77*cos(a),4.68,12+12.78*sin(a),.096,16.06,.105,metal)
+  if(j<32)for(let y of [9.55,13.82,17.72]){
    lib.beam(curve(a,y),curve(a+PI/32,y),.074,metal)
   }
  }
@@ -45,16 +45,6 @@ export function library(lib,L){
    B(s*(18+i*2.27),.51,14.15,.096,15.47,.2,metal)
    B(s*(19+i*2.18),1.,-22.1,.128,20.49,.178,pearl)
   }
-  B(s*9.12,.15,24.59,.54,3.72,.95,bronze)
-  B(s*4.55,.62,24.97,8.8,3.03,.15,0xd6f6ff,2,.55,.33)
-  for(let j=0;j<5;j++)B(s*(.07+2.18*j),.61,25.08,.11,3.21,.119,ink)
-  for(let j=0;j<2;j++)B(s*(1.94+j*.34),1.39,25.21,.051,1.03,.065,pearl)
-  B(s*4.53,3.33,25.14,8.99,.11,.18,ink)
-  for(let j=0;j<2;j++){
-   const x=s*(8.37-j*5.22)
-   lib.beam(pt(x,1.02,28.26),pt(x,1.55,25.86),.061,metal)
-   for(let n=0;n<3;n++)B(x,.19+n*.21,28.26-n*1.19,.062,.88,.066,metal)
-  }
   // Rear entry returns and the narrow slots visible on the white towers.
   for(let j=0;j<4;j++){
    const x=s*(30.4-2.6*j)
@@ -62,8 +52,8 @@ export function library(lib,L){
    for(let y of [5,9.33,13.65,17.99])B(x,y,-22.27,1.38,.13,.12,pearl)
   }
  }
- B(0,3.62,25.76,18.97,.13,.92,0xb47f4f)
- for(let j=-11;j<=11;j++)B(j*.79,3.54,25.67,.1,.15,1.13,bronze)
+ B(0,3.99,25.76,18.97,.13,.92,0xb47f4f)
+ for(let j=-11;j<=11;j++)B(j*.79,3.91,25.67,.1,.15,1.13,bronze)
  B(0,6.71,-24,19.35,2.29,.19,ivory)
  libraryForecourt(kit(lib,lrc))
  lib.lod()

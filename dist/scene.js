@@ -365,7 +365,7 @@ export async function boot(){
    if(auditorium===null||abs(auditorium+1.68-cam.y)>.4||!world.clear(x,z))return
    cam.x=x;cam.z=z;cam.y=auditorium+1.68;return
   }
-  if(libraryLevel||abs(x-lrc.x)<23&&abs(z-lrc.z)<29){
+  if(libraryLevel||abs(x-lrc.x)<31&&abs(z-lrc.z)<29){
    const [u,v]=lrc.inverse(x,z),indoor=inLibrary(u,v)
    if(libraryLevel&&!indoor)return
    if(indoor){
@@ -373,8 +373,9 @@ export async function boot(){
     if(height===null)return
     const y=height??libraryY(libraryLevel)
     if(abs(y-old)>.35||!world.clear(x,z,libraryLevel))return
-    libraryLevel=clamp(Math.round((y-libraryY(0))/(libraryY(1)-libraryY(0))),0,4)
+    const next=clamp(Math.round((y-libraryY(0))/(libraryY(1)-libraryY(0))),0,4)
     cam.x=x;cam.z=z;cam.y=y+1.68
+    if(next!==libraryLevel){libraryLevel=next;update()}
     return
    }
   }
@@ -625,6 +626,10 @@ export async function boot(){
  if(sceneMode==='room')visitRoom()
  if(sceneMode==='walk'){
   const zone=query.get('zone')
+  if(idx===1&&zone==='portico'&&!libraryLevel){
+   const [x,z]=lrc.at(-.9,-35)
+   frameView([x,world.floor(x,z)+1.68,z,...lrc.point(0,3,-22)],80)
+  }
   if(cafes[idx-firstCafe]?.site===fresco){
    if(zone==='inside')frameView([...fresco.point(.1,2.18,-.56),...fresco.point(.53,1.72,-6.48)],76)
    if(zone==='fruit')frameView([...fresco.point(-8.61,1.82,.06),...fresco.point(-5.55,1.55,-2.45)],71)

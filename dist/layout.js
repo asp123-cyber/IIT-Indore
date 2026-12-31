@@ -88,9 +88,18 @@ const stall=(i)=>frame(...row.at(i*15.6,0),row.a)
 export const lrc=frame(237.1,-113.4,1.608-Math.PI)
 export const lrcSteps={back:24.65,depth:.39,count:6,rise:.11,base:.12,half:8,edge:18.5}
 export const lrcDeck=lrcSteps.base+lrcSteps.count*lrcSteps.rise
+// West (lake) approach. Coordinates here are measured out from the library.
+export const westSteps={back:25.95,depth:.44,count:6,half:9.1}
+export function westLevel(u,z){
+ const x=Math.abs(u)
+ const {back,depth,count,half}=westSteps
+ if(x<=half&&z>=back&&z<=back+depth*count)return lrcDeck-(z-back)*lrcSteps.rise/depth
+ if(x<=half&&z>=19.9&&z<back||x<=16.5&&z>=14.2&&z<=23.9||u>16.5&&u<=26.1&&z>=14.2&&z<=17.9)return lrcDeck
+}
 export function lrcLevel(u,v){
  const {back,depth,count,rise,base,half,edge}=lrcSteps
  const x=Math.abs(u),front=back+depth*count
+ if(v< -14.2){const y=westLevel(u,-v);if(y!==undefined)return y}
  if((x<26&&v>=-11.1&&v<7.8)||(x<11&&v>=-20&&v<0)||(x<19&&v>=7.8&&v<12)||(x<5&&v>=12&&v<15.5))return lrcDeck
  if(x>edge||v>front||v<(x<5?15.5:20))return
  if(x>half||v<=back)return lrcDeck
@@ -241,7 +250,7 @@ export function walkLevel(x,z){
   if(Math.abs(i)<=31&&Math.abs(j)<=17)return .73
   if(Math.abs(i)<=6&&j>17&&j<19.1)return .57-.15*Math.floor((j-17)/.7)
  }
- if(x>215&&x<266&&Math.abs(z+113)<28){
+ if(x>207&&x<266&&Math.abs(z+113)<28){
   const level=lrcLevel(...lrc.inverse(x,z))
   if(level!==undefined)return level
  }
