@@ -10,7 +10,7 @@ typedef unsigned char B;
 #define MAP 3072
 #define FINE 1536
 #define DENSITY 13.f
-#define MAXTRI 1550000
+#define MAXTRI 1650000
 #define GLAZING 54
 #define TINTED 57
 #define IS_PANE(k) ((k)==GLAZING||(k)==TINTED)

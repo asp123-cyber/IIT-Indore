@@ -1,3 +1,4 @@
+import {lectureY,lectureStep,lectureSurface,lectureView} from './lecture.js'
 import {seminarViews} from './seminar.js'
 import {nalandaStep,nalandaViews} from './nalanda.js'
 import {academicSites,levelY,bays,podStep,stairCentre} from './academic.js'
@@ -16,7 +17,7 @@ const $=id=>document.getElementById(id)
 const {sin,cos,hypot,atan2,abs,max,min,PI}=Math
 export async function boot(){
  let [wasm,geo,dem]=await Promise.all([
-  fetch('render.wasm?v=rotunda1').then(t=>t.arrayBuffer()).then(t=>WebAssembly.instantiate(t,{})),
+  fetch('render.wasm?v=lecture1').then(t=>t.arrayBuffer()).then(t=>WebAssembly.instantiate(t,{})),
   fetch('campus.json').then(t=>t.json()),fetch('terrain.bin').then(t=>t.arrayBuffer())])
  let api=wasm.instance.exports,canvas=$('view'),g,gpu,info={},quality=2,scaleGPU=.86,frames=[],then=0
  await textures(api)
@@ -137,7 +138,7 @@ export async function boot(){
   if(cam.x<295||cam.x>480||cam.z< -165||cam.z>100)return false
   academicIndex=campuses.findIndex(q=>{
    const [u,v]=q.inverse(cam.x,cam.z)
-   return abs(u)<q.w/2&&abs(v)<q.d/2
+   return q.lecture?lectureSurface(cam.x,cam.z)!=null:abs(u)<q.w/2&&abs(v)<q.d/2
   })
   return academicIndex>=0
  }
@@ -152,17 +153,21 @@ export async function boot(){
  }
  function visitAcademic(i,n=0,room=-1){
   const q=campuses[i]
-  if(!q||![0,1,2].includes(n))return
+  if(!q||!Number.isInteger(n)||n<0||n>(q.lecture?3:2))return
   closeInspection();libraryLevel=deck=vsbLevel=suiteLevel=0
   sport=-1;feature='';mode='walk';idx=q.lecture?4:3
   academicIndex=i;academicFloor=n
+  if(q.lecture){
+   if(room===-2&&!n)return frameView([384,1.84,111,384,4.3,98],76)
+   return frameView(lectureView(n,room),79)
+  }
   const y=levelY(n)+1.68,b=bays(q,n)[room]
   const p=q.point
-  if(room===9&&!q.lecture){
+  if(room===9){
    const x=stairCentre(q)+(n===2?1.3:-1.3)
    frameView([...p(x,y,1.3),...p(x,y+(n===2?-2:.48),-6)],79)
   }
-  else if(b)frameView([...p(b.x,y,b.side*(q.lecture?2.55:3.05)),...p(b.x,y-.39,b.side*6)],80)
+  else if(b)frameView([...p(b.x,y,b.side*3.05),...p(b.x,y-.39,b.side*6)],80)
   else if(room===8)frameView([...p(-q.w/2+6.5,y,0),...p(-q.w/2+3,y,0)],73)
   else frameView([...p(1,y,0),...p(-12,y-.5,0)],78)
  }
@@ -283,7 +288,7 @@ export async function boot(){
   }else{
    mode=m
    let x=cam.x,z=cam.z
-   if(idx===3||idx===4)return visitAcademic(idx===4?5:0)
+   if(idx===3||idx===4)return visitAcademic(idx===4?5:0,0,idx===4?-2:-1)
    if(idx===5||idx===6)return visitVenue(idx,'entry')
    if(idx===1)return visitLibrary(0,'entry')
    if(idx===11)return visitSport(0)
@@ -315,6 +320,23 @@ export async function boot(){
   }
  }
  function walkTo(x,z){
+  const surface=lectureSurface(x,z)
+  if(academicIndex===5||surface!=null){
+   if(surface==null){
+    if(academicFloor)return
+    academicIndex=-1;update()
+   }else{
+    const old=cam.y-1.68,step=lectureStep(x,z,old)
+    const y=step??(academicFloor?lectureY(academicFloor):surface)
+    if(step===null||abs(y-old)>.29||!world.clear(x,z,academicFloor))return
+    cam.x=x;cam.z=z;cam.y=y+1.68
+    const next=Math.round((y-lectureY(0))/4.14)
+    if(academicIndex!==5||academicFloor!==next){
+     academicIndex=5;idx=4;academicFloor=next;update()
+    }
+    return
+   }
+  }
   if(academicIndex>=0){
    const q=campuses[academicIndex],[u,v]=q.inverse(x,z)
    const prev=cam.y-1.68,step=podStep(q,u,v,prev)
@@ -569,7 +591,7 @@ export async function boot(){
  jump(Number.isInteger(start)&&start>=0&&start<places.length?start:0,false,false,query.get('mode')==='area')
  const sceneMode=query.get('mode')
  if((idx===3||idx===4)&&(query.has('floor')||sceneMode==='walk'))
-  visitAcademic(idx===4?5:Math.max(0,'ABCDE'.indexOf(query.get('pod')||'A')),Number(query.get('floor'))||0,Number(query.get('room')??-1))
+  visitAcademic(idx===4?5:Math.max(0,'ABCDE'.indexOf(query.get('pod')||'A')),Number(query.get('floor'))||0,Number(query.get('room')??(idx===4&&!query.has('floor')?-2:-1)))
  if((idx===5||idx===6)&&(sceneMode==='walk'||query.has('zone')))visitVenue(idx,query.get('zone')||'entry')
  if(idx===1&&query.has('floor'))visitLibrary(+query.get('floor'),query.get('zone'))
  if(idx===1&&query.has('view'))inspectLibrary(query.get('view'))

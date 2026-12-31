@@ -163,7 +163,7 @@ function kiosk(k,i){
  }
  C(w/2+.87,y,3,.26,.74,0x15746d);C(w/2+.87,y+.74,3,.282,.125,0x214947)
 }
-function car(k,tint){
+export function car(k,tint){
  const {B,Q,C,solid}=k
  const dark=0x18242c
  B(0,.412,0,1.81,.57,4.11,tint);B(0,.33,0,1.73,.2,4.18,slate)

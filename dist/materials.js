@@ -142,7 +142,15 @@ export async function textures(api) {
   rect(0,i*42,512,42,i>=5?'#155957':'#203c50')
   g.save();g.font='bold 32px Arial';g.textAlign='center';g.textBaseline='middle';g.fillStyle='white'
   g.fillText(name,256,i*42+21);g.restore()
- });save(25);teachingSigns(g);save(26)
+ })
+ // The old generic lecture-room strip now holds eight hall and two facility signs.
+ g.save();g.textAlign='center';g.textBaseline='middle'
+ for(let i=0;i<10;i++){
+  g.font='bold '+(i<8?22:15)+'px Arial'
+  g.fillStyle='#183753';g.fillRect(i*51,420,51,42)
+  g.fillStyle='#fff';g.fillText(i<8?'LH '+(i+1):i===8?'MEN':'WOMEN',i*51+25,442,45)
+ }
+ g.restore();save(25);teachingSigns(g);save(26)
  sign(28,'VINDHYACHAL GUEST HOUSE')
  sign(29,'HEALTH CENTRE');sportsAtlas(g);save(30)
  graphics(g,save)

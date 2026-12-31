@@ -28,6 +28,10 @@ Pages loads the modules in `dist`. Both public HTML entry points open the same a
 
 ## Explore
 
+### Lecture Hall Complex
+
+Choose **Lecture Hall Complex → Walk** to start on the tiled plaza. Enter through the folded metal gate and take the stairs on the left, or use the floor selector for lift access. Ground through third each have two halls on each front wing and four along the curved inner corridor. The upper levels have open balconies. **Go to…** includes the rear glass passage, lift, stairs, washrooms and each classroom. Room numbers and dimensions are illustrative, based on the supplied plan and classroom tour.
+
 ### Seminar Hall Complex
 
 Select **Seminar Hall Complex → Walk**. Enter through either glass gate beside the keyboard steps. From the circular lobby, Maitreyi and Gargi are straight ahead, Kalidas is on the left and Sandipani is on the right. Walk up to a blue double door to open it. Each hall has two stepped aisles, black seats with writing tablets, and a curtained stage with a blank screen. **Go to…** takes you directly to the lobby or each hall. Dimensions and seating counts are approximate.

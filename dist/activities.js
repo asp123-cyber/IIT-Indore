@@ -1,3 +1,4 @@
+import {lectureStops,rooms} from './lecture.js'
 import {seminars} from './seminar.js'
 import {bays,labels} from './academic.js'
 import {libraryPlan,libraryRooms,libraryStops} from './library.js'
@@ -300,12 +301,22 @@ export function activities(s,clear){
   acLift.hidden=acRoom.hidden=s.idx!==3&&s.idx!==4
   if(!acLift.hidden){
    pod.value=s.academicIndex<0?'':String(s.academicIndex)
+   if(s.idx===4&&acLift.length===4)acLift.add(new Option('Third floor',3))
+   if(s.idx===3)acLift.length=4
    acLift.value=s.academicIndex<0?'':String(s.academicFloor)
    const plan=choose()+'-'+s.academicFloor
    if(plan!==lastPlan){
-    lastPlan=plan;acRoom.length=1;acRoom.add(new Option('Corridor',-1));acRoom.add(new Option('Lift',8))
-    if(s.idx===3)acRoom.add(new Option('Stairs',9))
-    bays(s.campuses[choose()],s.academicFloor).forEach((b,i)=>acRoom.add(new Option(labels[b.id]+' · '+(i+1),i)))
+    lastPlan=plan;acRoom.length=1
+    const add=(name,i)=>acRoom.add(new Option(name,i))
+    add('Corridor',-1)
+    if(s.idx===4){
+     if(!s.academicFloor)add('Entrance',-2)
+     lectureStops.forEach((name,i)=>{if(i!==4||s.academicFloor)add(name,8+i)})
+     rooms.forEach((_,i)=>add('Lecture Hall '+(i+1),i))
+    }else{
+     add('Lift',8);add('Stairs',9)
+     bays(s.campuses[choose()],s.academicFloor).forEach((b,i)=>add(labels[b.id]+' · '+(i+1),i))
+    }
    }
   }
   const dining=s.idx===7||s.idx===firstCafe+7

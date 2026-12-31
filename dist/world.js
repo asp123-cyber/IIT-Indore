@@ -1,3 +1,4 @@
+import {lectureSurface} from './lecture.js'
 import {seminarFloor} from './seminar.js'
 import {nalandaStep} from './nalanda.js'
 import {dining} from './cafes.js'
@@ -367,6 +368,8 @@ export function build(api,geo,dem){
  nursery(api,tri,quad,()=>cursor/20,random,meshes)
  if(cursor>F.length)throw Error('Geometry budget exceeded')
  const floor=(x,z)=>{
+  const lecture=lectureSurface(x,z)
+  if(lecture!=null)return lecture
   if(inSeminar(x,z))return seminarFloor(x,z)??.165
   const surface=nalandaStep(x,z,.18,keyboards)
   if(surface!=null)return surface

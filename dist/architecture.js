@@ -1,3 +1,4 @@
+import {buildLecture} from './lecture.js'
 import {seminarFront,buildSeminars} from './seminar.js'
 import {buildNalanda,forecourt,glassGate} from './nalanda.js'
 import {kit} from './fittings.js'
@@ -328,12 +329,10 @@ export function architecture(lib,geo){
   k.Q([-w/2,4.68,0],[w/2,4.68,0],[w/2,4.68,-.86],[-w/2,4.68,-.86],stone)
  }
  for(const [,name,outline] of lots){
-  const aud=name.startsWith('Nalanda'),lecture=name.startsWith('Lecture')
-  const h=aud?22.7:lecture?16.1:9.7,c=aud?[413,143]:lecture?[379,78]:[452,95]
+  if(name.startsWith('Lecture')){buildLecture(lib);continue}
+  const aud=name.startsWith('Nalanda')
+  const h=aud?22.7:9.7,c=aud?[413,143]:[452,95]
   const p=outline.slice()
-  if(lecture){
-   p[7]=[378,99.5];p[8]=[390,96.5]
-  }
   // Ease back only the concave approach, by at most 2.4 metres.
   if(aud){
    for(let i=8;i<=17;i++){
@@ -345,8 +344,8 @@ export function architecture(lib,geo){
   const inset=([x,z])=>[393.16+(x-393.16)*.82,163+(z-163)*.82]
   for(let i=1;i<p.length;i++){
    const a=p[i-1],b=p[i],w=length(a,b),k=edge(a,b)
-   const entry=lecture&&i===8,west=aud&&i===18
-   const glazed=!aud&&!lecture&&i>=22
+   const west=aud&&i===18
+   const glazed=!aud&&i>=22
    if(aud&&i>=8&&i<=17){
     lib.interior(true)
     gallery(a,b,inset(a),inset(b),i)
@@ -356,16 +355,16 @@ export function architecture(lib,geo){
     seminarFront(k,w,i)
     lib.interior(false)
    }else{
-    const door=entry||west,end=west?inset(a):b
-    if(door)entrance(edge(a,end),length(a,end),entry?26:23)
+    const end=west?inset(a):b
+    if(west)entrance(edge(a,end),length(a,end),23)
     if(west){
      wall(...end,...b,0,4.1,white)
      edge(end,b).solid(0,0,length(end,b),.5,h)
     }
-    wall(...a,...b,door?4.1:0,door?h-4.1:h,aud?ivory:white,lecture?18:0,w/18,1,.86)
-    if(!door)k.solid(0,0,w,1.1,h)
+    wall(...a,...b,west?4.1:0,west?h-4.1:h,aud?ivory:white,0,w/18,1,.86)
+    if(!west)k.solid(0,0,w,1.1,h)
    }
-   if(!aud&&!lecture&&!glazed){
+   if(!aud&&!glazed){
     for(let j=0;j<round(w/3);j++)for(const y of [2.4,5.1,7.8]){
      const x=w*((j+.5)/round(w/3)-.5)
      k.face(x,y,.04,1.91,.49,ink)
@@ -384,17 +383,7 @@ export function architecture(lib,geo){
     for(let j=0;j<3;j++)rear.face(s*(16+j*1.2),1,.1,.86,20,steel,2)
    }
   }
-  if(lecture){
-   academic(lib,sites[5],5)
-   // Taper the vestibule into the existing 3.6 m teaching corridor.
-   for(const s of [-1,1]){
-    const a=[384+s*1.86,92.58],b=[384+s*2,98-s*.5]
-    wall(...a,...b,0,4.1,ivory)
-    edge(a,b).solid(0,0,length(a,b),.15,4.1)
-   }
-   plane(384,95.8,5,6.5,.18,ivory,46)
-   plane(384,95.8,5,6.5,4.08,ivory)
-  }else if(aud){
+  if(aud){
    buildNalanda(lib,inset(p[11]),inset(p[12]))
    forecourt(lib)
    const curve=p.slice(7,18)
@@ -420,9 +409,6 @@ export function architecture(lib,geo){
   }
  }
  strip(370,114,380,106,5.5,.155,0xe5dac6,4)
- plane(384,105,22,15,.17,0xf2e6d3,4,0,6,4)
- plane(392,98,40,15,.16,0xe5dac6,4,0,13,5)
- for(const z of [102,110.8])plane(384,z,18.3,.24,.178,0x514c49)
  // Hostels, staff residences and other campus facilities
  for(let [id,name,p] of geo.lots){
   const [x,z,w,d]=extent(p),a=.374
