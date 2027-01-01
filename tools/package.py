@@ -1,8 +1,14 @@
 """Export an offline HTML and a ZIP with every runtime and source dependency."""
-import base64,json,re,zipfile,html,hashlib
+import argparse,base64,json,re,zipfile,html,hashlib
 from pathlib import Path
 root=Path(__file__).resolve().parent.parent
 d=root/'dist'
+parser=argparse.ArgumentParser()
+parser.add_argument('--standalone',type=Path,help='Export just the offline page to this path')
+parser.add_argument('--survival-music',type=Path,help='Embed a private MP3 in this standalone page only')
+opts=parser.parse_args()
+if opts.survival_music and not opts.standalone:
+ parser.error('--survival-music requires --standalone to avoid archiving personal audio')
 def encode(p):
  return base64.b64encode(p.read_bytes()).decode()
 def fonts(t):
@@ -23,6 +29,7 @@ imports={}
 for path in sorted(d.glob('*.js')):
  t=path.read_text(encoding='utf-8')
  t=re.sub(r"""(from\s+['"])\./([\w-]+\.js)""",r'\1simrol/\2',t)
+ t=t.replace("import('./","import('simrol/")
  if path.name=='scene.js':
   t=t.replace("fetch('","window.inlineAsset('")
  if path.name=='materials.js':
@@ -39,6 +46,14 @@ assert 'id="refsOpen"' in source and 'Download source</a>' not in source
 track=d/'media'/'campus.m4a'
 assert source.count('src="media/campus.m4a"')==1
 source=source.replace('src="media/campus.m4a"','src="data:audio/mp4;base64,'+encode(track)+'"')
+if opts.standalone:
+ if opts.survival_music:
+  label=opts.survival_music.stem.split(' __ ')[0]
+  audio='<audio id="gameTrack" data-title="'+html.escape(label,quote=True)+'" loop preload="none" src="data:audio/mpeg;base64,'+encode(opts.survival_music)+'"></audio>'
+  source=source.replace('</body>',audio+'</body>')
+ opts.standalone.write_text(source,encoding='utf-8',newline='\n')
+ print('Exported',opts.standalone)
+ raise SystemExit
 (root/'IIT-Indore.html').write_text(source,encoding='utf-8',newline='\n')
 # Keep the modular help panel usable after extraction, with a non-recursive
 # source download. The full distribution also includes V2 and visual proofs.

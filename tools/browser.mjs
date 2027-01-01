@@ -7,8 +7,8 @@ import {places} from '../dist/places.js'
 const args=process.argv.slice(2)
 const proofs=args.includes('--proofs'),capture=args.includes('--capture'),bench=args.includes('--bench')
 const target=process.env.SIMROL_URL||new URL('../IIT-Indore.html',import.meta.url).href
-const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrome',headless:true,
- args:['--enable-gpu','--ignore-gpu-blocklist','--disable-background-timer-throttling','--disable-renderer-backgrounding','--force_high_performance_gpu']})
+const browser=await chromium.launch({...(process.env.CHROME_BIN?{executablePath:process.env.CHROME_BIN}:{channel:process.env.BROWSER_CHANNEL||'chrome'}),headless:true,
+ args:['--enable-unsafe-swiftshader','--enable-gpu','--ignore-gpu-blocklist','--disable-background-timer-throttling','--disable-renderer-backgrounding','--force_high_performance_gpu']})
 const errors=[]
 async function open(width,height,disable=false,animate=false){
  const p=await browser.newPage({viewport:{width,height},reducedMotion:animate?'no-preference':'reduce'})

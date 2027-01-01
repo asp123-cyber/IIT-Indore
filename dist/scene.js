@@ -1,4 +1,3 @@
-import {survival} from './survival.js'
 import {grandstandStep,seatHeight,seatFloor} from './athletics.js'
 import {transport} from './transport.js'
 import {lectureY,lectureStep,lectureSurface,lectureView} from './lecture.js'
@@ -26,8 +25,10 @@ export async function boot(){
  await textures(api)
  const query=new URLSearchParams(location.search)
  const inGame=query.get('mode')==='survival'
- const actorData=inGame?await fetch('actors.bin?v=simrol9').then(r=>r.arrayBuffer()):null
- const world=build(api,geo,new Int16Array(dem),actorData)
+ const [actorData,actors,game]=inGame?await Promise.all([
+  fetch('actors.bin?v=simrol10').then(r=>r.arrayBuffer()),import('./actors.js'),import('./survival.js')
+ ]):[]
+ const world=build(api,geo,new Int16Array(dem),actorData,actors?.actorRig)
  let match
  try{
   const saved=query.get('quality')??localStorage.getItem('simrol-quality')
@@ -449,14 +450,14 @@ export async function boot(){
   }
   cam.x=clamp(cam.x,-865,1620);cam.z=clamp(cam.z,-857,1190)
  }
- const rides=transport({world,cam,keys,stick,disturb,zoom:value=>{fov=targetFov=value},
-  refresh(owner){
+ function refresh(owner){
    if(gpu)gpu.refreshMoving(owner)
    else{
     const parts=owner.parts||owner.stops.flatMap(stop=>stop.panels)
     api.moved(parts[0].begin/20,parts.at(-1).end/20)
    }
-  },
+ }
+ const rides=transport({world,cam,keys,stick,disturb,refresh,zoom:value=>{fov=targetFov=value},
   arrive({bank,n}){
    idx=bank.place;feature='';sport=-1
    academicIndex=idx===4?5:bank.pod
@@ -467,7 +468,12 @@ export async function boot(){
   }
  })
  const action=(now,dt)=>{
-  if(match){match.advance(dt);return}
+  if(match){
+   match.advance(dt)
+   const goal=match.game.aim?51:match.game.running?79:74
+   fov+=reduced.matches?goal-fov:(goal-fov)*(1-Math.exp(-14*dt))
+   return
+  }
   if(rides.advance(dt,mode==='walk'&&!tour&&!transition&&!orbit))return
   if(transition){
    let {a,b,t,duration,lift}=transition,p=clamp((now-t)/duration,0,1),m=smooth(p)
@@ -519,7 +525,7 @@ export async function boot(){
    }
   }
  }
- const air=gpu?null:drift(canvas,api),reduced=matchMedia('(prefers-reduced-motion: reduce)')
+ const air=gpu||inGame?null:drift(canvas,api),reduced=matchMedia('(prefers-reduced-motion: reduce)')
  reduced.addEventListener('change',disturb)
  let recovering=false
  function recover(){
@@ -557,12 +563,13 @@ export async function boot(){
   }
   let w=max(2,2*Math.floor(innerWidth*scale*.5)),h=max(2,2*Math.floor(innerHeight*scale*.5))
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
-  if(!gpu&&hypot(cam.x-origin[0],cam.z-origin[1])>205&&!moving)bake()
+  if(!gpu&&hypot(cam.x-origin[0],cam.z-origin[1])>205&&(!moving||inGame))bake()
   else if(!gpu&&!moving&&hypot(cam.x-nearCenter[0],cam.z-nearCenter[1])>26){nearCenter=[cam.x,cam.z];api.contact(...nearCenter)}
   // Keep the lens tied to CSS pixels. Integer render-size rounding must
   // not move the horizon when switching resolution.
   const focus=focal=h*(innerWidth<innerHeight?max(innerWidth/innerHeight,.76):1)*.5/Math.tan(fov*PI/360)
-  if(world.slideDoors(cam.x,cam.z))gpu?.refreshDoors()
+  const visitor=match?.game.player||cam
+  if(world.slideDoors(visitor.x,visitor.z))gpu?.refreshDoors()
   const eye=easeY?{...cam,y:cam.y+easeY}:cam
   const d=hypot(cam.x-115,cam.z+113,cam.y)
   const ahead=cos(cam.yaw)*(115-cam.x)+sin(cam.yaw)*(-113-cam.z)
@@ -598,14 +605,14 @@ export async function boot(){
  }
  const round=Math.round
  function tick(now){
-  let dt=clamp((now-last)*.001,.001,.115);last=now
-  if(!document.hidden&&!document.querySelector('dialog[open]')){
+  let dt=clamp((now-last)*.001,.001,inGame?.35:.115);last=now
+  if(!document.hidden&&!document.querySelector('dialog[open]')&&(!match||match.game.status==='playing'||wake)){
    const oldY=cam.y,walking=mode==='walk'&&!transition&&!tour&&!orbit&&!reduced.matches
    action(now,dt);time=now*.001
    // Smooth only the rendered eye on steps. Keep floor tests, lift
    // landings and the collision body at the exact simulated height.
    const rise=oldY-cam.y
-   if(!walking||abs(rise)>.44||(rides.stage&&rides.stage!=='near'))easeY=0
+   if(inGame||!walking||abs(rise)>.44||(rides.stage&&rides.stage!=='near'))easeY=0
    else easeY=clamp(easeY+rise,-.23,.23)*Math.exp(-19*dt)
    if(easeY){
     if(abs(easeY)<.001)easeY=0
@@ -632,7 +639,7 @@ export async function boot(){
   setQuality(q){
    if(!Number.isInteger(q)||q<0||q>3)return
    quality=q;frames=[];scaleGPU=1;fastWindows=0
-   try{localStorage.setItem('simrol-quality',String(q))}catch{}
+   if(!inGame)try{localStorage.setItem('simrol-quality',String(q))}catch{}
    disturb();update()
   },
   get idx(){return idx},get light(){return light},get mode(){return mode},get tour(){return tour},
@@ -677,10 +684,7 @@ export async function boot(){
 
  if(inGame){
   mode='walk';idx=24;fov=targetFov=74
-  match=survival(world,cam,keys,stick,owner=>{
-   if(gpu)gpu.refreshMoving(owner)
-   else api.moved(owner.parts[0].begin/20,owner.parts[0].end/20)
-  },disturb)
+  match=game.survival(world,cam,keys,stick,refresh,disturb,state)
   state.match=match;bake()
  }
  time=performance.now()*.001;paint(false)

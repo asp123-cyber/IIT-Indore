@@ -292,69 +292,113 @@ body.driving #transport button[aria-pressed=true]{color:var(--gold)}
 .surviving>:not(#game,#view,#touch,#loading,script){display:none!important}
 .surviving #lift,.surviving:not(.inRound) #touch{display:none!important}
 .surviving #view{cursor:crosshair}
-#game{position:fixed;inset:0;pointer-events:none;user-select:none;font:600 14px DM,Arial,sans-serif;--pad:max(19px,env(safe-area-inset-top));--aqua:#83ffe3;--panel:#0b1f23e0;--line:1px solid #dafff62e}
-#game button{pointer-events:auto;touch-action:none}
-#game:not(.playing)>:not(#gCover){visibility:hidden}
-#vitals,#mission,#gActions,#radar,#gHelp,#gPad,#sight,#beacon,#blaster,#hitMark,#hurt{position:absolute}
-#vitals,#mission,#gActions button,#gPad button,#gHelp,#beacon{background:var(--panel);border:var(--line);box-shadow:0 5px 20px #08101524}
-#vitals{top:var(--pad);left:var(--pad);padding:15px 18px;border-radius:18px;width:220px}
-.gTag{display:flex;align-items:center;gap:9px;color:var(--aqua);font-size:11px;letter-spacing:.19em;font-weight:800}
-.pulse{width:7px;height:7px;background:var(--aqua);box-shadow:0 0 12px #63f5c3;border-radius:50%}
-#clock{font-variant-numeric:tabular-nums;letter-spacing:.04em;margin-left:auto;color:#ffffffc4}
-.health,.gStats,#gLegend,.gButtons,#gActions,#gPad{display:flex;gap:10px;align-items:center}
-.health{margin:6px 0}
-.health b{font-size:22px;color:var(--aqua)}
-.health>div{flex:1;background:#ffffff25;border-radius:6px;overflow:hidden;height:7px}
-#life{height:100%;background:var(--aqua);transition:width .18s}
-.gStats{justify-content:space-between;color:#deebe7;font-size:13px}
-#zone{color:#89e2ff}
-#mission,#gHelp,#beacon{left:50%;transform:translateX(-50%);padding:11px 18px;border-radius:30px;white-space:nowrap}
-#mission{top:var(--pad);color:var(--gold)}
-#beacon{top:calc(var(--pad) + 50px);padding:6px 13px;font-size:13px}
-#gHelp{bottom:22px;font-size:13px;color:#e1f5f0}
-#gActions{right:var(--pad);top:var(--pad)}
-#gActions button,#gPad button{width:46px;height:46px;border-radius:50%;font-size:15px}
-#radar{right:var(--pad);bottom:var(--pad);width:145px;height:145px;border:1px solid #d2fffca1;border-radius:50%;box-shadow:0 5px 22px #0003}
-#sight,#hitMark{top:50%;left:50%;transform:translate(-50%,-50%);font-size:39px;color:var(--gold)}
-#sight{width:17px;height:17px;border-radius:50%;border:2px solid #fffe;box-shadow:0 0 3px #000a;display:grid;place-items:center}
+@font-face{font-family:Anton;src:url(media/anton.woff2) format('woff2');font-display:swap}
+#game{position:fixed;inset:0;pointer-events:none;user-select:none;font:600 14px DM,Arial,sans-serif;--hot:#ff5a2e;--ink:#0a1219e8;--line:1px solid #fff3;--pad:max(18px,env(safe-area-inset-top));--left:max(18px,env(safe-area-inset-left));--right:max(18px,env(safe-area-inset-right));--bottom:calc(20px + env(safe-area-inset-bottom))}
+#game button,#game dialog{pointer-events:auto;touch-action:manipulation}
+#game:not(.playing)>:not(#gCover){display:none}
+#gCover{position:absolute;inset:0;pointer-events:auto;overflow:auto;display:flex;align-items:center;padding:90px max(7vw,var(--left)) 65px;background:linear-gradient(90deg,#050b11ad,transparent 65%),var(--poster) 65% center/cover #0a1119}
+.gTop,#chooseTrack{position:absolute;display:flex;align-items:center;right:max(4vw,var(--right))}
+.gTop{top:max(4vh,var(--pad));left:max(4vw,var(--left));gap:13px}
+.gTop button,#chooseTrack,#newGame{font-weight:600;font-size:14px;min-height:42px;border-radius:5px;padding:0 16px;background:#080f17b8;border:var(--line)}
+#gExit{margin-right:auto;padding-left:0;background:none;border:none}
+#gExit svg,#chooseTrack svg{color:var(--hot)}
+#chooseTrack{bottom:var(--bottom);max-width:38vw}
+#trackName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#gCover article{margin-block:auto;width:min(410px,90vw);max-width:100%;text-shadow:0 2px 12px #08121c55}
+.gTag,.gRow,#choices label{display:flex;align-items:center;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.16em;gap:12px}
+.gTag{color:#ff744d;letter-spacing:.24em}
+.gTag b{width:36px;height:3px;background:var(--hot)}
+#gTitle{margin:clamp(14px,2.5vh,32px) 0 0 -2px;text-transform:uppercase;font:400 clamp(78px,min(12.6vh,8.5vw),126px)/1 Anton,Impact,sans-serif;color:#fff6e7;letter-spacing:.012em}
+#gTitle em{font-style:normal;color:var(--hot)}
+#gCopy{font:500 16px/1.5 DM,sans-serif;color:#e3e5e3;margin:17px 0 clamp(20px,3.6vh,38px);white-space:pre-line;max-width:350px}
+.gRow,#choices label{color:#cccfd1;font-size:11px}
+#population{margin-left:auto;color:#ff815c;letter-spacing:.04em;text-transform:none;font-size:13px}
+#difficulty,#choices{display:flex;gap:6px;margin:9px 0 20px}
+#difficulty button,#game select{border:var(--line);background:#131b23cf;color:white;height:45px;border-radius:4px;font:600 14px DM,sans-serif}
+#difficulty button{flex:1}
+#difficulty button:last-child{flex:1.3}
+#difficulty button[aria-pressed=true]{color:#ff8059;border-color:var(--hot);background:#ff522028;box-shadow:inset 0 -2px var(--hot)}
+#choices{gap:14px}
+#choices label{flex:1;display:grid;gap:9px}
+#game select{padding:0 10px;color-scheme:dark;cursor:pointer}
+#game option{background:#121c21}
+#gStart{background:var(--hot);color:#110f0d;font:400 22px Anton,sans-serif;letter-spacing:.07em;text-transform:uppercase;width:100%;justify-content:space-between;padding:0 23px;height:58px;border-radius:4px;clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%)}
+#gStart svg{stroke-width:2.4;width:26px;height:26px}
+#newGame{margin-top:14px}
+#game button:hover{filter:brightness(1.2);border-color:#fff9}
+#gDialog{background:#101b24;color:#fff;border:var(--line);width:min(92vw,460px);border-radius:10px;padding:26px;max-height:90dvh;overflow:auto}
+#gDialog::backdrop{background:#03090cbb}
+#gDialog h2{font:32px Anton;text-transform:uppercase;margin:0 0 20px}
+#gDialog p{line-height:1.7;font-weight:450;color:#d4d9da}
+#dismiss{float:right;font:28px DM;width:38px}
+#gameSettings label{display:flex;align-items:center;justify-content:space-between;margin:18px 0}
+#gameSettings input{accent-color:var(--hot);width:50%}
+body[data-weather="3"] #view{filter:brightness(.7) saturate(.75)}
+body[data-weather="4"] #view{filter:contrast(.75) saturate(.65) brightness(1.13)}
+#game.playing>*{position:absolute}
+#vitals,#mission,#gActions button,#gPad button,#equipment,#context button{background:var(--ink);border:var(--line);box-shadow:0 4px 18px #0002;border-radius:7px}
+#vitals{top:var(--pad);left:var(--left);width:190px;padding:12px 15px;line-height:1.45;font-variant-numeric:tabular-nums}
+#hp{color:#93ffcf}#clock{float:right}
+.meter{height:5px;margin:6px 0;background:#ffffff30}
+#life,#energy{height:100%;background:#83efbe}
+#energy{background:#ffb567}
+#zone{color:#87dfff}
+#mission,#context{left:50%;transform:translateX(-50%);text-align:center}
+#mission{top:var(--pad);padding:10px 14px;color:#ffdc9b}
+#context{bottom:calc(var(--bottom) + 60px)}
+#context button{min-height:41px;padding:8px 12px;margin:2px;color:#ffd078}
+#context button:disabled{opacity:.6}
+#gActions,#equipment,#gPad{display:flex;gap:6px}
+#gActions{top:var(--pad);right:var(--right)}
+#gActions button,#gPad button{min-width:44px;height:44px;padding:0 9px}
+#equipment{bottom:var(--bottom);left:var(--left);padding:0 12px}
+#equipment button{min-height:42px}
+#reload{width:35px;font-size:24px;color:#8effdc}
+#mapToggle{right:var(--right);bottom:var(--bottom);width:155px;border-radius:50%;border:var(--line);overflow:hidden}
+#radar{width:100%;display:block}
+#mapToggle span{display:none}
+.wideMap #mapToggle{z-index:5;inset:0;margin:auto;border-radius:10px;width:min(90vw,78vh);height:fit-content;background:#0c1920;display:block}
+.wideMap #mapToggle span{display:block;font-size:12px;padding:6px}
+#sight,#hitMark{top:50%;left:50%;transform:translate(-50%,-50%);font-size:42px;color:var(--gold)}
+#sight{width:16px;height:16px;border-radius:50%;border:2px solid #fffe;box-shadow:0 0 3px #000a;display:grid;place-items:center}
 #sight:after{content:'';background:white;border-radius:50%;width:3px;height:3px}
 #sight.locked{border-color:#ff705e;background:#ff635c6e}
 #hurt{inset:0;box-shadow:inset 0 0 110px #fd4937;transition:opacity .13s}
-#blaster{bottom:-3%;left:48%;width:min(49vw,63vh);filter:drop-shadow(0 0 9px #021f2455)}
-#blaster svg{display:block;stroke:none}
-.shot #blaster{transform:translateY(9px)}
-.shot #sight{box-shadow:0 0 19px 12px #6bfff4af}
 #gPad{display:none}
-#gCover{position:absolute;inset:0;pointer-events:auto;display:flex;align-items:center;padding:6vw;background:linear-gradient(90deg,#03161de6,transparent 95%);overflow:auto}
-#gCover article{background:linear-gradient(135deg,#0b262afa,#0c1a20ed);max-width:430px;width:100%;border:var(--line);border-radius:26px;padding:clamp(22px,3.4vw,40px);margin-block:auto;box-shadow:0 24px 90px #0004}
-#gTitle{margin:20px 0 14px;font:500 clamp(36px,4vw,48px)/1.04 var(--serif);letter-spacing:-.04em;white-space:normal}
-#gCopy{white-space:pre-line;font-size:15px;line-height:1.55;font-weight:450;color:#dce7e5;margin:0}
-#gLegend{gap:14px;margin:24px 0;font-size:12px;color:var(--gold)}
-#gLegend span:nth-child(2){color:#ff927f}#gLegend span:last-child{color:var(--aqua)}
-.gButtons button{font-size:14px;border-radius:26px;padding:13px 16px;flex:auto;border:var(--line)}
-#gStart,#gPad #shoot:enabled{background:var(--gold);color:#122629}
-#gPad #shoot:disabled{color:#e2ece7aa}
-@media(max-width:840px),(pointer:coarse){
- #game{--pad:max(12px,env(safe-area-inset-top))}
- #gHelp{display:none}
- #gPad{display:flex;bottom:calc(26px + env(safe-area-inset-bottom));right:20px}
- #gPad button{width:58px;height:58px;font-size:13px}
- #gPad #shoot{width:74px;height:74px}
- #radar{top:calc(var(--pad) + 50px);width:94px;height:94px}
- #vitals{width:162px;padding:9px 12px}
- .gStats{font-size:11px}.gTag{font-size:10px}.health{margin:1px 0}
- #gActions button{width:39px;height:39px}
- #mission{font-size:12px;padding:9px 12px}
- #beacon{top:calc(var(--pad) + 41px)}
- #gCover{padding:16px}
+@media(pointer:coarse),(max-width:800px){
+ #game{--pad:max(10px,env(safe-area-inset-top));--bottom:calc(12px + env(safe-area-inset-bottom));font-size:12px}
+ #gPad{display:flex;bottom:var(--bottom);right:var(--right);align-items:end}
+ #gPad button{height:53px;min-width:53px;border-radius:50%;touch-action:none}
+ #gPad #shoot{height:68px;width:68px;background:var(--hot)}
+ #shoot:disabled{opacity:.45}
+ #mapToggle{top:calc(var(--pad) + 48px);bottom:auto;width:89px}
+ #equipment{left:50%;transform:translateX(-50%);white-space:nowrap;bottom:calc(var(--bottom) + 78px)}
+ #context{bottom:calc(var(--bottom) + 130px);width:80%}
+ #vitals{width:146px;padding:8px}
+ #gActions button{min-width:38px;height:38px}
 }
-@media(max-width:580px){
- #mission{top:calc(var(--pad) + 86px);left:var(--pad);transform:none}
- #beacon{top:calc(var(--pad) + 126px);left:var(--pad);transform:none}
- .gButtons button{font-size:13px;padding:12px 8px}
- #gLegend{gap:9px;font-size:11px}
+@media(max-width:680px){
+ #gCover{padding:130px 6vw 76px;background:linear-gradient(0deg,#060d15f5 23%,#070f19ae 61%,#090f1733),var(--poster) 72% center/cover}
+ .gTop{gap:6px}
+ .gTop button,#chooseTrack{font-size:12px;padding:0 8px;gap:5px}
+ .gTop button svg{width:15px}
+ #chooseTrack{max-width:80vw}
+ #mission{top:calc(var(--pad) + 108px);left:var(--left);transform:none;max-width:62%}
+ #gTitle{font-size:clamp(64px,10vh,90px)}
+ #gCopy{font-size:14px}
+ #difficulty button,#game select{font-size:12px}
 }
-@media(max-height:490px){
- #gCover article{padding:18px 24px;max-width:470px}
- #gLegend,#gTitle{margin:10px 0}#gCopy{font-size:13px;line-height:1.3}
+@media(max-height:610px) and (orientation:landscape){
+ #gCover{padding:50px 5vw 12px}
+ #gTitle{font-size:43px;margin:7px 0}
+ #gTitle br{display:none}#gTitle em{margin-left:8px}
+ #gCopy{font-size:12px;margin:6px 0;max-width:none}
+ #difficulty,#choices{margin:4px 0 8px}
+ #difficulty button,#game select,.gTop button,#chooseTrack{min-height:33px;height:34px;font-size:12px}
+ #gStart{height:40px;font-size:17px}
+ #choices label{gap:4px}
+ .gTop{top:var(--pad)}
+ #equipment{bottom:var(--bottom)}
+ #context{bottom:calc(var(--bottom) + 52px)}
+ #mapToggle{width:76px}
 }

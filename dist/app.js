@@ -32,7 +32,12 @@ const shapes={
 }
 const icon=id=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+shapes[id]+'" '+(id==='play'||id==='pause'?'style="fill:currentColor"':'')+'/></svg>'
 document.querySelectorAll('[data-i]').forEach(el=>el.innerHTML=icon(el.dataset.i))
-music(icon)
+if(new URLSearchParams(location.search).get('mode')!=='survival')music(icon)
+else{
+ document.body.classList.add('surviving')
+ $('primer').hidden=true
+ $('loadText').textContent='Preparing Survival'
+}
 function setup(s){
  const canvas=$('view'),menu=$('lights'),help=$('help'),map=$('atlas'),presets=[['Daylight','sun'],['Golden hour','sunset'],['Twilight','moon']]
  if(s.match){
@@ -40,7 +45,7 @@ function setup(s){
   $('loading').hidden=true
   return
  }
- $('survival').onclick=()=>{const url=new URL(location.href);url.search='?mode=survival&v=simrol9';location.href=url.href}
+ $('survival').onclick=()=>{const url=new URL(location.href);url.search='?mode=survival&v=simrol10';location.href=url.href}
  const charts=atlas(s,icon)
  let active=new Map(),lastDistance
  const quality=$('qualities'),levels=$('levels'),settings=$('graphics')
