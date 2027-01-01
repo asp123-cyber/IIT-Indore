@@ -176,7 +176,7 @@ function room(lib,h,index){
  for(let j=0;j<41;j++)B((j-20)*.35,5.49,.91,.36,.64,.3,j%2?0x811328:0x651224)
  for(let j=0;j<6;j++){
   const z=1.5+j*3
-  B(0,6.21,z,14.94,.14,.22,0xebdac2)
+  B(0,6.21,z,14.94,.12,.22,0xebdac2)
   for(let i=-2;i<=2;i++)tile(i*2.68,z,.35,.23,6.193,ivory,31)
  }
 }

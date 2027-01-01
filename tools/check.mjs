@@ -188,6 +188,20 @@ import {frame} from '../dist/layout.js'
 import {nearby,openDoors,drive,moveCar,service} from '../dist/mobility.js'
 assert.equal(world.elevators.length,45)
 const stream=new Float32Array(api.memory.buffer,api.address(-1),world.count*20)
+// Probe the actual triangle stream. Two coplanar faces can alternate between
+// frames even when each face looks correct in a still image.
+function horizontalLayers(x,y,z){
+ let hits=0
+ const edge=(i,j)=>(stream[i]-x)*(stream[j+2]-z)-(stream[i+2]-z)*(stream[j]-x)
+ for(let i=0;i<stream.length;i+=20){
+  if(Math.abs(stream[i+1]-y)>.0001||stream[i+1]!==stream[i+6]||stream[i+1]!==stream[i+11])continue
+  const a=edge(i,i+5),b=edge(i+5,i+10),c=edge(i+10,i)
+  if(Math.min(a,b,c)>0||Math.max(a,b,c)<0)hits++
+ }
+ return hits
+}
+assert.equal(horizontalLayers(379.21,17,92.4),1,'LHC top landing ceiling')
+assert.equal(horizontalLayers(375.3,3.466,-187.1),1,'Single POD shade canopy')
 for(const bank of world.elevators){
  const {stops,site,place}=bank
  const count=({1:5,3:3,4:4,7:3,24:7})[place]??residenceAt(place).plan.floors

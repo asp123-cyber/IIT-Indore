@@ -23,7 +23,7 @@ static Triangle tris[MAXTRI];
 static float depth[W*H], shade[MAP*MAP],nearShade[FINE*FINE],*shadowTarget;
 static float nearX,nearZ;
 static U buffer[W*H], reflection[960*625], sky[4096*1024];
-static U tex[59][350000];
+static U tex[60][350000];
 static int n,w,h,ww,hh,tod,fast,livingPass;
 static U cached[W*H],graded[W*H];
 static float zcache[W*H];
@@ -47,7 +47,7 @@ static float cx,cy,cz,ca,sa,cb,sb,focus,midX,midY,offx,offz,sx,sz,tm,zoom;
 static int mir;
 static float mirrorY;
 static float hazeScale;
-static int rippling,reflecting;
+static int rippling,reflecting,firstWater,endWater;
 API U address(int id){
  if(id==-1)return (U)tris;
  if(id==-2)return (U)sky;
@@ -132,7 +132,7 @@ INLINE Proj interp(Proj a, Proj b,float f){
 INLINE float lightAt(float x,float y,float z){
  float X=x+sx*y,Z=z+sz*y;
  float tx=(X-nearX)*DENSITY,tz=(Z-nearZ)*DENSITY;
- if(!fast&&tx>=1&&tz>=1&&tx<FINE-2&&tz<FINE-2){
+ if(tx>=1&&tz>=1&&tx<FINE-2&&tz<FINE-2){
   int i=(int)tz*FINE+(int)tx;
   float h=y+.114f;
   return 1-mix(mix(nearShade[i]>h,nearShade[i+1]>h,tx-(int)tx),
@@ -270,9 +270,12 @@ static void scan(Proj a,Proj b,Proj c,Triangle *tr,int lighting){
      tx.g*=.92f;tx.r+=7;tx.b+=6;
     }
    }
-   if(k==0&&d<114&&mat.r>148){
-    RGB stone=unpack(sample(36,X*.33f+Z*.26f+512,Y*.42f+Z*.07f+512,level));
-    shadeA*=.975f+.0039f*(stone.r-238);
+   if(k==0&&d<114&&mat.r>148&&absf(tr->light-.918f)>.0001f){
+    // Stone has world-space UVs, independent of the untextured base face.
+    float footprint=d*190.f/focus;
+    int mip=footprint>=32?5:footprint>=16?4:footprint>=8?3:footprint>=4?2:footprint>=2?1:0;
+    RGB stone=unpack(sample(36,X*.33f+Z*.26f+512,Y*.42f+Z*.07f+512,mip));
+    shadeA*=mix(1,.975f+.0039f*(stone.r-238),sat((114-d)*.05f));
    }
    if(k==1&&d<430){
     RGB macro=unpack(sample(1,uu*.173f+1,vv*.173f+3,level>1?level-1:0));
@@ -369,7 +372,8 @@ INLINE void placeVertex(Point *a,Plant p,float bend){
 }
 // Two concentric directional cascades. The close one uses the actual boughs and leaf sprays.
 API void contact(float x,float z){
- nearX=x-FINE/(2*DENSITY);nearZ=z-FINE/(2*DENSITY);
+ nearX=(__builtin_floorf(x*DENSITY)-FINE/2)/DENSITY;
+ nearZ=(__builtin_floorf(z*DENSITY)-FINE/2)/DENSITY;
  shadowTarget=nearShade;w=h=FINE;
  for(int i=0;i<FINE*FINE;i++)nearShade[i]=-500;
  for(int i=0;i<n;i++){
@@ -395,12 +399,15 @@ API void contact(float x,float z){
 API void regroup(void){grouped=0;}
 API void bake(int num,float x,float z,int mode){
  n=num;if(!grouped)groupMesh();tod=mode;mir=0;w=h=MAP;
- zoom=mode==1?4.35f:4.8f;offx=x-MAP/(2*zoom);offz=z-MAP/(2*zoom);
+ firstWater=n;endWater=0;
+ zoom=mode==1?4.35f:4.8f;
+ offx=(__builtin_floorf(x*zoom)-MAP/2)/zoom;offz=(__builtin_floorf(z*zoom)-MAP/2)/zoom;
  sx=mode==1?1.85f:.94f;sz=mode==1?-.95f:-.65f;
  shadowTarget=shade;
  for(int i=0;i<MAP*MAP;i++)shade[i]=-500;
  for(int i=0;i<num;i++){
   Triangle *tr=tris+i;
+  if(tr->tex==-1){if(i<firstWater)firstWater=i;endWater=i+1;}
   if(IS_PANE(tr->tex)||tr->tex<0||tr->light<0||tr->near>0)continue;
   shadowFace(tr,offx,offz,zoom);
  }
@@ -520,7 +527,8 @@ static void draw(int count){
  float tanx=midX/focus,tany=midY/focus;
  if(!rippling)for(int i=0;i<w*h;i++){depth[i]=0;lawn[i]=0;}
  float marginX=__builtin_sqrtf(1+tanx*tanx),marginY=__builtin_sqrtf(1+tany*tany);
- for(int i=rippling?count-160:0;i<count;i++){
+ // The tyre track pool follows the lake in the shared triangle stream.
+ for(int i=rippling?firstWater:0;i<(rippling?endWater:count);i++){
   if(!rippling&&i%GROUP==0){
    Cluster g=groups[i/GROUP];
    float x=g.x-cx,z=g.z-cz,y=(mir?2*mirrorY-g.y:g.y)-cy;
@@ -528,6 +536,7 @@ static void draw(int count){
    if((mir&&!g.reflect)||x*x+z*z+cy*cy>g.far||t+g.r<.15f||absf(r)>t*tanx+g.r*marginX||absf(y*cb-d*sb)>t*tany+g.r*marginY){i+=GROUP-1;continue;}
   }
   Triangle *tr=tris+i;
+  if(rippling&&tr->tex!=-1)continue;
   if(mir&&(tr->tex==-1||tr->light<0))continue;
   float ox=tr->p[0].x-cx,oz=tr->p[0].z-cz;
   float dd=ox*ox+oz*oz+cy*cy;

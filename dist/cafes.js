@@ -262,28 +262,40 @@ function coffeeCourt(k){
  lib.storey(null)
 }
 export function dining(lib){
- // Maintain the same palette and module spacing as the original POD walkway.
+ // One continuous canopy, including the POD road. Mitre touching spans
+ // about their centreline so that the colours never overlap at bends.
+ function mitre(i,s){
+  const run=walks[i],other=walks[i+s]
+  if(!other)return null
+  const [x,z]=run.site.at(s*run.w/2,0),[u,v]=other.site.at(-s*other.w/2,0)
+  return Math.hypot(x-u,z-v)<.001?Math.tan((run.site.a-other.site.a)/2):null
+ }
  let phase=0
  lib.lod(470)
- for(const {site,w,n} of walks){
+ for(const [j,{site,w,n}] of walks.entries()){
   const canopy=kit(lib,site),step=w/n
+  const start=mitre(j,-1),end=mitre(j,1)
+  const edge=(i,z)=>i*step-w/2+(i===0?start:i===n?end:0)*z
   for(let i=0;i<n;i++,phase++){
    const x=(i+.5)*step-w/2,col=[0x316dac,0x357f87,0xd4a837,0xe18132,0xbf4345][phase%5]
    const [X,Z]=site.at(x,0),level=3.31
-   canopy.floor(x,0,step+.02,2.84,.164,0xddc9ae)
+   const panel=(z,y,Z,Y,color,tone=-.9)=>canopy.Q(
+    [edge(i,z),y,z],[edge(i+1,z),y,z],[edge(i+1,Z),Y,Z],[edge(i,Z),Y,Z],color,0,tone)
+   panel(-1.42,.164,1.42,.164,0xddc9ae)
    // Continuous top, underside and folded side panels without hidden box ends.
-   canopy.floor(x,0,step,3.02,level+.156,col)
-   canopy.floor(x,0,step,3.02,level,col)
+   panel(-1.51,level+.156,1.51,level+.156,col)
+   panel(-1.51,level,1.51,level,col)
    for(const s of pair){
-    canopy.face(x,level-.62,1.51*s,step,.776,col)
-    canopy.face(x,level-.62,1.42*s,step,.62,col)
-    canopy.floor(x,1.465*s,step,.09,level-.62,col)
+    panel(1.51*s,level-.62,1.51*s,level+.156,col,.9)
+    panel(1.42*s,level-.62,1.42*s,level,col,.9)
+    panel(1.42*s,level-.62,1.51*s,level-.62,col)
     canopy.B(x,.135,1.18*s,.14,3.18,.15,aluminium)
    }
    lib.obstacles.push([X,Z,5,6])
    if(phase%3===0)canopy.B(x,level-.08,0,1.21,.078,.155,cream,31)
   }
-  for(const s of pair)canopy.sub(s*w/2,0,s*PI/2).face(0,3.31,0,3.02,.156,aluminium)
+  for(const s of pair)if((s<0?start:end)===null)
+   canopy.sub(s*w/2,0,s*PI/2).face(0,3.31,0,3.02,.156,aluminium)
   lib.roofs.push({frame:site,w,d:3.04,h:3.48})
  }
  // Two rows on the hostel side of the last canopy span, clear of the footway.

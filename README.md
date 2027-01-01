@@ -114,6 +114,8 @@ The GPU path reads the same 20-word triangle records and procedural nursery as t
 | High | 1920 × 1250 | 2048 / 2048 | 27 m | 58% |
 | Ultra | 2560 × 1600 | 3072 / 3072 | 37 m | 80% |
 
+The renderer uses reversed floating-point depth on browsers with `EXT_clip_control` and conventional 24-bit depth elsewhere. Ultra adds up to 4× multisampling when the device and render size allow it. Check `window.simrol.info.samples` for the active setting. Consecutive frame times guide changes to the moving resolution. Stair smoothing affects the camera only.
+
 WebGL2 uses instanced woody branches, palm fronds and folded leaf clusters near the viewer. Intermediate trees use simplified crowns. Distant plants use intersecting cutouts. Ground cover uses a conservative planting mask, seeded tiles and mesh blades, flowers and litter. Light comes from a directional sun, two filtered shadow cascades, diffuse sky and ground bounce, screen-space occlusion, twilight emission and lamp spill. Material maps derive from the supplied textures. Glass uses a sky approximation. Cloud layers move over the original panorama. High and Ultra sample shadows along the viewing ray for light shafts. These are real-time approximations of lighting, clouds and water.
 
 Amrit Sarovar uses a clipped mirrored view, Fresnel shading, animated wave normals, screen-space refraction and shallow caustics. Small ponds, the fountain basin and pool reflect the sky. The fountain jets, moving particles and lamp halos use depth-tested GPU points. Idle water, foliage and clouds animate at a preset-dependent rate. Shadow maps refresh as the camera travels or lighting changes.
@@ -162,6 +164,7 @@ The earlier south J. C. Bose label on way 1369519125 remains searchable as a sep
 | tools/check.mjs | Runtime and mesh tests for Node 22 or later |
 | tools/proofs.mjs | Optional offscreen CPU renders using @napi-rs/canvas |
 | tools/browser.mjs | Chrome integration checks, screenshots and frame timing |
+| tools/motion.mjs | Six-frame LHC ceiling regression test |
 | tools/package.py | Offline bundle, help-panel download, inventory and full archive |
 | CHANGELOG.md, PROJECT_TRACKER.md, INVENTORY.md | Release history, verification, limitations and file checksums |
 
@@ -180,7 +183,9 @@ Review way IDs, renamed objects, camera positions and any manually shaped buildi
 
 ### Build and verification
 
-Use Python 3.10+ for packaging, Node.js 22.12+ for tests and installed desktop Chrome for the browser suite. Run these from the project root.
+Use Python 3.10+ for packaging, Node.js 22.12+ for tests and installed desktop Chrome for the browser suite. To check the LHC walk, start the local server with `npm start` and run `npm run test:motion` in another terminal. Repeat with `npm run test:motion -- --standard-depth` to exercise the 24-bit path. Set `CHROME_BIN` to a Chromium executable if needed.
+
+Run the full build and browser checks from the project root.
 
 ```sh
 npm ci

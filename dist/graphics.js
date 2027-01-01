@@ -8,6 +8,15 @@ export function graphics(g,save){
   g.fillStyle=c;g.fillText(t,x,y,w)
  }
  const white='#fffdf2',blue='#064978',red='#c02937',ink='#192b35'
+ // Fictional fleet plates. Leave a gutter around each cell for mip filtering.
+ fill(0,0,512,512,white)
+ for(let i=0;i<28;i++){
+  const x=i%4*128,y=Math.floor(i/4)*36
+  fill(x+3,y+3,16,30,blue)
+  type('IN',x+11,y+18,13,12,white)
+  type('SIMROL '+String(i+1).padStart(2,'0'),x+72,y+19,94,21,ink)
+ }
+ save(59)
  // One repeated two-tone kerb replaces thousands of individual paving faces.
  fill(0,0,512,512,'#393a39');fill(0,0,256,512,'#fff9eb');save(27)
  fill(0,0,512,512,'#f6f3e9')

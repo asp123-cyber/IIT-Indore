@@ -305,20 +305,3 @@ export function bridge(lib,L,length,y){
  }
  lib.lod()
 }
-export function precinct(lib,local){
- // Colour-banded sunshade along the north side of the POD road.
- const {block:B}=local(375,-187.41,.039)
- const panel=[0x316dac,0x357f87,0xd4a837,0xe18132,0xbf4345]
- lib.lod(450)
- for(let j=-18;j<=18;j++){
-  const c=panel[(j+18)%panel.length]
-  B(j*3.78,.12,0,3.79,.061,2.84,0xddc9ae)
-  B(j*3.78,3.31,0,3.73,.156,3.02,c)
-  for(let s of [-1,1]){
-   B(j*3.78,2.69,s*1.47,3.73,.683,.098,c)
-   B(j*3.78-1.89,.13,s*1.18,.14,3.18,.15,pearl)
-   B(j*3.78-1.89,2.65,s*1.48,.11,.78,.15,metal)
-  }
- }
- lib.lod()
-}

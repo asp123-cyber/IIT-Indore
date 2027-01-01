@@ -45,7 +45,7 @@ export function build(api,geo,dem){
   let lighting=L??(.13+.87*max(0,(.82*(Z-z)+.57*(X-x))/s))
   quad([x,y+h,z],[X,y+h,Z],[X,y,Z],[x,y,z],col,k,lighting,u,v)
  }
- function box(x,y,z,w,h,d,col=0xf7f6f1,k=0,rot=0,u=0,v=0,roof=0xd3d1c7){
+ function box(x,y,z,w,h,d,col=0xf7f6f1,k=0,rot=0,u=0,v=0,roof=0xd3d1c7,base=true){
   let c=cos(rot),s=sin(rot),points=[[-1,1],[1,1],[1,-1],[-1,-1]].map(([a,b])=>[x+c*a*w/2-s*b*d/2,z+s*a*w/2+c*b*d/2])
   for(let i=0;i<4;i++){
    let a=points[i],b=points[(i+1)%4],l=i%2?d:w
@@ -53,8 +53,16 @@ export function build(api,geo,dem){
   }
   // The wood and cloth swatches wrap right across desks and made beds.
   const wrap=k===49||k===50
-  quad(...points.map(([x,z])=>[x,y+h,z]),k&&!wrap?roof:col,wrap?k:0,.93)
-  if(y>1)quad(...points.map(([x,z])=>[x,y,z]),0x99958d,0,.23)
+  // Full-height indoor partitions meet the tiled slab on the next floor.
+  // Keep the sides continuous but recess their end caps below the tiles.
+  const cap=y+h-(room&&h>=3.25?.014:0)
+  quad(...points.map(([x,z])=>[x,cap,z]),k&&!wrap?roof:col,wrap?k:0,.93)
+  // Recess the underside inside the skirt. A roof and the ceiling below it,
+  // or a cabinet and its shelf, must never compete for the same pixels.
+  if(base&&y>1){
+   const soffit=y+min(.009,h*.18)
+   quad(...points.map(([x,z])=>[x,soffit,z]),0x99958d,0,.23)
+  }
  }
  function cyl(x,y,z,R,h,col,n=12,k=0,startA=0,span=tau){
   for(let i=0;i<n;i++){
@@ -130,13 +138,19 @@ export function build(api,geo,dem){
   let s=sin(a),c=cos(a)
   quad(...[[-1,-1],[1,-1],[1,1],[-1,1]].map(([A,B])=>[x+c*w*A/2-s*d*B/2,y,z+s*w*A/2+c*d*B/2]),col,k,-.9,u,v)
  }
- function strip(x,z,X,Z,w,y,col,k=0,off=0,extension=0,repeat=7){
+ function strip(x,z,X,Z,w,y,col,k=0,off=0,extension=0,repeat=7,paving=false){
   let l=hypot(X-x,Z-z)||1,s=(Z-z)/l,c=(X-x)/l
   const p=(t,m)=>{
    let a=x+c*t-s*(off+w*m/2),b=z+s*t+c*(off+w*m/2)
    return [a,ground(a,b)+y,b]
   }
-  quad(p(-extension,-1),p(l+extension,-1),p(l+extension,1),p(-extension,1),col,k,-.94,(l+extension*2)/repeat,w/7)
+  const points=[p(-extension,-1),p(l+extension,-1),p(l+extension,1),p(-extension,1)]
+  // Adjacent ribbons overlap on bends. Sample the very same patch of
+  // asphalt on either side, independent of the direction of the segment.
+  if(paving){
+   const [a,b,c,d]=points.map(([x,h,z])=>[x,h,z,x/7,z/7])
+   tri(a,b,c,col,k,-.94);tri(a,c,d,col,k,-.94)
+  }else quad(...points,col,k,-.94,(l+extension*2)/repeat,w/7)
  }
  // Relief is retained outside the levelled building platforms.
  lod(6100)
@@ -189,8 +203,8 @@ export function build(api,geo,dem){
    let n=Math.ceil(d/12)
    for(let j=0;j<n;j++){
     let a=x+(u-x)*j/n,b=z+(v-z)*j/n,A=x+(u-x)*(j+1)/n,B=z+(v-z)*(j+1)/n
-    if(!small)strip(a,b,A,B,w+3.6,.05,0xffedda,4,0,.65)
-    strip(a,b,A,B,w,.1+(id%11)*.001,small?0xffd4be:0xcbd3db,small?type==='path'?15:4:3,0,.6)
+    if(!small)strip(a,b,A,B,w+3.6,.05,0xffedda,4,0,.65,7,true)
+    strip(a,b,A,B,w,small?(type==='path'?.078:.09):.105,small?0xffd4be:0xcbd3db,small?type==='path'?15:4:3,0,.6,7,true)
    }
    if(!small){
     lod(290)

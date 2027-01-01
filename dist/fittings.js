@@ -11,6 +11,8 @@ export function kit(lib,site){
  const B=(x,y,z,w,h,d,col=chalk,k=0,r=0,u=0,v=0)=>{
   const [X,Z]=at(x,z);lib.box(X,y,Z,w,h,d,col,k,a+r,u,v)
  }
+ // Furniture resting flush on a floor, mattress or desktop has no exposed base.
+ const resting=(x,y,z,w,h,d,col,k=0)=>lib.box(...P(x,y,z),w,h,d,col,k,a,0,0,undefined,false)
  const floor=(x,z,w,d,y,col,k=0,u,v)=>lib.plane(...at(x,z),w,d,y,col,k,a,u,v)
  const solid=(x,z,w,d,h)=>lib.collider(...at(x,z),w,d,h,a)
  const C=(x,y,z,r,h,col,n=8,k=0)=>{let [X,Z]=at(x,z);lib.cyl(X,y,Z,r,h,col,n,k)}
@@ -28,7 +30,7 @@ export function kit(lib,site){
   lib.tree(...at(x,z),h,12,1.05,y+.29)
  }
  const lamp=(x,z)=>lib.lamp(...at(x,z))
- return {site,B,C,P,Q,rod,sub,face,solid,floor,plant,lamp,at,lib}
+ return {site,B,resting,C,P,Q,rod,sub,face,solid,floor,plant,lamp,at,lib}
 }
 // Draw the luminous underside separately from the rim. Standard cylinders
 // have a top cap only, so a ceiling viewed from below needs its own lens.

@@ -44,14 +44,21 @@ export function stairs(k,n,last=2,y=levelY(n)){
   k.solid(u,-2.59,2.6,.14,1.05)
  }
  if(n===last)return
- k.B(0,y+1.89,-7.51,5.2,.18,2.34,0xd8d0bc)
+ k.B(0,y+1.82,-7.51,5.2,.25,2.34,0xd8d0bc)
  for(const side of [-1,1]){
   const x=side*1.3,base=j=>y+(side<0?j:24-j)*2.07/12
   for(let j=0;j<12;j++){
    const top=base(j+(side<0?1:0)),z=-2.5-j*.32
-   k.B(x,top-.185,z-.16,2.59,.185,.32,0xd7c8af)
-   k.floor(x,z-(side<0?.03:.29),2.56,.05,top+.004,rail)
+   k.floor(x,z-.16+side*.025,2.59,.27,top,0xd7c8af)
+   k.floor(x,z-(side<0?.025:.295),2.59,.05,top,rail)
+   k.face(x,top-2.07/12,z-(side>0?.32:0),2.59,2.07/12,0xb69e82)
+   for(const edge of [x-1.295,x+1.295]){
+    k.Q([edge,top,z],[edge,top,z-.32],[edge,base(j+1)-.25,z-.32],[edge,base(j)-.25,z],0xd7c8af)
+   }
   }
+  const underside=(x,j)=>[x,base(j)-.25,-2.5-j*.32]
+  k.Q(underside(x-1.295,0),underside(x+1.295,0),underside(x+1.295,12),underside(x-1.295,12),0xefe8d9)
+  k.face(x,base(0)-.25,-2.5,2.59,.25,0xd8d0bc)
   for(const edge of [side*.1,side*2.43]){
    k.rod([edge,base(0)+.97,-2.5],[edge,base(12)+.97,-6.34],.075,rail)
    for(let j=0;j<=12;j+=3)k.B(edge,base(j),-2.5-j*.32,.052,.98,.052,rail)

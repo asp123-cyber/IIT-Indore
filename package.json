@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "test": "node tools/check.mjs",
+    "test:motion": "node tools/motion.mjs",
     "start": "python -m http.server 8033 --bind 127.0.0.1 --directory dist",
     "build": "python tools/package.py",
     "test:browser": "node tools/browser.mjs"

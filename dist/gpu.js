@@ -11,13 +11,57 @@ function camera(cam){
  const c=cos(cam.yaw),s=sin(cam.yaw),a=cos(cam.pitch),b=sin(cam.pitch)
  return {eye:[cam.x,cam.y,cam.z],forwardDir:[a*c,b,a*s],rightDir:[-s,0,c],upDir:[-b*c,a,-b*s]}
 }
-function cascade(center,sun,radius){
+function cascade(center,sun,radius,size){
  const x=unit(cross(sun,[0,1,0])),y=cross(x,sun),z=sun.map(v=>-v)
  const rows=[x,y,z].map((axis,i)=>{
   const scale=i===2?radius+120:radius
-  return [...axis,-dot(center,axis)].map(v=>v/scale)
+  // Anchor shadow texels to the campus when the cache follows the camera.
+  const step=2*radius/size,d=dot(center,axis)
+  return [...axis,i===2?-d:-round(d/step)*step].map(v=>v/scale)
  })
  return new Float32Array([0,1,2,3].flatMap(i=>[...rows.map(r=>r[i]),+(i===3)]))
+}
+
+// Static vertices use 32 bytes: position, UV, RGBA8 (A is the surface
+// index), tone and a signed normal. Compute normals before projection so
+// thin triangles don't change lighting as their screen footprint shifts.
+const stride=8
+function normals(data,bytes,begin,end){
+ for(let i=begin;i<end;i+=3*stride){
+  const ax=data[i+8]-data[i],ay=data[i+9]-data[i+1],az=data[i+10]-data[i+2]
+  const bx=data[i+16]-data[i],by=data[i+17]-data[i+1],bz=data[i+18]-data[i+2]
+  const x=ay*bz-az*by,y=az*bx-ax*bz,z=ax*by-ay*bx
+  const scale=127/(sqrt(x*x+y*y+z*z)||1)
+  for(let j=(i+7)*4;j<(i+24)*4;j+=32){
+   bytes[j]=round(x*scale);bytes[j+1]=round(y*scale);bytes[j+2]=round(z*scale)
+  }
+ }
+}
+// Weld only neighbouring painted panels. Keep creases, moving door seams
+// and glass edges sharp. Reuse the same welds when a dent bends the body.
+function paintWelds(data,bytes){
+ const points=new Map(),welds=[]
+ for(let i=0;i<data.length;i+=stride){
+  if(abs(data[i+6]-.918)>.0001)continue
+  const key=[data[i],data[i+1],data[i+2]].map(t=>round(t*10000)).join(',')
+  const j=(i+7)*4
+  if(!points.has(key))points.set(key,[])
+  const groups=points.get(key)
+  const group=groups.find(([k])=>bytes[j]*bytes[k]+bytes[j+1]*bytes[k+1]+bytes[j+2]*bytes[k+2]>127*127*.62)
+  if(group){if(group.length===1)welds.push(group);group.push(j)}
+  else groups.push([j])
+ }
+ return welds
+}
+function polish(welds,bytes){
+ for(const group of welds){
+  let x=0,y=0,z=0
+  for(const j of group){x+=bytes[j];y+=bytes[j+1];z+=bytes[j+2]}
+  const scale=127/(sqrt(x*x+y*y+z*z)||1)
+  for(const j of group){
+   bytes[j]=round(x*scale);bytes[j+1]=round(y*scale);bytes[j+2]=round(z*scale)
+  }
+ }
 }
 
 // Convert the existing WASM stream once. Group by 64 m cell and draw range,
@@ -46,10 +90,12 @@ function chunks(api,world){
   if(!batches.has(key))batches.set(key,{indices:[],owner,library,door,far,water:k<0,glazing,land:k===1})
   batches.get(key).indices.push(i);count++
  }
- let vertices=new Float32Array(count*30),j=0
+ const vertices=new Float32Array(count*3*stride),words=new Uint32Array(vertices.buffer),bytes=new Int8Array(vertices.buffer)
+ let j=0
  const groups=[...batches.values()].sort((a,b)=>a.water-b.water||a.land-b.land||b.far-a.far)
  for(const group of groups){
-  group.first=j/10
+  const start=j
+  group.first=j/stride
   let x0=Infinity,z0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity,z1=-Infinity
   for(let i of group.indices){
    const col=u[i+15]
@@ -58,15 +104,21 @@ function chunks(api,world){
     x0=min(x0,x);x1=max(x1,x);y0=min(y0,y);y1=max(y1,y);z0=min(z0,z);z1=max(z1,z)
     vertices[j++]=x;vertices[j++]=y;vertices[j++]=z
     vertices[j++]=f[a+3];vertices[j++]=f[a+4]
-    vertices[j++]=(col&255)/255;vertices[j++]=(col>>8&255)/255;vertices[j++]=(col>>16&255)/255
-    vertices[j++]=u[i+16]|0;vertices[j++]=f[i+17]
+    words[j++]=(col&0xffffff)|((u[i+16]+8)<<24)
+    vertices[j++]=f[i+17];j++
    }
   }
+  normals(vertices,bytes,start,j)
   if(group.library||group.door||group.owner){
    group.source=new Uint32Array(group.indices)
-   group.data=vertices.slice(group.first*10,j)
+   if(group.owner?.pose&&!group.glazing){
+    const local=bytes.subarray(start*4,j*4)
+    group.welds=paintWelds(vertices.subarray(start,j),local)
+    polish(group.welds,local)
+   }
+   group.data=vertices.slice(start,j)
   }
-  group.count=j/10-group.first;delete group.indices
+  group.count=(j-start)/stride;delete group.indices
   group.x=(x0+x1)/2;group.z=(z0+z1)/2;group.y=(y0+y1)/2
   group.radius=.5*hypot(x1-x0,y1-y0,z1-z0)
   if(group.door||group.owner)group.radius+=1.25
@@ -81,7 +133,7 @@ function draws(groups,cam,view,tx,ty,shadow,mirror){
   if(g.water||g.glazing)continue
   const x=g.x-cx,y=g.y-cy,z=g.z-cz,r=g.radius
   if(shadow){
-   if(g.land||abs(x)>shadow+r+120||abs(z)>shadow+r+120)continue
+   if(g.land||g.owner?.speed||abs(x)>shadow+r+120||abs(z)>shadow+r+120)continue
   }else{
    if(x*x+y*y+z*z>(min(g.far,mirror?990:6100)+r)**2)continue
    if(mirror&&g.y+r<.295)continue
@@ -128,6 +180,9 @@ export function accelerate(canvas,api,world){
  const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,powerPreference:'high-performance'})
  if(!gl||gl.getParameter(gl.MAX_TEXTURE_SIZE)<4096)throw Error('WebGL2 unavailable')
  const array=gl.TEXTURE_2D_ARRAY,tex=gl.TEXTURE_2D,fb=gl.FRAMEBUFFER
+ const clip=gl.getExtension('EXT_clip_control')
+ const viewDepth=clip?gl.DEPTH_COMPONENT32F:gl.DEPTH_COMPONENT24
+ const multi=gl.getExtension('WEBGL_multi_draw')
  const programs={}
  for(let [name,sources] of Object.entries(shaders)){
   const program=gl.createProgram()
@@ -183,9 +238,9 @@ export function accelerate(canvas,api,world){
  texture('waves',tex,true,true)
  gl.texImage2D(tex,0,gl.RGBA8,256,256,0,gl.RGBA,gl.UNSIGNED_BYTE,noise());gl.generateMipmap(tex)
  texture('atlas',array,true,true)
- gl.texStorage3D(array,10,gl.RGBA8,512,512,59)
+ gl.texStorage3D(array,10,gl.RGBA8,512,512,60)
  const layer=(k,data)=>gl.texSubImage3D(array,0,0,0,k,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,data)
- for(let k=1;k<=58;k++)if(k!==57&&k!==54&&k!==31&&(k<42||k>=46))layer(k,pixels(k))
+ for(let k=1;k<=59;k++)if(k!==57&&k!==54&&k!==31&&(k<42||k>=46))layer(k,pixels(k))
  gl.generateMipmap(array)
  texture('relief',array,true,true)
  gl.texStorage3D(array,10,gl.RGBA8,512,512,6)
@@ -211,7 +266,8 @@ export function accelerate(canvas,api,world){
   }else{gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE)}
   if(depth||onlyDepth){
    t.depth=texture(onlyDepth?name:'zBuf',tex,false,false,!onlyDepth)
-   gl.texImage2D(tex,0,gl.DEPTH_COMPONENT24,w,h,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null)
+   const floatDepth=clip&&!onlyDepth
+   gl.texImage2D(tex,0,floatDepth?gl.DEPTH_COMPONENT32F:gl.DEPTH_COMPONENT24,w,h,0,gl.DEPTH_COMPONENT,floatDepth?gl.FLOAT:gl.UNSIGNED_INT,null)
    if(onlyDepth){
     gl.texParameteri(tex,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE)
     gl.texParameteri(tex,gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL)
@@ -219,7 +275,7 @@ export function accelerate(canvas,api,world){
    gl.framebufferTexture2D(fb,gl.DEPTH_ATTACHMENT,tex,t.depth,0)
   }else if(name==='reflected'){
    t.rb=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,t.rb)
-   gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,w,h)
+   gl.renderbufferStorage(gl.RENDERBUFFER,viewDepth,w,h)
    gl.framebufferRenderbuffer(fb,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,t.rb)
   }
   if(gl.checkFramebufferStatus(fb)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Incomplete framebuffer '+name)
@@ -227,6 +283,29 @@ export function accelerate(canvas,api,world){
  }
  function bind(t){
   gl.bindFramebuffer(fb,t?.fbo||null);gl.viewport(0,0,t?.w||canvas.width,t?.h||canvas.height)
+ }
+ // Ultra resolves coverage before water refraction and the post pass. Use
+ // the intersection of supported sample counts and cap additional storage.
+ const samplesFor=format=>gl.getInternalformatParameter(gl.RENDERBUFFER,format,gl.SAMPLES)
+ const colorSamples=samplesFor(gl.RGBA8),depthSamples=samplesFor(viewDepth)
+ const samples=[4,2].find(n=>colorSamples.includes(n)&&depthSamples.includes(n))
+ let ms
+ function multisample(w,h,enabled){
+  if(ms&&(!enabled||w!==ms.w||h!==ms.h)){
+   gl.deleteFramebuffer(ms.fbo);gl.deleteRenderbuffer(ms.color);gl.deleteRenderbuffer(ms.depth)
+   ms=null
+  }
+  if(!enabled||!samples||ms||w*h*samples>10500000)return ms
+  ms={w,h,fbo:gl.createFramebuffer()}
+  bind(ms)
+  for(const [key,format,attachment] of [['color',gl.RGBA8,gl.COLOR_ATTACHMENT0],['depth',viewDepth,gl.DEPTH_ATTACHMENT]]){
+   const rb=ms[key]=gl.createRenderbuffer()
+   gl.bindRenderbuffer(gl.RENDERBUFFER,rb)
+   gl.renderbufferStorageMultisample(gl.RENDERBUFFER,samples,format,w,h)
+   gl.framebufferRenderbuffer(fb,attachment,gl.RENDERBUFFER,rb)
+  }
+  if(gl.checkFramebufferStatus(fb)!==gl.FRAMEBUFFER_COMPLETE)return multisample(w,h,false)
+  return ms
  }
  function buffer(vertices,usage=gl.STATIC_DRAW){
   const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf)
@@ -239,12 +318,21 @@ export function accelerate(canvas,api,world){
    gl.enableVertexAttribArray(i)
    gl.vertexAttribPointer(i,n,gl.FLOAT,false,stride*4,offset*4);gl.vertexAttribDivisor(i,divisor)
   }
-  attr(0,3,10,0);attr(1,2,10,3);attr(2,3,10,5);attr(3,2,10,8)
-  if(instance){m.stream=buffer(m.instances,gl.STREAM_DRAW);attr(4,4,8,0,1);attr(5,4,8,4,1)}
-  m.faces=m.vertices.length/30
+  const step=instance?10:stride
+  attr(0,3,step,0);attr(1,2,step,3)
+  if(instance){
+   attr(2,3,10,5);attr(3,2,10,8)
+   m.stream=buffer(m.instances,gl.STREAM_DRAW);attr(4,4,8,0,1);attr(5,4,8,4,1)
+  }else{
+   gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,4,gl.UNSIGNED_BYTE,true,32,20)
+   attr(3,1,stride,6)
+   gl.enableVertexAttribArray(6);gl.vertexAttribPointer(6,3,gl.BYTE,true,32,28)
+  }
+  m.faces=m.vertices.length/(3*step)
   m.vertices=null
  }
  const terrain=chunks(api,world),plants=groves(world,api)
+ const first=new Int32Array(terrain.groups.length),counts=new Int32Array(first.length)
  const glazing=terrain.groups.filter(g=>g.glazing)
  const lake=terrain.groups.find(g=>g.water)
  const lamps=gl.createVertexArray()
@@ -266,6 +354,8 @@ export function accelerate(canvas,api,world){
  const empty=gl.createVertexArray()
  const full=()=>{gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3)}
  let snapshot={},cache=[],mirrorKey=''
+ const coverage=gl.createQuery(),queryType=gl.ANY_SAMPLES_PASSED_CONSERVATIVE
+ let pending=null,hiddenFrom=null
  const maxSize=gl.getParameter(gl.MAX_TEXTURE_SIZE)
  const effective=world.instances.reduce((n,[id])=>n+plants.models[id].faces,terrain.faces)
  function frame(cam,quality,light,seconds,focus,moving,reflect){
@@ -274,19 +364,26 @@ export function accelerate(canvas,api,world){
   // Elevate the near plane at altitude so the thin kerbs, pool and track
   // stay separated from the terrain in a 24-bit depth buffer.
   const ground=world.ground(cam.x,cam.z),altitude=max(0,cam.y-ground-75)
-  const nearClip=max(.16,min(35,altitude*.06))
+  const nearClip=clip?.12:max(.16,min(35,altitude*.06))
   const mirrorY=reflect===2?cam.y-1.68:.3
-  const common={...view,mirrorY,nearClip,light,sun,seconds,quality,slope:[tx,ty],mirror:false,viewport:[w,h],delta:[1/w,1/h]}
+  const common={...view,mirrorY,nearClip,reversed:!!clip,light,sun,seconds,quality,slope:[tx,ty],mirror:false,viewport:[w,h],delta:[1/w,1/h]}
+  // Do not bake a moving vehicle into the two long-lived sun maps.
+  const driver=world.cars.find(car=>car.speed)
+  common.carCenter=driver?[driver.pose.x,driver.y+.16,driver.pose.z]:[0,-1000,0]
+  common.carAxis=driver?[driver.pose.c,driver.pose.s]:[1,0]
   const counters={triangles:0,trees:0,tufts:0,passes:0,effective}
   function draw(cam,pass,params,level){
    const shadow=pass==='shadow',mirror=pass==='reflection'
    const list=draws(terrain.groups,cam,params,tx,ty,cam.shadowRadius,mirror)
    use(shadow?'solids':'terrain',params)
    gl.bindVertexArray(terrain.vao)
-   for(const item of list){
-    gl.drawArrays(gl.TRIANGLES,item.first,item.count)
+   for(let i=0;i<list.length;i++){
+    const item=list[i]
+    if(multi){first[i]=item.first;counts[i]=item.count}
+    else gl.drawArrays(gl.TRIANGLES,item.first,item.count)
     if(pass==='main')counters.triangles+=item.count/3
    }
+   if(multi&&list.length)multi.multiDrawArraysWEBGL(gl.TRIANGLES,first,0,counts,0,list.length)
    const models=plants.visible(cam,level,tx,ty,pass)
    use(shadow?'canopy':'trees',params)
    for(const m of models){
@@ -301,6 +398,11 @@ export function accelerate(canvas,api,world){
    }
    counters.passes++
   }
+  // Sun maps are orthographic with conventional compare samplers.
+  if(clip){
+   clip.clipControlEXT(clip.LOWER_LEFT_EXT,clip.NEGATIVE_ONE_TO_ONE_EXT)
+   gl.clearDepth(1);gl.depthFunc(gl.LESS)
+  }
   gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.45,2.)
   for(let i=0;i<2;i++){
    const size=min(maxSize,(i?[1024,1536,2048,3072]:[768,1280,2048,3072])[q])
@@ -309,7 +411,7 @@ export function accelerate(canvas,api,world){
    const ahead=min(1250,altitude/max(.38,-view.forwardDir[1]))
    const x=cam.x+view.forwardDir[0]*ahead,z=cam.z+view.forwardDir[2]*ahead,y=world.ground(x,z)+6
    if(!center||center.light!==light||center.size!==size||center.radius!==radius||hypot(center.x-x,center.z-z)>radius*.28){
-    const matrix=cascade([x,y,z],sun,radius)
+    const matrix=cascade([x,y,z],sun,radius,size)
     const t=target(i?'farMap':'nearMap',size,size,false,true)
     bind(t);gl.clear(gl.DEPTH_BUFFER_BIT)
     cache[i]={matrix,x,z,light,size,radius}
@@ -318,20 +420,35 @@ export function accelerate(canvas,api,world){
    }
   }
   gl.disable(gl.POLYGON_OFFSET_FILL)
+  if(clip){
+   clip.clipControlEXT(clip.LOWER_LEFT_EXT,clip.ZERO_TO_ONE_EXT)
+   gl.clearDepth(0);gl.depthFunc(gl.GREATER)
+  }
   common.localSun=cache[0].matrix;common.wideSun=cache[1].matrix
   common.texel=[1/cache[0].size,1/cache[1].size]
-  const lod=moving?max(0,q-1):q
-  const ratio=[.3,.41,.58,.8][lod]
+  common.shadowPitch=cache.map(c=>2*c.radius/c.size)
+  const ratio=[.3,.41,.58,.8][q]
   const reflected=target('reflected',max(2,floor(w*ratio)),max(2,floor(h*ratio)))
   const scene=target('scene',w,h,true),bed=target('bed',ceil(w/2),ceil(h/2))
   const glow=target('glow',ceil(w/5),ceil(h/5))
+  const main=multisample(w,h,q===3)||scene
   function render(t,cam,params,pass){
    bind(t);gl.clear(gl.DEPTH_BUFFER_BIT)
    gl.disable(gl.DEPTH_TEST);use('sky',params);full()
    gl.enable(gl.DEPTH_TEST)
-   draw(cam,pass,params,lod)
+   draw(cam,pass,params,q)
   }
-  const key=[w,h,light,q,lod,focus,mirrorY,...Object.values(cam)].join(',')
+  // A camera facing the lake from behind a building used to render a
+  // second campus every frame. Read only completed GPU queries. Keep
+  // testing the water itself, and discard old results after jumps/turns.
+  if(pending&&gl.getQueryParameter(coverage,gl.QUERY_RESULT_AVAILABLE)){
+   hiddenFrom=gl.getQueryParameter(coverage,gl.QUERY_RESULT)?null:pending
+   pending=null
+  }
+  if(reflect===true&&hiddenFrom&&hypot(cam.x-115,cam.z+113)>100&&
+     hypot(cam.x-hiddenFrom.x,cam.y-hiddenFrom.y,cam.z-hiddenFrom.z)<4&&
+     dot(view.forwardDir,hiddenFrom.direction)>.995&&tx===hiddenFrom.tx&&ty===hiddenFrom.ty)reflect=false
+  const key=[w,h,light,q,focus,mirrorY,...Object.values(cam)].join(',')
   if(reflect&&(mirrorKey!==key||seconds-snapshot.reflectedAt>.12)){
    const rig={...cam,y:2*mirrorY-cam.y,pitch:-cam.pitch}
    // Keep the reflection target out of its own sampler during this pass.
@@ -340,12 +457,23 @@ export function accelerate(canvas,api,world){
    gl.bindTexture(tex,reflected.color)
    mirrorKey=key;snapshot.reflectedAt=seconds
   }
-  render(scene,cam,common,'main')
+  render(main,cam,common,'main')
+  if(ms){
+   gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,scene.fbo)
+   gl.blitFramebuffer(0,0,w,h,0,0,w,h,gl.COLOR_BUFFER_BIT,gl.NEAREST)
+   bind(scene)
+  }
   gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,bed.fbo)
   gl.blitFramebuffer(0,0,w,h,0,0,bed.w,bed.h,gl.COLOR_BUFFER_BIT,gl.LINEAR)
-  bind(scene)
+  bind(main)
   use('water',{...common,hasMirror:reflect===true})
+  const test=coverage&&!pending&&reflect!==2
+  if(test)gl.beginQuery(queryType,coverage)
   gl.bindVertexArray(terrain.vao);gl.drawArrays(gl.TRIANGLES,lake.first,lake.count);counters.triangles+=lake.count/3
+  if(test){
+   gl.endQuery(queryType)
+   pending={x:cam.x,y:cam.y,z:cam.z,direction:view.forwardDir,tx,ty}
+  }
   if(glazing.length){
    gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false)
    use('terrain',common);gl.bindVertexArray(terrain.vao)
@@ -370,13 +498,17 @@ export function accelerate(canvas,api,world){
    gl.bindVertexArray(empty);use('motes',common);gl.drawArrays(gl.POINTS,0,370)
    gl.depthMask(true);gl.disable(gl.BLEND)
   }
+  if(ms){
+   gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,scene.fbo)
+   gl.blitFramebuffer(0,0,w,h,0,0,w,h,gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT,gl.NEAREST)
+  }
   gl.disable(gl.DEPTH_TEST)
   const forward=dot(sun,view.forwardDir),distance=max(.001,forward)
   const solar=[.5+.5*dot(sun,view.rightDir)/(tx*distance),.5+.5*dot(sun,view.upDir)/(ty*distance)]
   const shafts=light===2||!q||forward<.24?0:min(1,max(0,1.48-hypot(solar[0]-.5,solar[1]-.5)))
   bind(glow);use('glow',{...common,solar,shafts});full()
   bind(null);use('post',common);full()
-  snapshot={...counters,reflectedAt:snapshot.reflectedAt,width:w,height:h,mirror:!!reflect}
+  snapshot={...counters,reflectedAt:snapshot.reflectedAt,width:w,height:h,mirror:!!reflect,reversed:!!clip,samples:ms?samples:1}
   return snapshot
  }
  if(gl.getError()!==gl.NO_ERROR)throw Error('GPU resources unavailable')
@@ -390,12 +522,17 @@ export function accelerate(canvas,api,world){
    const {data,source}=group
    let dy=0
    for(let j=0;j<source.length;j++)for(let i=0;i<3;i++){
-    const src=source[j]+i*5,dst=j*30+i*10
+    const src=source[j]+i*5,dst=(j*3+i)*stride
     data[dst]=f[src];data[dst+1]=f[src+1];data[dst+2]=f[src+2]
     dy=max(dy,abs(f[src+1]-group.y))
    }
    if(group.library)group.radius=max(group.normalRadius,dy+group.normalRadius)
-   gl.bufferSubData(gl.ARRAY_BUFFER,group.first*40,data)
+   if(owner?.pose||owner?.tracks){
+    const bytes=new Int8Array(data.buffer)
+    normals(data,bytes,0,data.length)
+    if(group.welds)polish(group.welds,bytes)
+   }
+   gl.bufferSubData(gl.ARRAY_BUFFER,group.first*stride*4,data)
   }
   if(kind==='library'||owner?.pose&&!!owner.wasMoving!==!!owner.speed)cache=[]
   if(owner?.pose)owner.wasMoving=!!owner.speed

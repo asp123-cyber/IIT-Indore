@@ -52,7 +52,13 @@ function wallWithDoor(k,x,z,w,doorCenter,doorW,h,y0,doorH=2.25,thick=.08){
   top.sub(0,-thick/2,pi).face(0,y0+doorH,0,doorW,h-doorH,ivory)
   top.B(0,y0+doorH-.04,0,doorW+.08,.07,thick+.05,oak)
  }
- for(const s of pair)f.B(doorCenter+s*(doorW/2+.02),y0,0,.05,doorH,thick+.04,oak)
+ // Jambs meet the header, floor and partition. Draw the two trims
+ // and the inner reveal, leaving no hidden caps fighting those surfaces.
+ for(const s of pair){
+  const u=doorCenter+s*(doorW/2+.02),d=thick+.04
+  for(const side of pair)f.face(u,y0,side*d/2,.05,doorH-.04,oak)
+  f.sub(u-s*.025,0,pi/2).face(0,y0,0,d,doorH-.04,oak)
+ }
 }
 function glazedOpening(k,w,h,y0,sill,head,winW,bars=true,glassKind=54){
  // Real opening cut through wall at local z=0, outward normal +z.
@@ -110,39 +116,39 @@ function furnitureBedroom(k,y0,id,w,d,mirrorX){
  const shade=fabrics[id%fabrics.length]
  // Single bed tucked along outer/side corner leaving clear doorway & study aisle
  const bx=mirrorX?w/2-.56:-w/2+.56,bz=-d+1.16
- B(bx,y0+.01,bz,.94,.34,2.02,0x8f5634)
+ k.resting(bx,y0+.01,bz,.94,.34,2.02,0x8f5634)
  B(bx,y0+.34,-d+.1,.96,.46,.10,oak,49)
- B(bx,y0+.35,bz,.90,.16,1.98,ivory,50)
- B(bx,y0+.51,bz-.68,.64,.09,.36,0xfff9e8,50)
- B(bx,y0+.51,bz+.34,.91,.06,1.26,shade,50)
+ k.resting(bx,y0+.35,bz,.90,.16,1.98,ivory,50)
+ k.resting(bx,y0+.51,bz-.68,.64,.09,.36,0xfff9e8,50)
+ k.resting(bx,y0+.51,bz+.34,.91,.06,1.26,shade,50)
  solid(bx,bz,.96,2.04,y0+.9)
  // Study desk + tucked stool against the front partition wall (v=0), clear of both doorway and bed
  const desk=sub(mirrorX?.38:-.38,-.34,pi)
  desk.B(0,y0+.72,0,1.12,.06,.56,ivory,49)
- for(const s of pair)desk.B(s*.49,y0,0,.06,.72,.52,iron)
+ for(const s of pair)desk.resting(s*.49,y0,0,.06,.72,.52,iron)
  desk.B(.34,y0+.02,0,.32,.68,.46,0x8d5736)
  desk.B(-.16,y0+.42,.38,.36,.06,.34,shade)
- for(const s of pair)desk.B(-.16+s*.14,y0,.38,.04,.42,.3,iron)
+ for(const s of pair)desk.resting(-.16+s*.14,y0,.38,.04,.42,.3,iron)
  desk.solid(0,.04,1.12,.76,y0+.9)
  // Compact wall shelf above desk
  desk.B(0,y0+1.52,-.14,.92,.045,.22,oak)
  // Desk lamp / books
- desk.B(.3,y0+.78,-.05,.24,.04,.16,red)
- desk.B(.28,y0+.82,-.05,.2,.04,.14,chalk)
+ desk.resting(.3,y0+.78,-.05,.24,.04,.16,red)
+ desk.resting(.28,y0+.82,-.05,.2,.04,.14,chalk)
  if(id%3!==0){
   // Keep the worktop clear between the notebook and the study chair.
-  desk.B(-.13,y0+.78,.05,.45,.022,.29,steel)
+  desk.resting(-.13,y0+.78,.05,.45,.022,.29,steel)
   desk.B(-.13,y0+.80,-.09,.45,.27,.018,iron)
   desk.face(-.13,y0+.82,-.079,.41,.23,0x78aabc)
  }
- for(let j=0;j<3;j++)desk.B(.12+j*.057,y0+1.565,-.15,.05,.17+j*.028,.16,fabrics[(id+j)%fabrics.length])
+ for(let j=0;j<3;j++)desk.resting(.12+j*.057,y0+1.565,-.15,.05,.17+j*.028,.16,fabrics[(id+j)%fabrics.length])
  floor(0,-d*.5,.9,.16,y0+2.94,0xfff6e0,31)
  lib.lod()
 }
 function kitchenBlock(k,y0){
  const {B,C,solid,floor,lib}=k
  // Small pantry counter on left immediately inside the entrance (u: -2.15..-0.82, v: -0.78..-0.05)
- B(-1.48,y0,-.41,1.32,.84,.72,0xdad4c7)
+ k.resting(-1.48,y0,-.41,1.32,.84,.72,0xdad4c7)
  B(-1.48,y0+.84,-.41,1.36,.05,.76,0x495358)
  // Steel sink & tap
  floor(-1.82,-.41,.42,.36,y0+.895,aluminium)
@@ -159,7 +165,7 @@ function kitchenBlock(k,y0){
  B(-1.48,y0+1.68,-.42,.025,.48,.02,iron)
  for(const s of pair)B(-1.48+s*.09,y0+1.84,-.425,.03,.12,.02,aluminium)
  // Compact 47L mini-fridge tucked beside the counter against the left wall (u: -2.15..-1.62, v: -1.36..-0.82)
- B(-1.88,y0,-1.10,.52,.82,.52,0xbfc8cc)
+ k.resting(-1.88,y0,-1.10,.52,.82,.52,0xbfc8cc)
  B(-1.61,y0+.06,-1.10,.03,.72,.48,0xd7e0e3)
  B(-1.60,y0+.58,-.94,.04,.16,.03,iron)
  solid(-1.88,-1.10,.54,.54,y0+.95)
@@ -173,7 +179,7 @@ function almirahRoom(k,y0){
  for(let i=0;i<3;i++){
   const v=-.68-i*1.12,col=almirahCol[i]
   const a=k.sub(-5.6,v,-pi/2)
-  a.B(0,y0,0,.92,1.98,.58,col)
+  a.resting(0,y0,0,.92,1.98,.58,col)
   a.face(0,y0+.06,.295,.88,1.88,col,0)
   a.face(0,y0+.06,.30,.02,1.88,iron)
   for(const s of pair)a.face(s*.08,y0+1.02,.305,.03,.16,aluminium)
@@ -183,14 +189,14 @@ function almirahRoom(k,y0){
  for(let i=0;i<2;i++){
   const u=-3.12-i*1.12,col=almirahCol[3+i]
   const a=k.sub(u,-.38,pi)
-  a.B(0,y0,0,.92,1.98,.58,col)
+  a.resting(0,y0,0,.92,1.98,.58,col)
   a.face(0,y0+.06,.295,.88,1.88,col,0)
   a.face(0,y0+.06,.30,.02,1.88,iron)
   for(const s of pair)a.face(s*.08,y0+1.02,.305,.03,.16,aluminium)
   a.solid(0,0,.94,.62,y0+2.1)
  }
  // Small wooden changing/bag bench against back partition
- B(-3.9,y0,-3.28,1.5,.44,.42,oak)
+ k.resting(-3.9,y0,-3.28,1.5,.44,.42,oak)
  solid(-3.9,-3.28,1.5,.44,y0+.55)
  lib.lod()
  lightStrip(k,-4.1,-1.8,1.1,.18,y0+2.95)
@@ -207,7 +213,7 @@ function washroomPair(k,y0,h){
  {
   const wc=sub(5.55,-.9,pi/2)
   wc.B(0,y0+.46,-.20,.46,.42,.22,porcelain)
-  wc.B(0,y0,.05,.32,.36,.44,porcelain)
+  wc.resting(0,y0,.05,.32,.36,.44,porcelain)
   wc.C(0,y0+.36,.12,.22,.08,porcelain,8)
   wc.solid(0,.02,.46,.62,y0+.95)
   const sink=sub(3.8,-1.56,0)
@@ -235,8 +241,8 @@ function washroomPair(k,y0,h){
 function sofaUnit(k,y0,w=1.9){
  const {B,solid}=k
  B(0,y0+.04,0,w,.24,.76,sofaBase)
- B(0,y0+.28,.06,w-.28,.16,.58,sofaCush)
- B(0,y0+.42,-.25,w-.28,.46,.20,0x3d617a)
+ k.resting(0,y0+.28,.06,w-.28,.16,.58,sofaCush)
+ k.resting(0,y0+.42,-.25,w-.28,.46,.20,0x3d617a)
  for(const s of pair)B(s*(w/2-.08),y0+.28,0,.16,.38,.76,0x2f516c)
  solid(0,0,w,.76,y0+.95)
 }
@@ -351,7 +357,8 @@ function stairwell(k,n,floors,y0,rise){
  const mid=y0+rise/2,steps=10,tread=stairRun/steps,step=rise/(steps*2)
  // Half-landing slab with underside soffit
  floor(0,(stairTurn+stairBack)/2,half*2,stairBack-stairTurn,mid,0xded8cb,46,2,1)
- floor(0,(stairTurn+stairBack)/2,half*2,stairBack-stairTurn,mid-.14,ivory)
+ const soffit=step+.075
+ floor(0,(stairTurn+stairBack)/2,half*2,stairBack-stairTurn,mid-soffit,ivory)
  // Divider wall/rail between the two flights
  B(0,y0,stairStart+stairRun/2,.10,rise*.65,stairRun,cream)
  solid(0,stairStart+stairRun/2,.24,stairRun,y0+rise)
@@ -360,14 +367,15 @@ function stairwell(k,n,floors,y0,rise){
   for(let i=0;i<steps;i++){
    const z=stairStart+tread*i,yh=startH-s*(i+1)*step
    const bottom=s<0?yh-step:yh
-   floor(x,z+tread/2,width,tread+.005,yh,0xd7d0c2,46,.3,1)
+   floor(x,z+tread/2,width,tread,yh,0xd7d0c2,46,.3,1)
    sub(x,z,pi).face(0,bottom,0,width,step,0x767068)
   }
   // Smooth diagonal aluminium handrails on inner and outer sides
   rod([s*.09,startH+.95,stairStart],[s*.09,mid+.95,stairTurn],.048,aluminium)
   rod([s*(half-.09),startH+.95,stairStart],[s*(half-.09),mid+.95,stairTurn],.044,aluminium)
   // Underside slope keeps lower floors clean
-  Q([x-width/2,startH-.14,stairStart],[x+width/2,startH-.14,stairStart],[x+width/2,mid-.14,stairTurn],[x-width/2,mid-.14,stairTurn],ivory)
+  Q([x-width/2,startH-soffit,stairStart],[x+width/2,startH-soffit,stairStart],[x+width/2,mid-soffit,stairTurn],[x-width/2,mid-soffit,stairTurn],ivory)
+  sub(x,stairStart,pi).face(0,startH-soffit,0,width,soffit-(s>0?step:0),ivory)
  }
  lightStrip(k,0,stairTurn+.7,1.2,.2,mid+2.6)
 }

@@ -18,9 +18,9 @@ const $=id=>document.getElementById(id)
 const {sin,cos,hypot,atan2,abs,max,min,PI}=Math
 export async function boot(){
  let [wasm,geo,dem]=await Promise.all([
-  fetch('render.wasm?v=simrol4').then(t=>t.arrayBuffer()).then(t=>WebAssembly.instantiate(t,{})),
+  fetch('render.wasm?v=simrol6').then(t=>t.arrayBuffer()).then(t=>WebAssembly.instantiate(t,{})),
   fetch('campus.json').then(t=>t.json()),fetch('terrain.bin').then(t=>t.arrayBuffer())])
- let api=wasm.instance.exports,canvas=$('view'),g,gpu,info={},quality=2,scaleGPU=.86,frames=[],then=0
+ let api=wasm.instance.exports,canvas=$('view'),g,gpu,info={},quality=2,scaleGPU=1,frames=[],then=0
  await textures(api)
  const world=build(api,geo,new Int16Array(dem))
  const query=new URLSearchParams(location.search)
@@ -519,20 +519,26 @@ export async function boot(){
   location.replace(url)
  }
  let samples=[],movingLimit=732,lastRipple=0,buffer,stillMotion=false,focal=1,idleInterval=100
+ let easeY=0,fastWindows=0
+ // Change allocation only after sustained pressure. Do not repeatedly
+ // reallocate all render targets around a single dropped frame.
+ function adapt(frame){
+  if(frame>250||frame<2){frames.length=0;return}
+  frames.push(frame)
+  if(frames.length<24)return
+  const median=frames.sort((a,b)=>a-b)[12]
+  frames.length=0
+  fastWindows=median<19?fastWindows+1:0
+  if(median>32)scaleGPU=max(.6,scaleGPU-(median>48?.16:.08))
+  if(fastWindows===3){scaleGPU=min(1,scaleGPU+.08);fastWindows=0}
+ }
  function paint(moving){
   let t=performance.now()
   const wide=[1080,1440,1920,2560][quality],tall=[760,960,1250,1600][quality]
   let scale=min(devicePixelRatio*(moving?1:1.26),(moving?movingLimit:min(1920,wide))/innerWidth,(moving?max(510,movingLimit*.68):min(1250,tall))/innerHeight)
   if(gpu){
    const frame=t-then;then=t
-   if(moving&&frame<160&&frame>2){
-    frames.push(frame)
-    if(frames.length>=10){
-     const mean=frames.sort((a,b)=>a-b)[5]
-     scaleGPU=clamp(scaleGPU+(mean>31?-.1:mean<19?.045:0),.48,1)
-     frames.length=0
-    }
-   }
+   if(moving&&info.moving)adapt(frame)
    scale=min(devicePixelRatio*[.85,1,1.15,1.42][quality],wide/innerWidth,tall/innerHeight)
    if(moving)scale*=scaleGPU
   }
@@ -540,9 +546,11 @@ export async function boot(){
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
   if(!gpu&&hypot(cam.x-origin[0],cam.z-origin[1])>205&&!moving)bake()
   else if(!gpu&&!moving&&hypot(cam.x-nearCenter[0],cam.z-nearCenter[1])>26){nearCenter=[cam.x,cam.z];api.contact(...nearCenter)}
-  const focus=focal=(innerWidth<innerHeight?max(w,h*.76):h)*.5/Math.tan(fov*PI/360)
+  // Keep the lens tied to CSS pixels. Integer render-size rounding must
+  // not move the horizon when switching resolution.
+  const focus=focal=h*(innerWidth<innerHeight?max(innerWidth/innerHeight,.76):1)*.5/Math.tan(fov*PI/360)
   if(world.slideDoors(cam.x,cam.z))gpu?.refreshDoors()
-  const eye=cam
+  const eye=easeY?{...cam,y:cam.y+easeY}:cam
   const d=hypot(cam.x-115,cam.z+113,cam.y)
   const ahead=cos(cam.yaw)*(115-cam.x)+sin(cam.yaw)*(-113-cam.z)
   let reflects=d<(gpu?1530:706)&&(ahead> -56 || cam.pitch<-.73 || w/focus>2.3)
@@ -565,10 +573,10 @@ export async function boot(){
   let cost=performance.now()-t
   if(moving){
    samples.push(cost)
-   if(samples.length>=5){
-    let ms=samples.reduce((a,b)=>a+b)/samples.length
-    if(ms>53)movingLimit=max(480,movingLimit-120)
-    if(ms<28)movingLimit=min(1280,movingLimit+100)
+   if(samples.length>=12){
+    const ms=samples.sort((a,b)=>a-b)[6]
+    if(ms>54)movingLimit=max(480,movingLimit-96)
+    if(ms<26)movingLimit=min(1280,movingLimit+96)
     samples=[]
    }
   }
@@ -578,12 +586,22 @@ export async function boot(){
  function tick(now){
   let dt=clamp((now-last)*.001,.001,.115);last=now
   if(!document.hidden&&!document.querySelector('dialog[open]')){
+   const oldY=cam.y,walking=mode==='walk'&&!transition&&!tour&&!orbit&&!reduced.matches
    action(now,dt);time=now*.001
-   let moving=now-moveTime<110
+   // Smooth only the rendered eye on steps. Keep floor tests, lift
+   // landings and the collision body at the exact simulated height.
+   const rise=oldY-cam.y
+   if(!walking||abs(rise)>.44||(rides.stage&&rides.stage!=='near'))easeY=0
+   else easeY=clamp(easeY+rise,-.23,.23)*Math.exp(-19*dt)
+   if(easeY){
+    if(abs(easeY)<.001)easeY=0
+    wake=1
+   }
+   let moving=now-moveTime<(gpu?420:230)
    if(wake||(!moving&&!detail)){
     paint(moving);wake=0;detail=+!moving;update(true);lastRipple=now
    }else if(gpu&&!reduced.matches&&now-lastRipple>=[94,66,41,32][quality]){
-    paint(false);lastRipple=now
+    paint(moving);lastRipple=now
    }else if(!gpu&&stillMotion&&detail&&now-lastRipple>idleInterval&&!reduced.matches){
     const start=performance.now()
     api.ripple(time);g.putImageData(buffer,0,0)
@@ -599,7 +617,7 @@ export async function boot(){
   get info(){return info},get quality(){return quality},
   setQuality(q){
    if(!Number.isInteger(q)||q<0||q>3)return
-   quality=q;frames=[];scaleGPU=.86
+   quality=q;frames=[];scaleGPU=1;fastWindows=0
    try{localStorage.setItem('simrol-quality',String(q))}catch{}
    disturb();update()
   },

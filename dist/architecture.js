@@ -11,7 +11,7 @@ import {buildLibrary} from './library.js'
 import {halls,mph} from './layout.js'
 import {mess} from './mess.js'
 import {commonRoom,cluster,endBays} from './halls.js'
-import {library,tower,residence,pod,bridge,precinct} from './detail.js'
+import {library,tower,residence,pod,bridge} from './detail.js'
 import {random} from './materials.js'
 const {PI,sin,cos,hypot,atan2,round,max,min,abs}=Math,tau=PI*2
 const pearl=0xe2e2d9,white=0xfffef8,stone=0xdcd9cd,glass=0xffffff,steel=0x344754
@@ -31,7 +31,6 @@ export function architecture(lib,geo){
   function solid(x,z,w,d,h){collider(...at(x,z),w,d,h,theta)}
   return {at,pt,block,front,sign,column,solid}
  }
- precinct(lib,local)
  // West curtain wall, rounded end wings, recessed back portal, glazed return walls.
  {
   const {at,block:B,front,sign,column,solid}=local(237.1,-113.4,1.608)
@@ -72,7 +71,7 @@ export function architecture(lib,geo){
    for(let j=0;j<4;j++)for(let i=0;i<5;i++)front(x*(30.4-j*2.6),.77+4.33*i,-22.05,1.24,3.85,white,2,.14,.4,true)
    const base=x<0?4.68:0
    B(x*19.9,base,15,5.5,7-base,3)
-   column(x*19.9,base,16.3,2.7,7-base,white,16)
+   column(x*19.9,base,16.3,2.7,6.975-base,white,16)
    if(x>0)solid(19.9,16.3,5.1,5.1,7)
   }
   for(const s of [-1,1])B(s*11.25,0,-16,12.5,7.3,8,glass,2)
@@ -281,7 +280,7 @@ export function architecture(lib,geo){
  function gallery(a,b,A,D,i){
   const w=length(a,b),k=edge(a,b),back=edge(A,D),v=length(A,D)
   const point=([x,z],y)=>[x,y,z]
-  quad(...[a,b,D,A].map(p=>point(p,21.55)),ivory)
+  quad(...[a,b,D,A].map(p=>point(p,21.51)),ivory)
   const corners=[a,b,D,A].map(p=>point(p,.18))
   const center=[(a[0]+b[0]+A[0]+D[0])/4,.18,(a[1]+b[1]+A[1]+D[1])/4]
   const tile=([x,y,z])=>[x,y,z,x/3,z/3]
@@ -317,9 +316,11 @@ export function architecture(lib,geo){
     const tint=palette[(i*5+j+(r===3?2:r%2))%palette.length]
     k.face(x,5.1+r*3.29,0,w/n,3.29,tint,57)
    }
-   k.face(x-w/(2*n)+.025,5.1,0,.058,16.45,ink)
+   // Project the frame in front of the glass so the blend pass cannot
+   // alternate between tinting and hiding its edge as the camera moves.
+   k.face(x-w/(2*n)+.025,5.1,.038,.058,16.45,ink)
   }
-  for(let j=0;j<=5;j++)k.face(0,5.1+j*3.29,0,w,.105,ink)
+  for(let j=0;j<=5;j++)k.face(0,5.1+j*3.29,.049,w,.105,ink)
   for(const x of [-w/2,0]){
    if((i===16||i===10||i===9)&&x===0)continue
    k.C(x,0,-.39,.34,4.8,bronze,8)
@@ -636,7 +637,7 @@ export function architecture(lib,geo){
    B(0,h,0,W+1,.61,D+1,work?0xa95448:stone)
    solid(0,0,W,D,h+1)
    if(W>22){
-    B(0,0,D/2,13,h+1,4,glass,2);
+    B(0,0,D/2,13,h+.965,4,glass,2);
     B(0,0,D/2+2.31,6,3.9,.42,0x899eb3,2);B(0,3.9,D/2+3.8,11,.38,4.55)
     for(let q of [-1,1])B(q*5,0,D/2+5.8,.36,4,.36)
     B(0,h,D/2+1,18,1,6,guest?0x9c694b:white)

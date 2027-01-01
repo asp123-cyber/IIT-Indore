@@ -101,7 +101,7 @@ export function ajayLobby(k){
  const {B,floor,solid,face,sub,lib,C,rod}=k
  lib.interior(true)
  B(0,.03,-6,17.8,.606,12,0xaba79f)
- B(0,3.91,-6,17.8,.34,12,0xb4b3ac)
+ B(0,3.91,-6,17.8,.32,12,0xb4b3ac)
  for(const s of pair){
   B(s*8.81,.63,-4.69,.18,3.31,9.38,0xbcb7ac)
   B(s*8.71,.63,-4.69,.05,1.2,9.38,stone)

@@ -2,13 +2,17 @@
 const head=`#version 300 es
 precision highp float;
 precision highp int;
+precision highp sampler2D;
 precision highp sampler2DArray;
 precision highp sampler2DShadow;
 uniform vec3 eye, rightDir, upDir, forwardDir, sun;
 uniform vec2 slope;
 uniform float seconds, nearClip;
-float projectedDepth(float z){return z*(1.+nearClip/3000.)-2.*nearClip;}
-float linearDepth(float z){return nearClip/(1.+nearClip/6000.-z);}
+uniform bool reversed;
+// With zero-to-one clip space the near plane maps to 1, infinity to 0.
+// Avoid subtracting nearly equal floats along long campus sightlines.
+float projectedDepth(float z){return reversed?nearClip:z*(1.+nearClip/3000.)-2.*nearClip;}
+float linearDepth(float z){return nearClip/(reversed?max(nearClip/6000.,z):1.+nearClip/6000.-z);}
 uniform int light, quality;
 uniform mat4 localSun, wideSun;
 float sat(float x){return clamp(x,0.,1.);}
@@ -55,7 +59,7 @@ vec3 sky(vec3 ray,bool disk){
 }`
 const shadow=`
 uniform sampler2DShadow nearMap, farMap;
-uniform vec2 texel;
+uniform vec2 texel,shadowPitch;
 float pcf(sampler2DShadow map,vec3 uv,float span){
  float v=texture(map,uv);
  if(quality>0){
@@ -66,9 +70,10 @@ float pcf(sampler2DShadow map,vec3 uv,float span){
 }
 float border(vec3 uv){vec3 d=abs(uv*2.-1.);return smoothstep(.82,.99,max(d.x,max(d.y,d.z)));}
 float visibility(vec3 p,vec3 normal){
- vec4 point=vec4(p+normal*.035+sun*.038,1.);
- vec3 a=(localSun*point).xyz*.5+.5;
- vec3 b=(wideSun*point).xyz*.5+.5;
+ // Bias in world units, following the filter footprint of each cascade.
+ vec2 bias=clamp(shadowPitch*(.76-.51*abs(dot(sun,normal))),.035,.28);
+ vec3 a=(localSun*vec4(p+normal*bias.x+sun*.038,1.)).xyz*.5+.5;
+ vec3 b=(wideSun*vec4(p+normal*bias.y+sun*.038,1.)).xyz*.5+.5;
  float fade=border(a),end=border(b);
  float fine=1.,wide=1.;
  if(fade<1.)fine=pcf(nearMap,a,texel.x*1.48);
@@ -79,21 +84,21 @@ function vertex(plants,depth){
  return head+`
  layout(location=0)in vec3 position;
  layout(location=1)in vec2 st;
- layout(location=2)in vec3 pigment;
+ layout(location=2)in vec4 pigment;
  layout(location=3)in vec2 material;
  layout(location=4)in vec4 root;
  layout(location=5)in vec4 shape;
+ layout(location=6)in vec3 faceNormal;
  uniform mat4 shadowVP;
  out vec2 uv;
  out vec3 pos, color, habit;
  out float tone;
  flat out int kind;
  void main(){
-   kind=int(material.x);
-   tone=abs(material.y);
-   uv=st;color=pigment;
+   ${plants?'kind=int(material.x);tone=abs(material.y);':'kind=int(round(pigment.a*255.))-8;tone=abs(material.x);'}
+   uv=st;color=pigment.rgb;
    vec3 p=position;
-   habit=vec3(0.);
+   habit=faceNormal;
    ${plants?`
      float t=seconds;
      float phase=dot(root.xz,vec2(.145,.112))+shape.w*5.3+t*1.32;
@@ -126,6 +131,8 @@ void main(){
 const surface=input+atmosphere+shadow+`
 uniform sampler2DArray relief;
 uniform sampler2D pools,reflected;
+uniform vec3 carCenter;
+uniform vec2 carAxis;
 uniform vec2 viewport;
 uniform float mirrorY;
 uniform bool mirror;
@@ -152,12 +159,21 @@ void main(){
  int k=kind;
  vec3 V=eye-pos;
  float distanceToEye=length(V);V/=distanceToEye;
- vec3 n=normalize(cross(dFdx(pos),dFdy(pos)));
+ vec3 geometric=cross(dFdx(pos),dFdy(pos));
+ vec3 n=normalize(cutout(k)||k==32||(k>=42&&k<=45)||dot(habit,habit)<.01?geometric:habit);
  if(dot(n,V)<0.)n=-n;
  if(k==54||k==57){
   float edge=pow5(1.-sat(dot(V,n)));
   vec3 gleam=sky(reflect(-V,n),true);
   float sheen=1.-smoothstep(.01,.085,abs(uv.x+.38*uv.y-.68));
+  if(abs(tone-.917)<.0001){
+   // The windscreen retains a clear view from the cabin, with a darker
+   // sky reflection as the viewer approaches grazing angles.
+   vec3 r=reflect(-V,n);
+   float band=smoothstep(-.08,.26,r.y);
+   pixel=vec4(.695*mix(vec3(.052,.129,.177),gleam,.25+.59*band),.15+.26*band+.31*edge);
+   return;
+  }
   if(k==57){
    pixel=vec4(mix(color*(light==2?.56:.94),gleam,.075+.19*edge+.08*sheen),(abs(tone-1.8)<.001?.5:.74)+.12*edge);
    return;
@@ -170,7 +186,7 @@ void main(){
  bool stone=k==0&&!enamel&&color.r>.56;
  vec2 st=stone?vec2(pos.x*.23+pos.z*.21,pos.y*.33+pos.z*.064):uv;
  bool signboard=(k>=20&&k<=30&&k!=27)||(k>=37&&k<=40)||k==48||k==53||k==56||k==58;
- vec4 paint=texture(atlas,vec3(st,float(stone?36:clamp(k,0,58))),signboard?-3.2:leaf?-.46:-.31);
+ vec4 paint=texture(atlas,vec3(st,float(stone?36:clamp(k,0,59))),signboard?-.78:leaf?-.22:.03);
  if(mirror&&pos.y<mirrorY+.025)discard;
  if(leaf&&paint.a<.395)discard;
  vec3 albedo=color;
@@ -228,8 +244,11 @@ void main(){
     radiance+=sunlight*highlight(n,V,rough,glass?.075:.032)*lit;
  if(enamel&&!mirror){
   vec3 r=reflect(-V,n);
-  vec3 env=mix(vec3(.16,.19,.2),sky(r,true),smoothstep(-.05,.19,r.y));
-  radiance+=env*env*(.068+.39*pow5(1.-sat(dot(n,V))));
+  vec3 env=mix(vec3(.13,.155,.18),sky(r,true),smoothstep(-.095,.155,r.y));
+  float rim=pow5(1.-sat(dot(n,V)));
+  float strip=1.-smoothstep(.015,.066,abs(r.y-.21));
+  radiance=radiance*(.74+.21*loft)+env*env*(.116+.48*rim)+
+    vec3(.86,.93,1.)*strip*(.051+.08*rim);
  }
  if(inset&&!mirror&&distanceToEye<150.){
   vec3 reflectedSky=sky(reflect(-V,n),false);
@@ -312,6 +331,12 @@ void main(){
   float band=smoothstep(-.12,.32,R.y)+.42*pow5(sat(1.-abs(R.y-.36)));
   float edge=pow5(1.-sat(dot(n,V)));
   radiance+=vec3(.73,.86,1.)*(.065+.17*edge)*band*(tone>1.10?1.:1.-.72*night);
+ }
+ // A soft contact patch follows the wheels, even between sun-map updates.
+ if(abs(pos.y-carCenter.y)<.15&&n.y>.6){
+  vec2 d=pos.xz-carCenter.xz;
+  vec2 box=abs(vec2(dot(d,carAxis),dot(d,vec2(-carAxis.y,carAxis.x))))-vec2(.72,1.69);
+  radiance*=.46+.54*smoothstep(.02,.57,length(max(box,vec2(0.))));
  }
  float density=mix(.00133,.00185,gold)/(1.+max(0.,abs(eye.y)-43.)*.0097);
  float fog=1.-exp(-distanceToEye*density);
@@ -407,7 +432,7 @@ void main(){
   for(int i=0;i<24;i++){
    float s=(float(i)+jitter)*.031;
    vec2 p=uv+dir*s;
-   scatter+=step(.99998,texture(zBuf,p).r)*(1.-s);
+   scatter+=step(5500.,linearDepth(texture(zBuf,p).r))*(1.-s);
   }
   scatter*=shafts*.046/(1.+7.*dot(dir,dir));
   if(quality>=2){
@@ -439,13 +464,18 @@ vec3 antialias(vec3 center){
  float c=luma(texture(scene,uv+vec2(-delta.x,delta.y)).rgb);
  float d=luma(texture(scene,uv+delta).rgb);
  float lo=min(min(a,b),min(c,d)),hi=max(max(a,b),max(c,d));
- if(hi-lo<.044)return center;
+ float contrast=max(hi,luma(center))-min(lo,luma(center));
+ if(contrast<.032)return center;
+ // Preserve coverage of single-pixel rails and distant window trims.
+ if(hi-lo<.031)return mix(center,.25*(texture(scene,uv-delta).rgb+
+   texture(scene,uv+delta).rgb+texture(scene,uv+vec2(delta.x,-delta.y)).rgb+
+   texture(scene,uv+vec2(-delta.x,delta.y)).rgb),.31*smoothstep(.032,.16,contrast));
  vec2 dir=vec2(c+d-a-b,a+c-b-d);
  dir=clamp(dir/(min(abs(dir.x),abs(dir.y))+.033),-5.,5.)*delta;
  vec3 pair=.5*(texture(scene,uv+dir*.167).rgb+texture(scene,uv-dir*.167).rgb);
  vec3 full=.5*pair+.25*(texture(scene,uv+dir*.5).rgb+texture(scene,uv-dir*.5).rgb);
  float z=luma(full);
- return mix(center,(z<lo||z>hi)?pair:full,.73);
+ return mix(center,(z<lo||z>hi)?pair:full,.75*smoothstep(.032,.105,contrast));
 }
 float occlusion(){
  float z=depth(uv);

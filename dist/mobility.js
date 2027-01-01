@@ -7,7 +7,7 @@ const pair=[-1,1],rubber=0x181d23,leather=0x3a3734,glass=0x90bdd2,chrome=0xb5c4c
 export function shaft(k,y,width,height,depth,w,h,color){
  const margin=(width-w)/2
  for(const s of pair)k.B(s*(w+margin)/2,y,-depth/2,margin,height,depth,color)
- k.B(0,y+h,-depth/2,w,height-h,depth,color)
+ k.B(0,y+h,-depth/2,w,height-h-.018,depth,color)
  k.face(0,y,-depth,w,h,color)
 }
 // Register the actual landing of each shaft, including non-uniform hostel levels.
@@ -62,22 +62,29 @@ export function openDoors(stop,amount){
 export function car(k,tint,model=['sedan','sedan','suv','coupe','sedan'][k.lib.cars.length%5]){
  const {B,Q,face,sub,lib,site}=k
  const car={model,slip:0,dent:null,impact:0,stalled:false,parked:0,brakeLights:false,key:'car'+lib.cars.length,pose:site,y:0,speed:0,steer:0,roll:0,door:0,parts:[]}
+ const plate=lib.cars.length
  lib.cars.push(car)
  function part(kind,draw,x=0,z=0){
   const data=lib.record(car,draw),f=data.source
   for(let i=0;i<f.length;i+=20)for(let j=i;j<i+15;j+=5){
    const [u,v]=site.inverse(f[j],f[j+2])
-   f[j]=u;f[j+2]=v
+   // Pull the bumper corners back progressively. Transform the trim,
+   // lamp lenses and dentable surfaces together before saving the rest pose.
+   const blend=min(1,max(0,(abs(v)-1.76)/.32))
+   const sweep=(suv?.075:sport?.24:.21)*max(0,(abs(u)-.29)/.58)**2
+   const z0=v-Math.sign(v)*sweep*blend*blend
+   f[j]=u;f[j+2]=z0
+   if(z0!==v)data.write(j,...site.point(u,f[j+1],z0))
   }
   car.parts.push({...data,kind,x,z})
  }
  // Sections across the sill, wheel arches, belt line and bonnet. The front
  // and rear cuts leave a real opening for the hinged driver's door.
  const sport=model==='coupe',suv=model==='suv'
- const belt=suv?1.19:sport?.94:1.03,roof=suv?2.08:sport?1.52:1.72
+ const belt=suv?1.22:sport?.959:1.067,roof=suv?1.994:sport?1.516:1.687
  const back=suv?-1.81:sport?-1.39:-1.66,front=suv?1.01:1.26
- const topFront=suv?.79:sport?.28:.52,topBack=suv?-1.72:sport?-.79:-1.07
- const edge=suv?.835:sport?.67:.718,waist=suv?.915:.884
+ const topFront=suv?.72:sport?.19:.41,topBack=suv?-1.72:sport?-.713:-.94
+ const edge=suv?.829:sport?.647:.691,waist=suv?.915:.884
  const left=-.49,right=.96,tail=suv?-1.865:-2.09
  const paint=(a,b,c,d)=>Q(a,b,c,d,tint,0,.918)
  const strip=(a,b,col)=>{for(let i=1;i<a.length;i++)(col?Q:paint)(a[i-1],a[i],b[i],b[i-1],col)}
@@ -86,10 +93,12 @@ export function car(k,tint,model=['sedan','sedan','suv','coupe','sedan'][k.lib.c
   const lip=.501+Math.sqrt(max(0,.39**2-dz*dz))
   const bottom=abs(dz)<=.39?lip:.383
   const over=z>0?max(0,(z-front)/(2.09-front)):max(0,(back-z)/(back-tail))
-  const y=belt-over**2*(z<0?.042:sport?.249:suv?.077:.153)
-  const x=waist-over**3*(suv?.032:.132)
+  const y=belt-over**2*(z<0?.064:sport?.224:suv?.056:.188)
+  const x=waist-over**4*(suv?.032:.116)
   const w=x+.045+.034*Math.exp(-dz*dz*7)
-  return [[s*(w-.048),bottom,z],[s*w,max(bottom+.008,y-.224),z],[s*(w+.004),y-.081,z],[s*x,y,z]]
+  const h=y-bottom
+  return [[s*(w-.048),bottom,z],[s*(w-.008),bottom+h*.23,z],
+   [s*(w+.009),bottom+h*.68,z],[s*(w+.003),y-h*.103,z],[s*x,y,z]]
  }
  function flank(s,zs){
   let prev
@@ -99,12 +108,22 @@ export function car(k,tint,model=['sedan','sedan','suv','coupe','sedan'][k.lib.c
    prev=line
   }
  }
- const arch=[-.396,-.39,-.36,-.274,-.15,0,.15,.274,.36,.39,.396]
- const nose=[front,1.49,1.73,1.89,2,2.09],boot=[tail,(tail+back)*.5,back]
- const bow=(x,y,z,w)=>[x*w,y+(1-x*x)*.037,z]
+ const arch=[-.396,-.39,-.376,-.33,-.26,-.182,-.09,0,.09,.182,.26,.33,.376,.39,.396]
+ // Use identical edge samples for both sides of each seam. Otherwise the
+ // swept corners leave small gaps between the fender and bonnet at grazing angles.
+ const ordered=zs=>zs.sort((a,b)=>a-b)
+ const frontFlank=ordered([right,...arch.map(x=>x+1.365),front,1.84,1.96,2.04,2.09])
+ const rearFlank=ordered([tail,(tail+back)*.5,back,...arch.map(x=>x-1.365),-.79,left])
+ const nose=frontFlank.filter(z=>z>=front),boot=rearFlank.filter(z=>z<=back)
+ const bow=(x,y,z,w)=>[x*w,y+(1-x*x)*(suv?.027:.045),z]
+ const cross=[-1,-.888,-.66,-.36,0,.36,.66,.888,1]
  function deck(z){
-  const [w,y]=section(1,z)[3]
-  return [-1,-.74,-.45,0,.45,.74,1].map(t=>bow(t,y,z,w))
+  const [w,y]=section(1,z)[4]
+  return cross.map(t=>{
+   const p=bow(t,y,z,w)
+   if(!suv&&z>front&&abs(t)<1)p[1]+=.039*Math.exp(-80*(abs(t)-.7)**2)*sin(PI*(z-front)/(2.09-front))
+   return p
+  })
  }
  function rim(s,z,r,y,col){
   for(let i=0;i<16;i++){
@@ -119,37 +138,57 @@ export function car(k,tint,model=['sedan','sedan','suv','coupe','sedan'][k.lib.c
  part('body',()=>{
   B(0,.362,0,1.63,.13,3.68,rubber)
   B(0,.49,-.12,1.65,.076,2.7,0x25262b)
-  // Segmented inner bumper follows the deformation of the outer panels.
-  for(const z of [1.82,tail+.24])for(let i=-2;i<=2;i++)
-   B(i*.297,.424,z,.297,.19,.265,rubber)
+  // The inner liners only need the faces visible through the wheel wells.
+  for(const z of [1.82,tail+.24]){
+   const liner=(h,d)=>cross.map(x=>[.742*x,h,z+d])
+   strip(liner(.424,-.13),liner(.424,.13),rubber)
+   const d=-Math.sign(z)*.13
+   strip(liner(.424,d),liner(.614,d),rubber)
+  }
   for(const zs of [nose,boot])for(let i=1;i<zs.length;i++)strip(deck(zs[i-1]),deck(zs[i]))
   for(const z of [2.09,tail]){
    const points=deck(z)
-   strip(points,points.map(([x])=>[x,.393,z]))
+   const lip=points.map(([x,y],i)=>[x,y-.046,z+Math.sign(z)*.012*(1-cross[i]**2)])
+   strip(points,lip);strip(lip,points.map(([x])=>[x,.383,z]))
    for(const s of pair){
     const side=section(s,z)
-    strip(side,side.map(([x,y])=>[points[s>0?6:0][0],y,z]))
+    strip(side,side.map(([x,y])=>[points[s>0?8:0][0],y,z]))
    }
   }
   const glassTop=(s,z)=>bow(s,roof-.046,z,edge)
   for(const [a,b] of [[front,topFront],[back,topBack]]){
-   const top=[-1,-.74,-.45,0,.45,.74,1].map(s=>glassTop(s,b)),bottom=deck(a)
-   for(let i=1;i<top.length;i++)Q(bottom[i-1],bottom[i],top[i],top[i-1],glass,54)
+   const top=cross.map(s=>glassTop(s,b)),bottom=deck(a)
+   const line=t=>cross.map((s,i)=>{
+    const p=bottom[i].map((x,j)=>x+(top[i][j]-x)*t)
+    p[2]+=Math.sign(a)*(1-s*s)*sin(t*PI)*(suv?.026:.064)
+    return p
+   })
+   const panes=[bottom,line(.068),line(.53),line(.93),top]
+   for(let j=1;j<panes.length;j++){
+    const low=panes[j-1],high=panes[j]
+    for(let i=1;i<top.length;i++){
+     const border=j===1||j===4
+     Q(low[i-1],low[i],high[i],high[i-1],border?rubber:glass,border?0:54,border?.76:.917)
+    }
+   }
    for(const s of pair){
-    const A=section(s,a)[3],D=glassTop(s,b),dz=a>0?-.065:.13
-    paint(A,D,[D[0],D[1],b+dz],[A[0],belt,a+dz])
+    const A=section(s,a)[4],D=glassTop(s,b),dz=a>0?-.091:.13
+    const C=[D[0]+s*.025,D[1],b+dz],E=[A[0]+s*.033,belt,a+dz]
+    paint(A,D,C,E)
+    const i=s<0?0:8,l=line(.01)[i],r=line(.99)[i]
+    paint(l,r,[r[0]-s*.045,r[1]+.009,r[2]+Math.sign(a)*.016],[l[0]-s*.036,l[1]+.009,l[2]+Math.sign(a)*.016])
    }
   }
-  const roofLine=(z,t)=>[-1,-.74,-.45,0,.45,.74,1].map(s=>bow(s,roof-.046+t*(1-s*s),z,edge))
-  const middle=roofLine((topFront+topBack)/2,suv?.01:.069)
-  strip(roofLine(topBack,0),middle);strip(middle,roofLine(topFront,0))
+  const roofLine=t=>cross.map(s=>bow(s,roof-.046+sin(t*PI)*(suv?.016:.066)*(1-s*s),topBack+(topFront-topBack)*t,edge))
+  for(let i=0;i<5;i++)strip(roofLine(i/5),roofLine((i+1)/5))
   for(const s of pair){
-   flank(s,[tail,...arch.map(x=>x-1.365),-.79,left])
-   flank(s,[right,...arch.map(x=>x+1.365),1.84,1.96,2.04,2.09])
+   flank(s,rearFlank)
+   flank(s,frontFlank)
    for(const z of [-1.365,1.365])rim(s,z,.402,.501,suv?rubber:iron)
    const a=s*waist,b=s*edge
-   Q([a,belt,back],[a,belt,left],[b,roof-.046,left],[b,roof-.046,topBack],0x375065,57,1.8)
-   paint([a,belt,back],[a,belt,back+(suv?.111:.291)],[b,roof-.046,topBack+.157],[b,roof-.046,topBack])
+   const pillar=back+(suv?.145:sport?.344:.262)
+   Q([a,belt,pillar],[a,belt,left-.072],[b,roof-.046,left-.072],[b,roof-.046,topBack+.157],0x29485a,57,1.8)
+   paint([a,belt,back],[a,belt,pillar],[b,roof-.046,topBack+.157],[b,roof-.046,topBack])
    Q([a,belt,left-.072],[a,belt,left],[b,roof-.046,left],[b,roof-.046,left-.072],rubber)
    const btm=belt-.055
    Q([a,btm,back],[a,belt+.018,back],[a,belt+.018,left],[a,btm,left],rubber)
@@ -176,16 +215,28 @@ export function car(k,tint,model=['sedan','sedan','suv','coupe','sedan'][k.lib.c
     B(s*.809,roof-.015,-.45,.054,.066,2.22,rubber)
    }else{
     const light=(x,y,z)=>[s*x,beam+y,z]
-    Q(light(.343,-.064,2.101),light(.725,-.06,2.101),light(.748,.081,2.101),light(.36,.038,2.101),iron)
-    Q(light(.352,.007,2.108),light(.742,.062,2.108),light(.739,.033,2.108),light(.414,-.021,2.108),0xecfaff,31)
-    Q(light(.524,-.001,2.11),light(.586,.003,2.11),light(.665,-.05,2.11),light(.622,-.05,2.11),0xebf9ff,31)
+    // Swept lamp, projector and a continuous daytime running light.
+    const lens=[.348,.463,.58,.69,.757]
+    const beamPoint=(i,y,z)=>light(lens[i],y+i*i*(sport?.004:.005),z)
+    for(let i=0;i<4;i++){
+     const line=(h,w,z,col)=>Q(beamPoint(i,h,z),beamPoint(i+1,h,z),beamPoint(i+1,h+w,z),beamPoint(i,h+w,z),col,31)
+     Q(beamPoint(i,-.055,2.11),beamPoint(i+1,-.055,2.11),beamPoint(i+1,.053,2.11),beamPoint(i,.053,2.11),0x17252e)
+     line(.012,.022,2.117,0xd8f4ff)
+     if(i===1||i===2)line(-.034,.021,2.118,0xa4d9ff)
+    }
+    Q(light(.722,.045,2.116),light(.787,.073,2.092),light(.815,.119,2.04),light(.778,.127,2.027),0xe6faff,31)
    }
-   face(s*.565,.425,2.099,.297,suv?.241:.108,rubber)
-   face(s*.565,.456,2.102,.266,.012,aluminium)
+   for(const x of [.472,.62]){
+    face(s*x,.421,2.11,.148,suv?.241:.108,rubber)
+    face(s*x,.453,2.114,.148,.013,aluminium)
+   }
    const h=suv?.52:sport?.709:.78,z=tail-.012
-   face(s*.558,h,z,.361,.117,rubber)
-   face(s*.561,h+.039,z-.004,.317,.048,0xb31320)
-   face(s*.447,h+.014,z-.005,.104,.016,0xffb451,31)
+   for(const x of [.466,.646]){
+    face(s*x,h,z-.008,.18,.117,rubber)
+    face(s*x,h+.023,z-.013,.163,.075,0x991322)
+    face(s*x,h+.066,z-.019,.167,.018,0xff372b,31)
+   }
+   face(s*.447,h+.014,z-.018,.104,.016,0xffb451,31)
    B(s*.562,.357,tail-.03,.193,.077,.092,chrome)
    face(s*.562,.364,tail-.081,.164,.057,rubber)
    for(const z of sport?[-.06]:[-1.05,-.06]){
@@ -213,11 +264,15 @@ export function car(k,tint,model=['sedan','sedan','suv','coupe','sedan'][k.lib.c
   const grille=suv?.68:sport?.395:.438
   face(0,grille,2.098,.661,suv?.433:sport?.218:.32,rubber)
   for(let j=0;j<4;j++)face(0,grille+.03+j*(suv?.105:sport?.05:.081),2.1,.612,.012,aluminium)
-  B(0,.348,2.021,1.553,.069,.193,iron)
-  B(0,.341,tail+.032,1.532,.061,.161,iron)
-  for(const z of [2.116,tail-.038]){
-   face(0,.487,z,.428,.11,0xf3ead9)
-   for(let i=-4;i<=4;i++)face(i*.04,.512,z+Math.sign(z)*.004,.024,.055,iron)
+  for(const z of [2.119,tail-.044]){
+   const d=Math.sign(z)
+   const rim=(y,off)=>cross.map(t=>[.804*t,y,z+off*d])
+   strip(rim(.395,0),rim(.348,.023),rubber)
+   strip(rim(.348,.023),rim(.339,-.158),iron)
+   strip(rim(.395,0),rim(.395,-.101),iron)
+   const plateFace=z>0?k:sub(0,0,PI),u=plate%4*128,v=Math.floor(plate/4)*36
+   plateFace.face(0,.473,abs(z),.487,.133,rubber)
+   plateFace.face(0,.481,abs(z)+.005,.465,.117,0xffffff,59,[u,v,u+128,v+36])
   }
   B(0,.74,.96,1.685,sport?.198:.27,.52,0x242933)
   B(0,.855,.691,1.61,.027,.037,0xa68361)
@@ -248,16 +303,22 @@ export function car(k,tint,model=['sedan','sedan','suv','coupe','sedan'][k.lib.c
   Q([b,roof-.091,left],[b,roof-.029,left],[b,roof-.029,topFront],[b,roof-.091,topFront],iron)
   if(suv)B(s*.973,.732,.235,.017,.056,1.44,rubber)
   Q([a,belt,left],[a,belt,front],[b,roof-.046,topFront],[b,roof-.046,left],0x405a68,57,1.8)
-  Q([a,belt,left],[a,belt+.041,left],[a,belt+.041,front],[a,belt,front],rubber)
+  Q([a,belt,left],[a,belt+.041,left],[a,belt+.041,front-.132],[a,belt,front-.085],rubber)
   Q([a,belt,left],[b,roof-.046,left],[b,roof-.046,left+.045],[a,belt,left+.045],iron)
   B(s*.943,belt-.114,-.291,.038,.036,.202,chrome)
   B(s*.818,.73,.252,.031,.18,1.378,leather)
   B(s*.799,.857,.23,.043,.032,.26,chrome)
-  B(s*.927,belt+.035,.884,.21,.107,.142,tint)
-  B(s*.955,belt+.047,.804,.15,.082,.014,aluminium)
+  B(s*.904,belt+.034,.819,.129,.045,.077,rubber)
+  const mirror=(i,v,d)=>[s*(.991+.113*d*cos(i*PI/6)),belt+.097+.059*d*sin(i*PI/6),.831+v]
+  for(let i=0;i<12;i++){
+   const loop=(a,r,b,t,col)=>strip([mirror(i,a,r),mirror(i+1,a,r)],[mirror(i,b,t),mirror(i+1,b,t)],col)
+   loop(-.035,1,.046,.88);loop(-.035,1,-.042,.8,rubber)
+   const cap=(v,r,d,col,tone)=>lib.tri(k.P(...mirror(i,v,r)),k.P(...mirror(i+1,v,r)),k.P(...mirror(0,d,0)),col,0,tone)
+   cap(.046,.88,.087,tint,.918);cap(-.042,.8,-.042,aluminium,.83)
+  }
  },s*.898,right)
  part('brake',()=>{
-  for(const s of pair)face(s*.561,(suv?.52:sport?.709:.78)+.03,tail+.032,.331,.068,0xff3929,31)
+  for(const s of pair)for(const x of [.466,.646])face(s*x,(suv?.52:sport?.709:.78)+.03,tail+.017,.167,.068,0xff3929,31)
   face(0,belt-.069,tail+.033,.364,.021,0xff3929,31)
  })
  part('needles',()=>{
@@ -276,14 +337,24 @@ export function car(k,tint,model=['sedan','sedan','suv','coupe','sedan'][k.lib.c
  for(const s of pair)for(const t of pair){
   const x=s*.85,z=t*1.365,wheel=sub(x,z,-s*PI/2)
   part('wheel',()=>{
-   const p=(n,offset,r=.343)=>[cos(n*PI/8)*r,.501+sin(n*PI/8)*r,offset]
-   for(let j=0;j<16;j++){
-    wheel.Q(p(j,-.124),p(j+1,-.124),p(j+1,.126),p(j,.126),rubber)
-    wheel.Q(p(j,.126),p(j+1,.126),p(j+1,.126,.216),p(j,.126,.216),rubber)
-    wheel.Q(p(j,.127,.216),p(j+1,.127,.216),p(j+1,.127,.187),p(j,.127,.187),chrome)
-    wheel.Q(p(j,.128,.188),p(j+1,.128,.188),p(j+1,.128,.062),p(j,.128,.062),j%2?iron:aluminium)
+   const p=(n,offset,r)=>[cos(n*PI/12)*r,.501+sin(n*PI/12)*r,offset]
+   const size=suv?.201:sport?.246:.224
+   for(let j=0;j<24;j++){
+    const band=(a,r,b,t,col)=>wheel.Q(p(j,a,r),p(j+1,a,r),p(j+1,b,t),p(j,b,t),col)
+    band(-.12,.343,.093,.343,0x17191d)
+    band(.093,.343,.129,.309,0x27292c)
+    band(.129,.309,.137,size,rubber)
+    band(.137,size,.141,size-.019,sport?0x747e87:chrome)
+    band(.141,size-.019,.089,size-.019,0x464b50)
+    const fan=(depth,r,col)=>lib.tri(wheel.P(...p(j,depth,r)),wheel.P(...p(j+1,depth,r)),wheel.P(0,.501,depth),col,0,.83)
+    fan(.089,size-.019,0x272f35)
+    if(j%(sport?3:suv?4:2)===0){
+     const width=suv?.91:.49
+     wheel.Q(p(j-width,.141,.054),p(j+width,.141,.054),p(j+.65,.136,size-.015),p(j+.08,.136,size-.015),sport?0x89949b:chrome)
+    }
+    fan(.143,.056,iron)
    }
-   wheel.face(0,.435,.132,.132,.132,aluminium)
+   wheel.face(0,.473,.146,.056,.056,aluminium)
   },x,z)
  }
 }

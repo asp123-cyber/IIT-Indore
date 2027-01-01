@@ -1,5 +1,12 @@
 # Changelog
 
+## Campus rendering and vehicles
+
+- Separated overlapping roof, ceiling and floor surfaces. Rebuilt stair treads and joined the coloured canopy at bends.
+- Stabilised lighting and camera height during walks. Added optional reversed depth and Ultra multisampling.
+- Reshaped the three vehicle bodies with curved windscreens, rounded corners, wheel arches, alloy wheels and model-specific lamps.
+- Added a browser test that follows the approach to the Lecture Hall Complex and measures the ceiling across six frames.
+
 ## 28 December 2026 · Pages integration
 
 - Integrated seven suite-based hostel layouts alongside VSB, the five library floors and architectural views.

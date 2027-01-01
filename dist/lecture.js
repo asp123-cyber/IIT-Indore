@@ -64,7 +64,7 @@ function doorway(k,w,id){
   leaf.B(-s*.94,.92,.08,.04,.59,.05,brass)
   leaf.solid(u,0,1.09,.065,2.57)
  }
- k.B(0,2.6,0,2*r,height-2.6,.2,cream)
+ k.B(0,2.6,0,2*r,height-2.618,.2,cream)
  k.B(0,2.57,0,2.36,.09,.24,iron)
  k.face(0,2.75,.116,1.02,.4,0xffffff,25,[51*id,420,51*(id+1),462],1)
  k.B(1.35,1.28,.12,.1,.2,.05,iron)
@@ -116,7 +116,7 @@ function classroom(k,{w,front,back,slope},id){
    }
   }
   solid(u,6.95,span,7.63,.94)
-  const side=sub(s*(w/2-.1),d/2,s*PI/2)
+  const side=sub(s*(w/2-.13),d/2,s*PI/2)
   side.face(0,.04,0,d-.6,1.1,0xd0ad85)
   for(const z of [-3,2.6])side.face(z,1.14,0,.91,2.85,0x9b4142)
   for(const z of [2.25,6,9.75]){
@@ -216,14 +216,14 @@ function deck(k,n){
   k.face(x+1,.19,60,2,3.62,0x90bac9,54)
   B(x,0,60,.084,height,.18,ash)
  }
- for(const y of [0,3.81])B(382,y,60,42,.33,.21,cream)
+ for(const y of [0,3.81])B(382,y,60,42,y?.31:.33,.21,cream)
  B(382,1,60.08,42,.064,.09,ash)
  solid(382,60,42,.18,height)
 }
 function balcony(k,n){
  const {B,solid}=k
  B(384,n?-.18:-.58,99.15,48,n?.18:.58,2.3,stone)
- B(384,-.18,97.91,48,.18,.18,stone)
+ B(384,-.18,97.91,48,.15,.18,stone)
  if(n){
   for(const [x,z,w,a] of [[384,100.24,48,0],[360,99.15,2.3,PI/2],[408,99.15,2.3,PI/2]]){
    const edge=k.sub(x,z,a)
@@ -293,6 +293,8 @@ export function buildLecture(lib){
   lib.interior(false);lib.lod()
  }
  lib.storey()
- k.B(382,roof-.14,72.5,52.46,.5,25.4,cream)
- k.B(384,roof-.14,92.72,48.46,.5,15.66,cream)
+ // The top storey has its own lit ceiling at roof - .14. Start the
+ // structural roof above it and butt the two slabs at the 85 m seam.
+ k.B(382,roof-.10,72.4,52.46,.46,25.2,cream)
+ k.B(384,roof-.10,92.775,48.46,.46,15.55,cream)
 }

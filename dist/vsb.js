@@ -117,8 +117,9 @@ function stairwell(k,n,half){
   }
   for(let i=0;i<10;i++){
    const u=start+tread*i,h=base-s*(i+1)*step
-   floor(u+tread/2,z,tread+.002,width,h,0xded7c9,46,.23,1)
-   floor(u+(s<0?.022:tread-.022),z,.041,width,h+.004,0x45413e)
+   // Inlay the nosing beside the tile, never over a second full tread.
+   floor(u+tread/2-s*.022,z,tread-.044,width,h,0xded7c9,46,.23,1)
+   floor(u+(s<0?.022:tread-.022),z,.044,width,h,0x45413e)
    sub(u,z,pi/2).face(0,Math.min(h,h+s*step),0,width,step,0x766f68)
    // Anchor each post on its tread and terminate at the sloping handrail.
    if(i%2===0||i===9){

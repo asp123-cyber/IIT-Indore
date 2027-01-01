@@ -130,7 +130,8 @@ export function loungeInterior(lib,h,K,openSides=false){
  const {B,C,Q,at,solid,face,sub,floor,plant}=K,width=17.8
  lib.interior(true)
  B(0,.04,-6,width,.598,12,0xe3ddd1)
- B(0,3.91,-6,width,.34,12,0xf4f2ea)
+ // Leave room for the upper lounge tile at 4.25 m.
+ B(0,3.91,-6,width,h.plan?.32:.34,12,0xf4f2ea)
  for(let s of pair){
   const len=openSides?9.4:12,mid=openSides?-4.7:-6
   B(8.83*s,.6,mid,.17,3.37,len);solid(8.83*s,mid,.17,len,4)
