@@ -1,8 +1,13 @@
-// The optional track belongs to this page only. Never send its bytes to a server.
+// The bundled soundtrack is Survival-only. Local overrides stay on the device.
 export function audio(g,$){
  const track=$('gameTrack')||new Audio()
  let url,ctx
  track.loop=true
+ if(!track.src){
+  track.preload='none'
+  track.dataset.title='Horizon (Extended)'
+  track.src=window.campusAssets?'data:audio/mpeg;base64,'+window.campusAssets['horizon.mp3']:'media/horizon.mp3'
+ }
  $('trackName').textContent=track.dataset.title||'Choose music'
  $('trackFile').onchange=e=>{
   const f=e.target.files[0]
