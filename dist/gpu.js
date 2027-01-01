@@ -517,7 +517,7 @@ export function accelerate(canvas,api,world){
   const f=new Float32Array(api.memory.buffer,api.address(-1),world.count*20)
   gl.bindBuffer(gl.ARRAY_BUFFER,terrain.buffer)
   for(const group of terrain.groups)if(owner?owner===group.owner:group[kind]){
-   if(owner?.tracks)group.radius=3300
+   if(owner?.tracks||owner?.actor)group.radius=3300
    if(owner?.pose){group.x=owner.pose.x;group.z=owner.pose.z;group.y=owner.y+1;group.radius=4}
    const {data,source}=group
    let dy=0
@@ -527,7 +527,7 @@ export function accelerate(canvas,api,world){
     dy=max(dy,abs(f[src+1]-group.y))
    }
    if(group.library)group.radius=max(group.normalRadius,dy+group.normalRadius)
-   if(owner?.pose||owner?.tracks){
+   if(owner?.pose||owner?.tracks||owner?.actor){
     const bytes=new Int8Array(data.buffer)
     normals(data,bytes,0,data.length)
     if(group.welds)polish(group.welds,bytes)

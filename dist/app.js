@@ -35,6 +35,12 @@ document.querySelectorAll('[data-i]').forEach(el=>el.innerHTML=icon(el.dataset.i
 music(icon)
 function setup(s){
  const canvas=$('view'),menu=$('lights'),help=$('help'),map=$('atlas'),presets=[['Daylight','sun'],['Golden hour','sunset'],['Twilight','moon']]
+ if(s.match){
+  s.match.controls(canvas)
+  $('loading').hidden=true
+  return
+ }
+ $('survival').onclick=()=>{const url=new URL(location.href);url.search='?mode=survival&v=simrol9';location.href=url.href}
  const charts=atlas(s,icon)
  let active=new Map(),lastDistance
  const quality=$('qualities'),levels=$('levels'),settings=$('graphics')

@@ -16,7 +16,7 @@ references=(d/'references.html').read_text(encoding='utf-8').replace('href="camp
 references=references.replace('<head>','<head><base target="_blank">').replace('url(media/dm-sans.woff2)','local(Arial)').replace('url(media/source-serif-4.woff2)','local(Georgia)')
 source=re.sub(r'<a href="references.html".*?</a><a href="[^"]+"[^>]*>Download source</a>','<button id="refsOpen" style="color:var(--gold)">Reference inventory</button>',source)
 source=source.replace('<div id="loading">','<dialog id="refs" style="width:min(950px,96vw);height:88vh;overflow:hidden"><button class="circle close" onclick="this.parentElement.close()" aria-label="Close references">×</button><iframe title="Sources" style="border:none;width:100%;height:100%" srcdoc="'+html.escape(references,quote=True)+'"></iframe></dialog><div id="loading">')
-data={p.name:encode(p) for p in [d/'render.wasm',d/'campus.json',d/'terrain.bin',*(d/'media').glob('*.jpg')]}
+data={p.name:encode(p) for p in [d/'render.wasm',d/'campus.json',d/'terrain.bin',d/'actors.bin',*(d/'media').glob('*.jpg')]}
 # Keep ES modules (including cycles) intact and use the same dependency graph
 # as Pages. Bare specifiers resolve even when the importing URL is a data URI.
 imports={}

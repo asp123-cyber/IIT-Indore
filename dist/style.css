@@ -285,3 +285,76 @@ body.driving #transport button[aria-pressed=true]{color:var(--gold)}
  #caption{bottom:calc(106px + env(safe-area-inset-bottom));max-width:32%}
  #transport{bottom:calc(82px + env(safe-area-inset-bottom))}
 }
+
+/* Survival has its own controls, leaving Explore and its touch layout intact. */
+#perspective #survival{font-weight:650;padding:5px 13px 5px 6px;border-right:1px solid #ffffff42;gap:7px}
+#survival i{color:var(--gold);width:18px;height:18px}
+.surviving>:not(#game,#view,#touch,#loading,script){display:none!important}
+.surviving #lift,.surviving:not(.inRound) #touch{display:none!important}
+.surviving #view{cursor:crosshair}
+#game{position:fixed;inset:0;pointer-events:none;user-select:none;font:600 14px DM,Arial,sans-serif;--pad:max(19px,env(safe-area-inset-top));--aqua:#83ffe3;--panel:#0b1f23e0;--line:1px solid #dafff62e}
+#game button{pointer-events:auto;touch-action:none}
+#game:not(.playing)>:not(#gCover){visibility:hidden}
+#vitals,#mission,#gActions,#radar,#gHelp,#gPad,#sight,#beacon,#blaster,#hitMark,#hurt{position:absolute}
+#vitals,#mission,#gActions button,#gPad button,#gHelp,#beacon{background:var(--panel);border:var(--line);box-shadow:0 5px 20px #08101524}
+#vitals{top:var(--pad);left:var(--pad);padding:15px 18px;border-radius:18px;width:220px}
+.gTag{display:flex;align-items:center;gap:9px;color:var(--aqua);font-size:11px;letter-spacing:.19em;font-weight:800}
+.pulse{width:7px;height:7px;background:var(--aqua);box-shadow:0 0 12px #63f5c3;border-radius:50%}
+#clock{font-variant-numeric:tabular-nums;letter-spacing:.04em;margin-left:auto;color:#ffffffc4}
+.health,.gStats,#gLegend,.gButtons,#gActions,#gPad{display:flex;gap:10px;align-items:center}
+.health{margin:6px 0}
+.health b{font-size:22px;color:var(--aqua)}
+.health>div{flex:1;background:#ffffff25;border-radius:6px;overflow:hidden;height:7px}
+#life{height:100%;background:var(--aqua);transition:width .18s}
+.gStats{justify-content:space-between;color:#deebe7;font-size:13px}
+#zone{color:#89e2ff}
+#mission,#gHelp,#beacon{left:50%;transform:translateX(-50%);padding:11px 18px;border-radius:30px;white-space:nowrap}
+#mission{top:var(--pad);color:var(--gold)}
+#beacon{top:calc(var(--pad) + 50px);padding:6px 13px;font-size:13px}
+#gHelp{bottom:22px;font-size:13px;color:#e1f5f0}
+#gActions{right:var(--pad);top:var(--pad)}
+#gActions button,#gPad button{width:46px;height:46px;border-radius:50%;font-size:15px}
+#radar{right:var(--pad);bottom:var(--pad);width:145px;height:145px;border:1px solid #d2fffca1;border-radius:50%;box-shadow:0 5px 22px #0003}
+#sight,#hitMark{top:50%;left:50%;transform:translate(-50%,-50%);font-size:39px;color:var(--gold)}
+#sight{width:17px;height:17px;border-radius:50%;border:2px solid #fffe;box-shadow:0 0 3px #000a;display:grid;place-items:center}
+#sight:after{content:'';background:white;border-radius:50%;width:3px;height:3px}
+#sight.locked{border-color:#ff705e;background:#ff635c6e}
+#hurt{inset:0;box-shadow:inset 0 0 110px #fd4937;transition:opacity .13s}
+#blaster{bottom:-3%;left:48%;width:min(49vw,63vh);filter:drop-shadow(0 0 9px #021f2455)}
+#blaster svg{display:block;stroke:none}
+.shot #blaster{transform:translateY(9px)}
+.shot #sight{box-shadow:0 0 19px 12px #6bfff4af}
+#gPad{display:none}
+#gCover{position:absolute;inset:0;pointer-events:auto;display:flex;align-items:center;padding:6vw;background:linear-gradient(90deg,#03161de6,transparent 95%);overflow:auto}
+#gCover article{background:linear-gradient(135deg,#0b262afa,#0c1a20ed);max-width:430px;width:100%;border:var(--line);border-radius:26px;padding:clamp(22px,3.4vw,40px);margin-block:auto;box-shadow:0 24px 90px #0004}
+#gTitle{margin:20px 0 14px;font:500 clamp(36px,4vw,48px)/1.04 var(--serif);letter-spacing:-.04em;white-space:normal}
+#gCopy{white-space:pre-line;font-size:15px;line-height:1.55;font-weight:450;color:#dce7e5;margin:0}
+#gLegend{gap:14px;margin:24px 0;font-size:12px;color:var(--gold)}
+#gLegend span:nth-child(2){color:#ff927f}#gLegend span:last-child{color:var(--aqua)}
+.gButtons button{font-size:14px;border-radius:26px;padding:13px 16px;flex:auto;border:var(--line)}
+#gStart,#gPad #shoot:enabled{background:var(--gold);color:#122629}
+#gPad #shoot:disabled{color:#e2ece7aa}
+@media(max-width:840px),(pointer:coarse){
+ #game{--pad:max(12px,env(safe-area-inset-top))}
+ #gHelp{display:none}
+ #gPad{display:flex;bottom:calc(26px + env(safe-area-inset-bottom));right:20px}
+ #gPad button{width:58px;height:58px;font-size:13px}
+ #gPad #shoot{width:74px;height:74px}
+ #radar{top:calc(var(--pad) + 50px);width:94px;height:94px}
+ #vitals{width:162px;padding:9px 12px}
+ .gStats{font-size:11px}.gTag{font-size:10px}.health{margin:1px 0}
+ #gActions button{width:39px;height:39px}
+ #mission{font-size:12px;padding:9px 12px}
+ #beacon{top:calc(var(--pad) + 41px)}
+ #gCover{padding:16px}
+}
+@media(max-width:580px){
+ #mission{top:calc(var(--pad) + 86px);left:var(--pad);transform:none}
+ #beacon{top:calc(var(--pad) + 126px);left:var(--pad);transform:none}
+ .gButtons button{font-size:13px;padding:12px 8px}
+ #gLegend{gap:9px;font-size:11px}
+}
+@media(max-height:490px){
+ #gCover article{padding:18px 24px;max-width:470px}
+ #gLegend,#gTitle{margin:10px 0}#gCopy{font-size:13px;line-height:1.3}
+}

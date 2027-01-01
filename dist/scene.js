@@ -1,3 +1,4 @@
+import {survival} from './survival.js'
 import {grandstandStep,seatHeight,seatFloor} from './athletics.js'
 import {transport} from './transport.js'
 import {lectureY,lectureStep,lectureSurface,lectureView} from './lecture.js'
@@ -23,8 +24,11 @@ export async function boot(){
   fetch('campus.json').then(t=>t.json()),fetch('terrain.bin').then(t=>t.arrayBuffer())])
  let api=wasm.instance.exports,canvas=$('view'),g,gpu,info={},quality=2,scaleGPU=1,frames=[],then=0
  await textures(api)
- const world=build(api,geo,new Int16Array(dem))
  const query=new URLSearchParams(location.search)
+ const inGame=query.get('mode')==='survival'
+ const actorData=inGame?await fetch('actors.bin?v=simrol9').then(r=>r.arrayBuffer()):null
+ const world=build(api,geo,new Int16Array(dem),actorData)
+ let match
  try{
   const saved=query.get('quality')??localStorage.getItem('simrol-quality')
   if(saved!==null&&/^[0-3]$/.test(saved))quality=Number(saved)
@@ -463,6 +467,7 @@ export async function boot(){
   }
  })
  const action=(now,dt)=>{
+  if(match){match.advance(dt);return}
   if(rides.advance(dt,mode==='walk'&&!tour&&!transition&&!orbit))return
   if(transition){
    let {a,b,t,duration,lift}=transition,p=clamp((now-t)/duration,0,1),m=smooth(p)
@@ -523,7 +528,7 @@ export async function boot(){
   const url=new URL(location.href)
   if(idx===1&&mode==='walk')url.searchParams.set('floor',libraryLevel)
   url.searchParams.set('renderer','wasm');url.searchParams.set('place',idx)
-  url.searchParams.set('mode',area?'area':inRoom(residenceAt(idx),cam)?'room':mode);url.searchParams.set('light',light)
+  url.searchParams.set('mode',inGame?'survival':area?'area':inRoom(residenceAt(idx),cam)?'room':mode);url.searchParams.set('light',light)
   location.replace(url)
  }
  let samples=[],movingLimit=732,lastRipple=0,buffer,stillMotion=false,focal=1,idleInterval=100
@@ -566,6 +571,7 @@ export async function boot(){
   if(mode==='walk'&&(world.inFoyer(cam.x,cam.z)||(world.inSeminar(cam.x,cam.z)&&cam.y<1.85)))reflects=2
   if(idx===1&&mode==='walk'&&abs(cam.y-libraryY(libraryLevel)-1.68)<.02&&inLibrary(...lrc.inverse(cam.x,cam.z)))reflects=2
   if(mode==='walk'&&abs(cam.y-2.32-vsbLevel*rise)<.01&&vsbFloor(...vsb.site.inverse(cam.x,cam.z),vsbLevel))reflects=2
+  if(match)reflects=false
   if(gpu){
    try{
     const result=gpu.frame(eye,quality,light,reduced.matches?0:time,focus,moving,reflects)
@@ -669,6 +675,14 @@ export async function boot(){
  if(isSuite(idx)&&sceneMode!=='room'&&query.has('floor'))visitSuite(+query.get('floor'),query.get('zone')||'common',idx)
  if(sceneMode==='court'||(sceneMode==='shade'&&(idx===9||idx===29)))showFeature(sceneMode)
 
+ if(inGame){
+  mode='walk';idx=24;fov=targetFov=74
+  match=survival(world,cam,keys,stick,owner=>{
+   if(gpu)gpu.refreshMoving(owner)
+   else api.moved(owner.parts[0].begin/20,owner.parts[0].end/20)
+  },disturb)
+  state.match=match;bake()
+ }
  time=performance.now()*.001;paint(false)
  if(gpu){
   canvas.addEventListener('webglcontextlost',recover,{once:true})
