@@ -8,7 +8,12 @@ precision highp sampler2DShadow;
 uniform vec3 eye, rightDir, upDir, forwardDir, sun;
 uniform vec2 slope;
 uniform float seconds, nearClip;
-uniform bool reversed;
+uniform bool reversed,decay;
+uniform float flash;
+float powerGrid(){
+ float flicker=sin(seconds*12.4)+sin(seconds*23.1);
+ return decay&&seconds>0.?1.-.63*smoothstep(1.46,1.95,flicker):1.;
+}
 // With zero-to-one clip space the near plane maps to 1, infinity to 0.
 // Avoid subtracting nearly equal floats along long campus sightlines.
 float projectedDepth(float z){return reversed?nearClip:z*(1.+nearClip/3000.)-2.*nearClip;}
@@ -55,6 +60,13 @@ vec3 sky(vec3 ray,bool disk){
  air+=rim*mix(vec3(.145,.1,.05),vec3(.264,.083,.014),warm)*(1.-density*.58);
  air+=halo*vec3(.49,.263,.073)*(1.-.8*night);
  if(disk)air+=vec3(1.,.87,.59)*(1.-smoothstep(.000109,.000195,1.-align))*(1.-.75*night);
+ if(decay){
+  vec3 storm=mix(vec3(.43,.51,.55),vec3(.075,.14,.22),smoothstep(.0,.58,h));
+  float cloud=sat(.68*density+.49*thick);
+  air=storm*(1.-.58*cloud)+vec3(.13,.17,.21)*pow(align,14.);
+  if(disk)air+=vec3(.72,.86,1.)*(1.-smoothstep(.00018,.00032,1.-align))*(1.-.64*cloud);
+  air+=flash*vec3(.63,.78,.96)*(.46+cloud);
+ }
  return air;
 }`
 const shadow=`
@@ -65,6 +77,11 @@ float pcf(sampler2DShadow map,vec3 uv,float span){
  if(quality>0){
   v=.2*(v+texture(map,uv+vec3(.45,1.,0)*span)+texture(map,uv-vec3(.45,1.,0)*span)
       +texture(map,uv+vec3(1.,-.45,0)*span)+texture(map,uv-vec3(1.,-.45,0)*span));
+ }
+ if(quality>=2){
+  vec3 d=vec3(.89,.31,0.)*span;
+  vec3 e=vec3(-d.y,d.x,0.);
+  v=(5.*v+texture(map,uv+d)+texture(map,uv-d)+texture(map,uv+e)+texture(map,uv-e))/9.;
  }
  return v;
 }
@@ -130,7 +147,18 @@ void main(){
 }`
 const surface=input+atmosphere+shadow+`
 uniform sampler2DArray relief;
-uniform sampler2D pools,reflected;
+uniform sampler2D pools,reflected,weather,waves;
+// Cosine-convolved second order SH, Poly Haven Kloofendal 48d Pure Sky
+// (CC0). The solar disk is clipped before projection to avoid double lighting.
+vec3 irradiance(vec3 n){
+ return vec3(.267,.317,.466)+n.x*vec3(.106,.136,.198)+n.y*vec3(.275,.325,.481)
+  +n.z*vec3(.062,.076,.107)+n.x*n.z*vec3(.049,.058,.080)
+  +n.x*n.y*vec3(.091,.115,.171)+n.y*n.z*vec3(.054,.065,.091)
+  +(n.x*n.x-n.z*n.z)*vec3(.003,.007,.014)+(3.*n.y*n.y-1.)*vec3(.008,.007,.008);
+}
+float patina(vec2 p){
+ return sat((texture(waves,p*.0037).r-.5)*4.1+(texture(waves,p*.019).g-.5)*1.5+.5);
+}
 uniform vec3 carCenter;
 uniform vec2 carAxis;
 uniform vec2 viewport;
@@ -182,6 +210,11 @@ void main(){
    pixel=vec4(.695*mix(vec3(.052,.129,.177),gleam,.25+.59*band),.15+.26*band+.31*edge);
    return;
   }
+  if(decay){
+   float fracture=texture(weather,vec2(pos.x+pos.z,pos.y)*.24).r;
+   gleam+=vec3(.48,.57,.65)*fracture;
+   sheen+=fracture*6.;
+  }
   if(k==57){
    pixel=vec4(mix(color*(light==2?.56:.94),gleam,.075+.19*edge+.08*sheen),(abs(tone-1.8)<.001?.5:.74)+.12*edge);
    return;
@@ -191,7 +224,7 @@ void main(){
  }
  bool leaf=cutout(k),blade=k>=42&&k<=45,wood=k==32,grass=k==1,glass=k==2;
  bool enamel=k==0&&abs(tone-.918)<.0001;
- bool stone=k==0&&!enamel&&color.r>.56;
+ bool stone=k==0&&!enamel&&color.r>.56&&abs(tone-1.21)>.001;
  vec2 st=stone?vec2(pos.x*.23+pos.z*.21,pos.y*.33+pos.z*.064):uv;
  bool signboard=(k>=20&&k<=30&&k!=27)||(k>=37&&k<=40)||k==48||k==53||k==56||k==58;
  vec4 paint=texture(atlas,vec3(st,float(stone?36:clamp(k,0,59))),signboard?-.78:leaf?-.22:.03);
@@ -247,13 +280,58 @@ void main(){
   albedo*=mix(vec3(.76,.87,1.),vec3(1.37,1.12,.88),patchiness);
   albedo=mix(albedo,vec3(.304,.472,.249),smoothstep(90.,1050.,distanceToEye)*.57);
  }
+ float cavity=1.,wet=0.,crack=0.,ivy=0.;
+ bool paved=k==3||k==4||k==15;
+ bool slab=stone||k==46||(k>=16&&k<=19);
+ bool levelFace=n.y>.78;
+ vec2 plane=levelFace?pos.xz:vec2(abs(n.x)>abs(n.z)?pos.z:pos.x,pos.y);
+ if(!mirror&&distanceToEye<225.&&(paved||grass||slab||glass||blade||leaf)){
+  float fade=1.-smoothstep(124.,225.,distanceToEye);
+  float coverage=patina(plane);
+  if(leaf||grass||blade){
+   albedo*=mix(vec3(.81,.91,.79),vec3(1.14,1.02,.83),coverage);
+   if(decay)albedo=mix(albedo,vec3(.28,.245,.15),.41*coverage);
+  }
+  if(slab||paved){
+   float streak=patina(plane*vec2(4.,levelFace?3.:.39));
+   float dirt=(1.-smoothstep(.12,1.4,pos.y))*(.25+streak);
+   albedo*=1.-fade*(.105*coverage+.12*dirt+.048*streak);
+   if(decay)albedo*=1.-fade*(.31*streak+.19*coverage);
+  }
+  if(paved||slab||glass||grass){
+   vec4 marks=texture(weather,plane*.081);
+   if(levelFace&&(paved||grass)){
+    float litter=marks.b*fade*smoothstep(.12,.6,coverage);
+    albedo=mix(albedo,vec3(.52,.32,.095)*(.63+.67*coverage),litter);
+   }
+   if(decay){
+    crack=marks.r*fade;
+    if(glass||inset){
+     crack=texture(weather,plane*.23).r*smoothstep(.26,.68,coverage)*fade;
+     albedo=mix(albedo,vec3(.73,.84,.88),crack);
+    }else if(!grass)albedo*=1.-.85*crack;
+    if(!levelFace&&(slab||glass)){
+     ivy=marks.g*fade*smoothstep(.13,.52,coverage);
+     albedo=mix(albedo,vec3(.105,.21,.059)*(.65+coverage),ivy);
+    }
+    if(levelFace&&(paved||k==46||stone)){
+     wet=smoothstep(.48,.8,coverage)*fade;
+     albedo*=1.-wet*.39;
+     albedo=mix(albedo,vec3(.23,.031,.019),marks.a*fade*.76);
+    }
+   }
+  }
+ }
  if(!metal&&(stone||grass||wood||k==3||k==4||k==15||glass)&&distanceToEye<185.&&!mirror){
   int layer=stone?5:wood?4:grass?0:glass?1:k==3?2:3;
-  vec3 m=texture(relief,vec3(st,float(layer))).rgb;
+  vec4 m=texture(relief,vec3(st,float(layer)));
+  cavity=mix(1.,m.a,.72*(1.-smoothstep(40.,155.,distanceToEye)));
   float fade=1.-smoothstep(92.,185.,distanceToEye);
   n=materialNormal(n,(m.rg-.5)*fade,st);
   rough=mix(rough,m.b,fade);
  }
+ rough=mix(rough,.18,wet);
+ if(wet>.01)n=normalize(mix(n,vec3(0.,1.,0.),wet*.91));
  float night=light==2?1.:0.,gold=light==1?1.:0.;
  float nl=max(dot(n,sun),0.);
  float lit=visibility(pos,n);
@@ -261,6 +339,7 @@ void main(){
  vec3 skyLight=mix(vec3(.22,.34,.52),vec3(.285,.355,.567),gold);
  vec3 bounce=mix(vec3(.254,.208,.155),vec3(.303,.24,.241),gold);
  vec3 ambient=mix(bounce,skyLight,loft);
+ ambient=mix(ambient,irradiance(n)*mix(vec3(.95,.97,1.),vec3(1.18,.95,.81),gold),.43);
  vec3 sunlight=mix(vec3(1.01,.96,.831),vec3(1.37,.944,.536),gold);
  float occlusion=1.;
  if(leaf){
@@ -274,6 +353,7 @@ void main(){
   occlusion=.81+.19*smoothstep(.05,2.7,pos.y);
   if(k==0)occlusion*=.77+.23*smoothstep(.1,.64,n.y+.56);
  }
+ occlusion*=cavity;
  vec3 radiance=albedo*albedo*(ambient*occlusion+sunlight*(nl*lit)*occlusion);
  if(!leaf&&!blade&&!grass&&k!=31&&!mirror)
     radiance+=sunlight*highlight(n,V,rough,glass?.075:.032)*lit;
@@ -296,11 +376,40 @@ void main(){
   vec3 env=sky(refl,true);
   env=mix(vec3(.082,.219,.245)+vec3(.08,.12,.112)*smoothstep(-.23,.03,refl.y),env,smoothstep(-.02,.177,refl.y+.065));
   float frame=smoothstep(.182,.266,paint.g);
-  float strength=(.113+.49*edge+.115*smoothstep(1.,19.,pos.y))*frame;
-  radiance=mix(radiance*vec3(.53,1.27,1.62),env*env*vec3(.31,.72,.99),strength);
+  float strength=(.17+.47*edge+.21*smoothstep(.65,15.,pos.y))*frame;
+  // Dark spandrels, cooler diffuse glass and a reflected horizon.
+  float horizon=exp(-abs(refl.y-.036)*16.);
+  env+=vec3(.08,.11,.13)*horizon;
+  radiance=mix(radiance,vec3(dot(radiance,vec3(.25,.61,.14))),.29);
+  radiance=mix(radiance*vec3(.71,1.19,1.24),env*env*vec3(.48,.76,.91),strength);
  }
+ if(decay&&(glass||inset))radiance=mix(radiance,albedo*albedo*.42,ivy)+crack*vec3(.31,.42,.5);
  if(signboard)radiance=albedo*albedo*(.81+.14*lit);
- if(light==2){
+ if(decay){
+  radiance*=vec3(.223,.335,.455)+vec3(.42,.51,.63)*flash;
+  if(wet>.01){
+   vec3 reflectedClouds=sky(reflect(-V,n),false);
+   radiance=mix(radiance,reflectedClouds*reflectedClouds,wet*(.09+.56*pow5(1.-sat(dot(n,V))))*(.52+.48*lit));
+  }
+  if(pos.y<5.&&k!=31){
+   float lamp=texture(pools,(pos.xz+vec2(940.5,836.5))/2048.).r;
+   radiance+=vec3(1.,.33,.074)*(albedo*albedo+.065)*lamp*powerGrid()*(1.-smoothstep(1.,5.,pos.y));
+  }
+  if(glass||inset){
+   vec2 tile=floor(uv*(glass?vec2(8.):vec2(6.,4.)));
+   float on=fract(sin(dot(tile,vec2(27.3,59.7)))*371.5);
+   if(on>.91){
+    vec2 windowUV=fract(uv*(glass?vec2(8.):vec2(6.,4.)));
+    vec2 border=min(windowUV,1.-windowUV);
+    float falloff=smoothstep(.02,.22,min(border.x,border.y));
+    float blind=.66+.34*smoothstep(.09,.56,fract(windowUV.y*8.));
+    radiance+=vec3(.54,.105,.014)*powerGrid()*smoothstep(.12,.34,paint.g)
+     *(1.-ivy)*falloff*blind*(.28+.72*windowUV.y);
+   }
+  }
+  if(k==31)radiance=mix(color*color,vec3(1.9,.37,.063)*powerGrid(),.73);
+  if(signboard)radiance+=.24*albedo*albedo;
+ }else if(light==2){
   radiance*=vec3(.178,.225,.398);
   bool pane=glass||(k==41&&paint.g<.395)||(k>=16&&k<=19&&paint.g<.395);
   if(pane){
@@ -330,7 +439,7 @@ void main(){
  // Diffuse light from the ceiling panels. A reserved tone range marks indoor surfaces.
  if(!leaf&&!blade&&tone>1.10&&k!=31){
   float fill=(.47+.14*loft)*(.8+.2*smoothstep(.66,1.28,pos.y));
-  radiance+=albedo*albedo*vec3(1.,.92,.83)*fill*(night>.5?.98:.76);
+  radiance+=albedo*albedo*(decay?vec3(.28,.39,.46):vec3(1.,.92,.83))*fill*(night>.5?.98:.76);
  }
  // Nalanda uses a separate interior tone for the stage wash, rows of
  // downlights and the paired sconces on its acoustic walls.
@@ -384,6 +493,17 @@ void main(){
  vec3 air=mix(vec3(.629,.822,.99),vec3(.805,.681,.708),gold);
  if(light==2)air=vec3(.482,.407,.634);
  air+=vec3(.21,.118,.008)*pow(sat(dot(-V,sun)),6.);
+ if(decay){
+  float low=exp(-max(0.,pos.y)*.38);
+  float smoke=.5;
+  if(quality>0&&!mirror){
+   vec2 drift=pos.xz*.0013+seconds*vec2(.0006,.00022);
+   smoke=sat((texture(waves,drift+pos.y*.0019).b-.5)*4.+.5);
+  }
+  float haze=.0048+low*(.002+.013*smoke);
+  fog=1.-exp(-distanceToEye*haze/(1.+abs(eye.y)*.008));
+  air=vec3(.345,.434,.49)+.09*low*smoke+flash*vec3(.27,.31,.42);
+ }
  vec3 result=mix(sqrt(max(radiance,vec3(0.))),air,fog);
  if(k==46&&!mirror&&abs(mirrorY-.3)>.01&&abs(pos.y-mirrorY)<.025){
   vec2 hit=gl_FragCoord.xy/viewport;
@@ -441,7 +561,7 @@ void main(){
  aqua=mix(aqua,sand*vec3(.86,.91,.73),shore*.73);
  float vis=visibility(pos,vec3(0.,1.,0.));
  aqua=(aqua+caustics*vec3(.29,.335,.218))*(.64+.36*vis);
- if(light==2)aqua*=vec3(.37,.46,.62);
+ if(decay)aqua*=vec3(.34,.47,.51);else if(light==2)aqua*=vec3(.37,.46,.62);
  vec3 col=mix(aqua,image*vec3(.964,1.,1.),fresnel);
  float shine=sat(dot(ray,sun));
  float path=pow(shine,102.)*.31+pow(shine,1470.)*1.22;
@@ -538,9 +658,14 @@ void main(){
  vec3 c=antialias(texture(scene,uv).rgb)*occlusion()/.695;
  vec4 lightField=texture(glow,uv);
  c+=lightField.rgb*(light==2?.32:.115)+lightField.a*vec3(.167,.1,.032);
+ // Narkowicz ACES fit in linear light. Keep the dark end legible indoors.
+ vec3 linear=c*c*(decay?1.17:light==2?.98:.86);
+ vec3 film=sqrt(clamp((linear*(2.51*linear+.03))/(linear*(2.43*linear+.59)+.14),0.,1.));
+ c=mix(c,film,vec3(smoothstep(.04,.42,luma(c))*.73));
+ if(decay)c=mix(vec3(luma(c)),c,.81);
  // Filmic shoulder and cool toe, applied after combining both render passes.
  c=max(vec3(0.),(c-.36)*1.073+.36);
- c=mix(vec3(luma(c)),c,1.07);
+ c=mix(vec3(luma(c)),c,.98);
  c+=vec3(.009,.028,.052)*(1.-smoothstep(.07,.47,luma(c)));
  vec3 over=max(vec3(0.),c-.79);
  c=min(c,vec3(.79))+.228*(1.-exp(-over*4.55));
@@ -563,7 +688,7 @@ void main(){
  gl_Position=vec4(dot(p,rightDir)/slope.x,dot(p,upDir)/slope.y,projectedDepth(z),z);
  gl_PointSize=clamp((petal?48.:16.)/max(1.,z),1.42,13.);
  fade=smoothstep(1.5,3.,z)*(1.-smoothstep(10.,19.,length(p)))*(.55+.4*sin(id+t*1.3));
- tint=petal?(a>.5?vec3(1.,.48,.51):vec3(.99,.57,.14)):vec3(1.,.968,.685);
+ tint=decay?vec3(.72,.8,.87):petal?(a>.5?vec3(1.,.48,.51):vec3(.99,.57,.14)):vec3(1.,.968,.685);
  angle=petal?id+t*.72:0.;
 }`
 const motesFS=head+`
@@ -594,7 +719,7 @@ function particleSource(fountain){
     alpha=light==2?.46:.285;
   `:`
     p+=normalize(eye-p)*.39;
-    tint=vec3(1.,.665,.27);alpha=.89;
+    tint=decay?vec3(1.,.34,.07):vec3(1.,.665,.27);alpha=.89*powerGrid();
   `}
   vec3 v=p-eye;float d=dot(forwardDir,v);
   gl_Position=vec4(dot(v,rightDir)/slope.x,dot(v,upDir)/slope.y,projectedDepth(d),d);
