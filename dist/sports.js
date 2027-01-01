@@ -1,3 +1,4 @@
+import {athleticsAtlas,gallerySeat,seatHeight,volley,apron} from './athletics.js'
 import {frame,roomStride,liftSign,signUV} from './layout.js'
 import {kit,chalk,iron} from './fittings.js'
 const hall=frame(-52,-215),blue=0x264e90,red=0xb63547,metal=0xabb5c0,dark=0x1a2636
@@ -84,13 +85,19 @@ function stadiumLights(lib){
   lib.lights.push(k.P(0,23.2,.94))
  }
 }
-const signs=['Sports Complex','Badminton','Gym','Swimming pool','Squash','Basketball','Volleyball','Cricket nets','Athletics','Tennis','Cricket stands']
+const signs=['Sports Complex','Badminton','Gym','Swimming pool','Squash','Basketball','Volleyball','Cricket nets','Running track','Sports approach','Cricket stands',
+ 'Football stand','Hockey stand','Gallery stairs','Open plaza','Pavilion facilities','Football pitch','Hockey field']
 export const sportsViews=[
  [-68,-184,-68,2.7,-209],[-54,-212.6,-42,1.7,-230],[-61,-202,-35,1.2,-202],
- [-95,-188,-117,1,-224],[-29.25,-224,-18,1.5,-224],[-1,-233,-9,1.5,-216],
- [4,-196,-9,1.6,-200],[...practiceSite.at(2,14),...practiceSite.point(0,1.3,-9)],[-119,-343,-66,2,-304],
- [-27,-265,-48,1,-265],[...seat,-73,.85,-109]
-].map((p,i)=>({name:signs[i],p}))
+ [-95,-188,-117,1,-224],[-29.25,-224,-18,1.5,-224],[3,-233,-3,1.5,-216],
+ [...volley.at(-1,14),...volley.point(0,1.55,-9)],[...practiceSite.at(2,14),...practiceSite.point(0,1.3,-9)],[-54,-335,-56,1,-397],
+ [-15,-182,-15,2,-252],[...seat,-73,.85,-109],
+ gallerySeat(-1),gallerySeat(1),[-44,-318,-41,4,-352],[-41,-261,-41,2,-320],
+ [-41,-353,-41,1.55,-374],[-93,-320,-93,1,-385],[-4,-324,-4,1,-390]
+].map((p,i)=>({
+ name:signs[i],p,place:i===7||i===10?12:i===6||i===8||i>10?13:11,
+ eye:i===11||i===12?seatHeight:undefined
+}))
 export function sportsAtlas(g){
  g.save();g.textAlign='center';g.textBaseline='middle'
  signs.slice(0,5).forEach((s,i)=>{
@@ -104,6 +111,7 @@ export function sportsAtlas(g){
   g.fillStyle=j<0||j>=10?'#154c50':'#873334';g.fillRect(x,y,24,16)
   g.font='bold 11px Arial';g.fillStyle='#fff';g.fillText(t,x+12,y+8,20)
  }
+ athleticsAtlas(g)
  g.restore()
 }
 function label(k,i,x,y,z,w,h){k.face(x,y,z,w,h,chalk,30,[0,48*i,512,48*i+48])}
@@ -120,17 +128,17 @@ function net(k,w,h=1.55,drop=.76){
  k.face(0,.17+h,0,w,.047,chalk)
  k.solid(0,0,w,.09,h+.2)
 }
-function court(k,tennis=false){
- const {floor}=k,w=tennis?10.97:6.1,d=tennis?23.77:13.4
- floor(0,0,w+.92,d+.92,.183,tennis?0x466ab2:0x2cb58d)
+function court(k){
+ const {floor}=k,w=6.1,d=13.4
+ floor(0,0,w+.92,d+.92,.183,0x2cb58d)
  for(const s of [-1,1]){
-  for(const x of [w/2,w/2-(tennis?1.37:.46)])floor(s*x,0,.055,d,.195,chalk)
-  for(const z of [d/2,...(tennis?[]:[d/2-.76])])floor(0,s*z,w,.054,.195,chalk)
-  const a=tennis?6.4:1.98
-  floor(0,s*a,tennis?w-2.74:w,.05,.195,chalk)
-  floor(0,s*(tennis?a/2:(d/2+a)/2),.048,tennis?a:d/2-a,.195,chalk)
+  for(const x of [w/2,w/2-.46])floor(s*x,0,.055,d,.195,chalk)
+  for(const z of [d/2,d/2-.76])floor(0,s*z,w,.054,.195,chalk)
+  const a=1.98
+  floor(0,s*a,w,.05,.195,chalk)
+  floor(0,s*(d/2+a)/2,.048,d/2-a,.195,chalk)
  }
- net(k,w+.5,tennis?.99:1.55,tennis?.94:.76)
+ net(k,w+.5)
 }
 function stands(k,n,step,rise,color){
  for(let i=0;i<n;i++){
@@ -385,80 +393,69 @@ function flood(k,x,z){
  for(let i=0;i<4;i++)for(let j=0;j<2;j++)
   k.face(x-1.95+i*.63,16.1+j*.76,z+.1,.54,.64,chalk,31)
 }
-function outdoor(lib){
- const k=kit(lib,frame(-7,-220)),{B,floor,sub,solid}=k
+export function outdoor(lib){
+ lib.lod(440)
+ const k=kit(lib,frame(-3,-220)),{B,floor,solid}=k
  floor(0,0,16,29,.164,0x466585)
  floor(0,0,14.6,.075,.18,chalk)
  for(const s of [-1,1]){
   floor(7.3*s,0,.077,27.2,.18,chalk)
   floor(0,13.6*s,14.6,.07,.18,chalk)
   floor(0,10.8*s,5.1,5.5,.18,0xb45742)
-  lib.band(-7,-220+s*8,0,1.78,.19,.19,0xb45742,0,24)
-  lib.band(-7,-220+s*8,1.78,1.86,.2,.2,chalk,0,24)
-  lib.band(-7,-220+s*12,6.23,6.3,.2,.2,chalk,0,32,s>0?Math.PI:0,s>0?2*Math.PI:Math.PI)
+  lib.band(-3,-220+s*8,0,1.78,.19,.19,0xb45742,0,24)
+  lib.band(-3,-220+s*8,1.78,1.86,.2,.2,chalk,0,24)
+  lib.band(-3,-220+s*12,6.23,6.3,.2,.2,chalk,0,32,s>0?Math.PI:0,s>0?2*Math.PI:Math.PI)
   B(0,.15,s*14,.19,3.48,.2,iron)
   B(0,3.32,s*13,.15,.14,2,iron)
   B(0,3,s*12.12,1.83,1.1,.12,chalk)
-  lib.band(-7,-220+s*11.78,.21,.265,3.19,3.19,red,0,18)
+  lib.band(-3,-220+s*11.78,.21,.265,3.19,3.19,red,0,18)
   solid(0,s*14,.19,.2,3.6)
   flood(k,-7,s*14)
  }
- lib.band(-7,-220,0,1.82,.21,.21,0xb45742,0,28)
- const v=sub(.5,20.5,Math.PI/2)
- v.floor(0,0,12,21,.16,0xc76e45)
+ lib.band(-3,-220,0,1.82,.21,.21,0xb45742,0,28)
+ // A single green volleyball court, east of the walk and south of hockey.
+ const v=kit(lib,volley)
+ lib.quad(...apron.map(([x,z])=>[x,.143,z]),0xd7b987,0,-.92)
+ // Butt the two apron strips against the court so wide shots stay clean.
+ for(const side of [-1,1]){
+  v.floor(side*8.25,0,7.5,36,.18,0x348b5a)
+  v.floor(0,side*13.5,9,9,.18,0x348b5a)
+ }
+ v.floor(0,0,9,18,.18,0x53ae64)
  net(v,10,2.43,1.02)
  for(const s of [-1,1]){
-  v.floor(s*4.5,0,.07,18,.18,chalk)
-  for(const z of [3,9])v.floor(0,s*z,9,.075,.18,chalk)
+  v.floor(s*4.5,0,.13,18,.205,chalk)
+  for(const z of [3,9])v.floor(0,s*z,9,.13,.205,chalk)
+  v.B(s*5,.19,0,.2,1.72,.21,blue)
+  v.B(s*4.5,2.61,0,.035,.82,.035,red)
+  for(let j=0;j<4;j++)v.B(s*4.5,2.61+j*.2,0,.04,.1,.04)
+  flood(v,-13,s*18.4)
+  v.solid(-13,s*18.4,.24,.24,17)
  }
+ v.floor(0,0,9,.13,.205,chalk)
  for(let i=0;i<5;i++)v.face(5.81,.37+i*.4,0,.74,.045,dark)
  for(const x of [5.43,6.19])v.B(x,.16,0,.06,2.37,.06,dark)
  v.B(5.81,2.23,0,.92,.1,.86,blue)
  v.B(5.81,2.28,.4,.9,.68,.07,blue)
- const t=kit(lib,frame(-42,-272,Math.PI/2))
- t.floor(0,0,32,36,.16,0x84ad8a)
- for(const s of [-1,1]){
-  court(t.sub(s*7.6,0,0),true)
-  for(const fence of [t.sub(0,s*17.75,0),t.sub(s*15.8,0,Math.PI/2)]){
-   for(const a of [-1,1]){
-    mesh(fence,a*8.6,0,15.1,.18,3.9,0x185543,40,10)
-    fence.solid(a*8.6,0,15.1,.08,4)
-    for(let j=1;j<=16;j+=3)fence.B(a*j,0,0,.087,4.1,.08,0x194c3f)
-   }
-  }
-  flood(t,14*s,16)
+ v.solid(5.81,0,.92,.86,2.96)
+ // Cricket-side approach between the indoor hall and the outdoor courts.
+ const path=kit(lib,frame(-41,-271))
+ path.floor(26,57,4,64,.157,0xd3c9b6,4)
+ lib.strip(-15,-245,-41,-262,4,.154,0xd3c9b6,4,0,.65)
+ path.floor(0,0,62,22,.15,0xd6cdbb,4)
+ for(const sign of [-1,1]){
+  path.floor(sign*16.8,0,26,19,.16,0xded8c9,4)
+  path.floor(sign*3,0,.19,22,.169,0xae6046)
  }
- // Trackside covered stand, high jump and throwing cage.
- const a=kit(lib,frame(-59,-301,Math.PI))
- for(const offset of [-21,0,21])stands(a.sub(offset,0,0),9,.78,.49,0x699bc2)
- a.B(0,9.7,-3,66,.35,12,0x55748b)
- for(let x=-30;x<=30;x+=6){
-  a.B(x,0,-6,.26,9.72,.26)
-  a.rod([x,6,-6],[x,9.68,1],.16,iron)
- }
- for(const s of [-1,1]){
-  flood(a,42*s,-4)
-  const goal=a.sub(48*s,59,Math.PI/2)
-  for(const edge of [-1,1])goal.B(3.66*edge,.19,0,.12,2.44,.12)
-  goal.B(0,2.63,0,7.44,.12,.12)
- }
- a.floor(57,54,16,31,.18,0xba5242)
- a.B(57,.19,46,6,.77,4,red)
- a.B(57,.96,46,6,.087,4,blue)
- for(const x of [54.7,59.3])a.B(x,.2,43.8,.07,2.4,.07,chalk)
- a.B(57,1.89,43.8,4.6,.056,.06,chalk)
- for(let i=-3;i<=3;i++){
-  const angle=i*.62,c=a.sub(57+4*Math.sin(angle),62+4*Math.cos(angle),-angle)
-  mesh(c,0,0,2.59,0,6.7,dark,8,14)
-  c.B(1.27,0,0,.09,6.8,.09,metal)
-  c.solid(0,0,2.58,.1,6.7)
- }
+ path.floor(0,-32,6,42,.151,0xd3c9b6,4)
+ path.floor(0,-60,15,16,.152,0xd3c9b6,4)
+ lib.lod()
 }
 export function sports(lib){
  lib.obstacles.push([-52,-215,74,46],[-52,-191,18,16],[-7,-215,19,50],[-42,-272,38,33])
  indoor(kit(lib,hall))
  lib.lod(420)
- pool(lib);outdoor(lib)
+ pool(lib)
  lib.lod()
 }
 

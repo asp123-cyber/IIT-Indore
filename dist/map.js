@@ -1,3 +1,4 @@
+import {football,hockey,gallery,volley,apron} from './athletics.js'
 import {vsb,link,wingEnd} from './layout.js'
 import {sportsViews} from './sports.js'
 import {campusRoads,messSite,cafes,halls,parking,walks,residenceAt} from './layout.js'
@@ -25,6 +26,7 @@ export function atlas(s,icon){
  }
  for(let [id,type,p] of campusRoads(geo))poly(p,null,/path|footway/.test(type)?'#92a893':'#90a294',/path|footway/.test(type)?2.2:6)
  for(let [id,name,p] of geo.lots){
+  if(id===1369533497)continue
   let color=/pond|Lake|Pool/.test(name)?'#549da8':/Ground|ground/.test(name)?'#719561':name.includes('Parking')?'#718277':'#dcdac4'
   let mark=Object.values(hostelPins).find(entry=>entry[0]===id)
   if(id===residenceAt(22).id)p=residenceAt(22).site.rect(0,0,37,43)
@@ -36,11 +38,23 @@ export function atlas(s,icon){
   poly(p,mark?mark[1]+'c9':color,'#233528',1.5)
  }
  const surface=(x,z,w,d,c)=>poly([[x,z],[x+w,z],[x+w,z+d],[x,z+d],[x,z]],c,'#e9e9ce',.65)
- surface(-15,-234,16,29,'#547fa4')
- surface(-12.5,-210,12,21,'#c7734a')
- surface(-60,-288,36,32,'#86aa8b')
- surface(-91,-300,64,8,'#536e87')
- for(const z of [-285,-270])surface(-54,z,24,11,'#5179b2')
+ surface(-11,-234,16,29,'#547fa4')
+ poly(apron,'#cfb689')
+ poly(volley.rect(0,0,24,36),'#39805a','#ebdfcd',.6)
+ poly(volley.rect(0,0,9,18),'#479c63','#ffffff',.9)
+ poly([volley.at(-5,0),volley.at(5,0)],null,'#fff',1)
+ poly([[-15,-182],[-15,-245],[-41,-262],[-41,-337]],null,'#dacdb4',4)
+ surface(-72,-282,62,22,'#c8bca8')
+ for(const [r,c] of [[43.2,'#bb5942'],[33.44,'#719561']]){
+  g.beginPath()
+  g.arc(football.x,football.z-42,r,Math.PI,2*Math.PI)
+  g.arc(football.x,football.z+42,r,0,Math.PI)
+  g.closePath();g.fillStyle=c;g.fill();g.strokeStyle='#f4e2cb';g.lineWidth=.9;g.stroke()
+ }
+ poly(football.rect(0,0,64,100),'#599445','#f0f0d0',1)
+ poly(hockey.rect(0,0,52,91.4),'#238b88','#f0f0d0',1)
+ for(const [site,w] of [[football,32],[hockey,26]])poly([site.at(-w,0),site.at(w,0)],null,'#f0f0d0',1)
+ poly(gallery.rect(0,0,15.6,74),'#d8dadf','#536e87',1)
  for(let z=-234;z< -212;z+=8)surface(-54,z,14,6,'#459783')
  poly(messSite.rect(0,-1,51,71),'#dedbc5','#233528',1.5)
  poly(messSite.rect(-33,24,16,32),'#c0bba7','#233528',1.5)
@@ -138,7 +152,7 @@ export function atlas(s,icon){
  const normalize=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f’']/g,'').replace(/[.\s-]+/g,' ').trim()
  function populate(){
   const q=normalize($('filter').value)
-  const aliases=['lake water','lrc library','admin','research','lhc','auditorium','','mess cdf lifts','hostel','hostels','hostels','gym swimming pool squash tennis volleyball basketball','cricket nets','running track high jump football']
+  const aliases=['lake water','lrc library','admin','research','lhc','auditorium','','mess cdf lifts','hostel','hostels','hostels','gym badminton swimming pool squash basketball','cricket nets','running track football stand hockey field volleyball gallery stairs open plaza pavilion facilities washrooms water cooler']
   const results=places.map(([name,tag],i)=>[name,tag,i]).filter(([n,t,i])=>{
    const food=cafes[i-firstCafe],hall=residenceAt(i)
    const words=[n,t,hostelPins[i]?.[2],aliases[i],food&&('food cafe '+food.alias),hall&&('hostel common room '+hall.name+(hall.court?' badminton court':''))].join(' ')
@@ -148,7 +162,7 @@ export function atlas(s,icon){
   $('list').innerHTML=''
   for(let [name,tag,i] of results){
    let b=document.createElement('button');b.setAttribute('aria-current',String(s.idx===i));b.innerHTML='<i>'+icon('pin')+'</i><span>'+name+'<small>'+tag+'</small></span>'
-   const sport=q&&i===11?sportsViews.findIndex(({name})=>normalize(name).includes(q)):-1
+   const sport=q&&[11,12,13].includes(i)?sportsViews.findIndex(({name,place})=>place===i&&normalize(name).includes(q)):-1
    b.onclick=()=>{if(sport>0){map.close();s.visitSport(sport)}else select(i)};b.onmouseenter=()=>{high=i;draw()};b.onmouseleave=()=>{high=-1;draw()}
    $('list').append(b)
   }

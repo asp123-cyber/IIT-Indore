@@ -1,4 +1,5 @@
-import {cricket,cricketFloor} from './sports.js'
+import {athletics} from './athletics.js'
+import {cricket,cricketFloor,outdoor} from './sports.js'
 import {overlaps,tyreTracks} from './mobility.js'
 import {lectureSurface} from './lecture.js'
 import {seminarFloor} from './seminar.js'
@@ -89,6 +90,9 @@ export function build(api,geo,dem){
   if(offsetY)y+=offsetY
   let R=H*.5*width,shade=r()>.55?0xf4f2ea:0xffffff,a=r()*PI
   if(nearRamp(x,z))return
+  // Exclude the new pitches after consuming the seeded planting draws.
+  if(z< -256&&z> -465&&x> -146&&x<27&&(x<9||z< -260-(x-6)*3.5))return
+  if(z< -184&&z>=-256&&x> -18&&x<6)return
   if(x> -71&&x< -39&&z> -192&&z< -166)return
   if(H>2.1&&((x>83&&x<125&&z>-30&&z<-12)||(x>658&&x<686&&z>252&&z<290)||(x>550&&x<579&&z>51&&z<80)||(x>334&&x<370&&z>32&&z<60)))return
   // Roadside rows used to put a tree in front of the gate and shrubs
@@ -388,6 +392,8 @@ export function build(api,geo,dem){
   if(!onRoad(x,z,1.5)&&!onLot(x,z,1.5))tree(x,z,h,k,w)
  }
  // Existing clearings fit the stands and nets. Preserve the seeded groves.
+ outdoor(places)
+ athletics(places)
  cricket(places)
  // Render lake last, over the submerged lawn. Its own projected geometry is skipped in the reflection pass.
  lod(2800)

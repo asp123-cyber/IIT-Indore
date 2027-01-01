@@ -678,19 +678,6 @@ export function architecture(lib,geo){
   band(-73,-109,59.8,60,.152,.152,white)
   plane(-73,-109,4,23,.165,0xd6b878)
   for(let j of [-1,1])for(let i=-1;i<=1;i++)box(-73+i*.13,.16,-109+j*10,.05,.71,.06,white)
-  oval(-59,-360,80,58,.11,0xb85141);oval(-59,-360,71,49,.14,0x72924f)
-  for(let j=0;j<8;j++){
-   let w=79-j*1.13,h=57-j*1.13
-   for(let i=0;i<96;i++){
-    let p=(t,k)=>[-59+(w+k)*cos(t*tau/96),.15,-360+(h+k)*sin(t*tau/96)]
-    quad(p(i,0),p(i+1,0),p(i+1,.15),p(i,.15),white,0,-1)
-   }
-  }
-  plane(-59,-360,96,58,.17,0x699649);band(-59,-360,9,9.27,.2,.2,white)
-  for(let s of [-1,1]){
-   plane(-59+48*s,-360,.2,58,.2,white);plane(-59,-360+29*s,96,.2,.2,white)
-  }
-  plane(-59,-360,.2,58,.2,white)
   for(let [x,z] of [[85,742]]){
    plane(x,z,23,13,.14,0xb8764e);plane(x,z,.15,13,.16,white);band(x,z,1.68,1.77,.17,.17,white)
    for(let j of [-1,1]){plane(x+j*11,z,.15,13,.16,white);plane(x,z+j*6.35,22,.15,.16,white)}

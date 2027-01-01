@@ -1,3 +1,4 @@
+import {grandstandStep,seatHeight,seatFloor} from './athletics.js'
 import {transport} from './transport.js'
 import {lectureY,lectureStep,lectureSurface,lectureView} from './lecture.js'
 import {seminarViews} from './seminar.js'
@@ -131,9 +132,9 @@ export async function boot(){
  function visitSport(n){
   if(!sportsViews[n])return
   vsbLevel=0;suiteLevel=0;deck=0;feature='';mode='walk';sport=n
-  idx=n===8?13:n===7||n===10?12:11
+  idx=sportsViews[n].place;academicIndex=-1
   const [x,z,X,Y,Z]=sportsViews[n].p
-  frameView([x,world.floor(x,z)+(n===10?.87:1.68),z,X,Y,Z],72)
+  frameView([x,sportsViews[n].eye??world.floor(x,z)+(n===10?.87:1.68),z,X,Y,Z],72)
  }
  const campuses=academicSites(geo)
  let academicIndex=-1,academicFloor=0
@@ -326,6 +327,12 @@ export async function boot(){
   }
  }
  function walkTo(x,z){
+  const seated=(sport===11||sport===12)&&cam.y===seatHeight
+  const terrace=grandstandStep(x,z,seated?seatFloor:cam.y-1.68)
+  if(terrace!==undefined){
+   if(terrace!==null){cam.x=x;cam.z=z;cam.y=terrace+1.68}
+   return
+  }
   const surface=lectureSurface(x,z)
   if(academicIndex===5||surface!=null){
    if(surface==null){
@@ -640,7 +647,7 @@ export async function boot(){
  if(idx===4&&query.get('zone')==='parking')visitAcademic(5,0,-3)
  if(idx===1&&query.has('floor'))visitLibrary(+query.get('floor'),query.get('zone'))
  if(idx===1&&query.has('view'))inspectLibrary(query.get('view'))
- if((idx===11||idx===12)&&query.has('sport'))visitSport(Number(query.get('sport')))
+ if((idx>=11&&idx<=13)&&query.has('sport'))visitSport(Number(query.get('sport')))
  if(sceneMode==='dining'&&idx===7)visitDining(clamp(Math.trunc(Number(query.get('floor'))||0),0,5))
  if(sceneMode==='room')visitRoom()
  if(sceneMode==='walk'){

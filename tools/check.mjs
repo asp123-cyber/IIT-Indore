@@ -17,12 +17,12 @@ const hash=x=>createHash('sha256').update(x).digest('hex')
 const rounded=x=>hash(JSON.stringify(x,(k,n)=>typeof n==='number'?Math.round(n*1e6)/1e6:n))
 assert.equal(hash(file('campus.json')),'da7a7d363c59610cd0503485cb1f43f4af80b26419f4789b3c869433a923679c')
 assert.equal(hash(file('terrain.bin')),'581c1b9c7594c15d98a8532bb8e88e2e950ed2cd24040bd271d7c512d6b26117')
-assert.equal(hash(file('places.js').toString().replaceAll('\r','')),'90acac1a4c097f61f77ee60863ba5e0315f8e7220127a66a1cbd802aa3e550ba')
+assert.equal(hash(file('places.js').toString().replaceAll('\r','')),'089c65d4ae7e9ef00dc3d5df18c363d8f90f3c3f6e540153518a1ed63e37ff0a')
 assert.equal(world.meshes.length,30)
 assert.equal(world.instances.length,world.plants)
 assert.ok(!world.clear(47,-33),'Fountain collision')
-assert.equal(rounded(world.instances),'7e6ccdc90b364a4b0a5295fb57d8aa39bacabf58759351ef67511adf85d0c6ad')
-assert.equal(rounded(world.solids),'2d8ffe14325d22cdec11c16f6784e592baca0c0cc3c144a57151243d474a3550')
+assert.equal(rounded(world.instances),'55843f5d28a7098af0c8bbd4ef607f2459f50106fc46c91adfae9950d62d84fe')
+assert.equal(rounded(world.solids),'1b7c87f68a20e5fa908348b20a5f12f79a79e3af012142a004d6ae1193e02d9e')
 import {academicSites,bays,stairCentre,podStep,levelY} from '../dist/academic.js'
 assert.equal(academicSites(geo).length,6)
 assert(!world.clear(384,60)&&!world.clear(410,177),'Closed rear elevations')
@@ -328,6 +328,42 @@ route(...pavilion.at(0,1),...pavilion.at(0,-4.02))
 route(...pavilion.at(0,-4.02),...sportsViews[10].p.slice(0,2))
 for(let i=0;i<12;i++)assert(Math.abs(world.floor(...pavilion.at(0,-.225-.45*i))-(.115+(i+1)*.19))<.001)
 assert(!world.clear(...pavilion.at(14,-5.45)))
+import {gallery,volley,hockey,football,grandstandStep,seatFloor} from '../dist/athletics.js'
+assert(football.x<gallery.x&&gallery.x<volley.x&&volley.z>hockey.z)
+assert(!world.clear(...volley.at(0,0))&&world.clear(...volley.at(0,8)))
+assert(!world.instances.some(([,x,,z])=>Math.abs(x+10)<18&&Math.abs(z+306)<12))
+route(-15,-182,-15,-245)
+route(-15,-245,-41,-262)
+route(-41,-262,-41,-332)
+route(-44,-321,-44,-343)
+route(-44,-343,-41,-343)
+route(-41,-343,-41,-410)
+route(-41,-287,-10,-287)
+route(-10,-287,-15,-305) // Pass beside the referee stand.
+for(const side of [-1,1]){
+ const step=(x,z,h)=>grandstandStep(...gallery.at(x,z),h)
+ let h=.115
+ for(let i=0;i<30;i++){
+  h=step(0,side*(43.02-i*.36),h)
+  assert(Math.abs(h-(.16+.18*(i+1)))<.001,'stadium stair '+i)
+ }
+ assert(Math.abs(step(0,0,h)-5.56)<.001)
+ assert.equal(step(0,33,.115),undefined)
+ assert.equal(step(7,15,h),null)
+ for(let x=0;x<=3.13;x+=.1){
+  h=step(side*x,6,h)
+  assert(h!=null)
+ }
+ assert.equal(h,seatFloor)
+ for(let x=3.13;x>0;x-=.1)h=step(side*x,6,h)
+ for(let i=29;i>=0;i--)h=step(0,side*(43.02-i*.36),h)
+ assert(Math.abs(h-.34)<.001)
+ assert.equal(step(0,43.35*side,h),.16)
+ assert(world.clear(...gallery.at(0,43.75*side)))
+ route(...gallery.at(0,5*side),...gallery.at(4.35*side,5*side))
+ route(...gallery.at(0,-5*side),...gallery.at(4.35*side,-5*side))
+ assert(!world.clear(...gallery.at(4*side,10.57*side)))
+}
 route(-68,-178,-68,-210)
 route(-68,-202,-33,-202)
 route(-95,-210,-59,-210)
@@ -584,7 +620,7 @@ for(const duration of [.61,.99])for(const dir of [-1,1]){
 }
 assert(world.clear(...shade.at(0,0))&&world.ceiling(...shade.at(0,0))>3)
 assert(world.clear(...parking.at(0,0))&&world.ceiling(...parking.at(5.42,0))>3)
-assert.equal(world.solids.length,18874)
+assert.equal(world.solids.length,18915)
 assert(world.count+world.templates<api.triangleCapacity()&&world.templates>30000&&world.plants<40000)
 import {suiteFloors,suiteY,suiteStairHeight,suitePose} from '../dist/suites.js'
 import {suiteFloor} from '../dist/layout.js'

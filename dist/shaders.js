@@ -191,6 +191,33 @@ void main(){
  if(leaf&&paint.a<.395)discard;
  vec3 albedo=color;
  if(k!=31&&!blade&&(k!=0||stone))albedo*=paint.rgb;
+ // Keep painted stripes visible when the geometric lines shrink below a pixel.
+ // These distances are in metres on the athletic surfaces only.
+ if(k==0&&distanceToEye>24.&&pos.z< -288.&&pos.z> -462.&&pos.x<25.&&pos.x> -137.&&pos.y>.12&&pos.y<.24){
+  vec2 p=abs(pos.xz+vec2(93.,376.));
+  float r=length(vec2(p.x,max(p.y-42.,0.)));
+  float d=100.;
+  if(r>=33.44&&r<=43.2){
+   d=abs(fract((r-33.44)/1.22+.5)-.5)*1.22;
+  }else if(p.x<=32.5&&p.y<=50.5){
+   d=min(min(abs(p.x-32.),abs(p.y-50.)),min(p.y,abs(length(p)-9.15)));
+   d=min(d,abs(max(p.x-20.16,33.5-p.y)));
+   d=min(d,abs(max(p.x-9.16,44.5-p.y)));
+   if(p.y<33.5)d=min(d,abs(length(p-vec2(0.,39.))-9.15));
+  }else{
+   p=abs(pos.xz+vec2(4.,376.));
+   if(p.x<=26.5&&p.y<=46.2){
+    d=min(min(abs(p.x-26.),abs(p.y-45.7)),min(p.y,abs(p.y-22.85)));
+    d=min(d,abs(length(vec2(max(p.x-1.83,0.),45.7-p.y))-14.63));
+   }else{
+    p=abs(pos.xz+vec2(10.,306.));
+    if(p.x<=9.25&&p.y<=4.75)d=min(min(abs(p.x-9.),abs(p.y-4.5)),min(p.x,abs(p.x-3.)));
+   }
+  }
+  float width=clamp(distanceToEye*.0019,.1,.55);
+  float ink=(1.-smoothstep(.0,width,d))*smoothstep(24.,85.,distanceToEye);
+  albedo=mix(albedo,vec3(.97),ink*.82);
+ }
  bool inset=k>=16&&k<=19&&paint.g<.395;
  bool metal=k==52||(k==0&&all(lessThan(abs(color-vec3(180.,190.,194.)/255.),vec3(.001))));
  float rough=enamel?.23:glass?.14:inset?.23:metal?.32:k==46?.41:k==51?.48:.69;
