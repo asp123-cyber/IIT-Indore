@@ -176,9 +176,14 @@ function noise(){
  return bytes
 }
 
-export function accelerate(canvas,api,world){
+export function accelerate(canvas,api,world,hardwareOnly=false){
  const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,powerPreference:'high-performance'})
  if(!gl||gl.getParameter(gl.MAX_TEXTURE_SIZE)<4096)throw Error('WebGL2 unavailable')
+ if(hardwareOnly){
+  const ext=gl.getExtension('WEBGL_debug_renderer_info')
+  if(ext&&/SwiftShader|llvmpipe|Software Rasterizer/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)))
+   throw Error('Software GPU detected')
+ }
  const array=gl.TEXTURE_2D_ARRAY,tex=gl.TEXTURE_2D,fb=gl.FRAMEBUFFER
  const clip=gl.getExtension('EXT_clip_control')
  const viewDepth=clip?gl.DEPTH_COMPONENT32F:gl.DEPTH_COMPONENT24

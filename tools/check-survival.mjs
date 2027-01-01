@@ -1,49 +1,65 @@
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import {build} from '../dist/world.js'
-import {createHunt,distance,center,bearing} from '../dist/hunt.js'
+import {actorRig} from '../dist/actors.js'
+import {createHunt,distance,bearing,offset} from '../dist/hunt.js'
 import {vsb} from '../dist/layout.js'
 import {vsbPose} from '../dist/vsb.js'
 const file=name=>fs.readFileSync('dist/'+name)
 const api=(await WebAssembly.instantiate(file('render.wasm'),{})).instance.exports
-const world=build(api,JSON.parse(file('campus.json')),new Int16Array(file('terrain.bin').buffer),new Uint8Array(file('actors.bin')).buffer)
+const world=build(api,JSON.parse(file('campus.json')),new Int16Array(file('terrain.bin').buffer),new Uint8Array(file('actors.bin')).buffer,actorRig)
 assert(world.count+world.templates<api.triangleCapacity())
-let seed=0
-const g=createHunt(world,()=>seed)
-assert.equal(g.enemies.length,5)
-assert.equal(new Set(g.enemies.map(e=>e.speed)).size,2)
-for(const e of g.enemies)assert(g.nav.range(e)>0)
-const first=g.room
-seed=.999;g.restart();assert.notEqual(first,g.room)
+let seed=53
+const g=createHunt(world,()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296))
+console.log({triangles:world.count+world.templates,capacity:api.triangleCapacity(),wasm:api.memory.buffer.byteLength,navigation:g.nav.bytes})
 for(const id of [1,2,3,4,6,7,8,9,11,12,13,14,16,17,18,19]){
  const [x,z]=vsb.site.at(...vsbPose(0,'R'+id))
- assert(g.nav.range({x,z})>0,'Reachable room '+id)
+ assert(g.nav.reachable({x,z}),'Reachable room '+id)
+}
+for(let i=0;i<12;i++){
+ const old=g.zone.final,last=g.enemies[3]
+ g.restart(i%4)
+ assert.equal(g.enemies.length,(i%4+1)*25)
+ assert.equal(g.loot.length,35-i%4*5)
+ assert(distance(old,g.zone.final)>1&&distance(last,g.enemies[3])>1)
+ assert.equal(new Set(g.enemies.map(e=>e.type)).size,4)
+ for(const a of [...g.enemies,...g.loot,g.zone.final])assert(g.nav.reachable(a))
+ for(const x of [-865,1620])for(const z of [-857,1190])assert(distance(g.zone,{x,z})<=g.zone.radius)
+ let prev=g.zone.initial
+ for(let t=0;t<=990;t+=15){
+  const q=g.zone.update(t)
+  assert(distance(q,prev)+q.radius<=prev.radius+1e-6)
+  prev={...q}
+ }
+ assert.equal(g.zone.radius,40)
 }
 g.status='playing'
-for(let i=0;i<600;i++)g.advance(.08,0,0,false,false)
-assert.equal(g.status,'lost')
-g.restart();g.status='playing'
-const p=g.player
-// Reach the weapon through the entrance, corridor and open room door.
-const [u,v]=vsb.site.inverse(g.pickup.x,g.pickup.z)
-for(const [a,b] of [[0,0],[u,0],[u,v]]){
- const [x,z]=vsb.site.at(a,b)
- p.yaw=bearing(p,{x,z})
- for(let i=0;i<120&&distance(p,{x,z})>.15;i++)g.advance(.04,1,0,true,false)
- assert(distance(p,{x,z})<=.15,'Walk to '+[a,b]+' reached '+vsb.site.inverse(p.x,p.z))
-}
-assert(g.armed)
-for(let i=0;i<1100&&g.status==='playing';i++){
- const e=g.enemies.filter(e=>e.hp&&g.nav.sight(p,e)).sort((a,b)=>distance(p,a)-distance(p,b))[0]
- if(e){p.yaw=bearing(p,e);p.pitch=-.08}
- g.advance(.055,0,0,false,true)
-}
-console.log(g.status,g.hp,g.elapsed,g.enemies.map(e=>[e.hp,g.nav.range(e)]))
+const p=g.player,a=g.loot[0]
+p.yaw=bearing(p,a)
+for(let i=0;i<80&&distance(p,a)>1;i++)g.advance(.04,1,0,true)
+g.interact()
+assert.equal(g.weapon.kind,'pulse')
+assert(g.stamina<100)
+g.leap();g.advance(.04);assert(g.jump>0)
+assert(!g.nav.clear({x:115,z:-113}))
+g.damagePlayer(100);assert.equal(g.hp,100)
+g.elapsed=18;g.damagePlayer(10);assert(g.hp<100)
+g.fire();assert.equal(g.weapon.energy,15)
+g.recharge()
+for(let i=0;i<25;i++)g.advance(.05)
+assert.equal(g.weapon.energy,16)
+g.elapsed=991;Object.assign(p,{x:-300,z:400})
+const hp=g.hp
+g.advance(.05);assert(g.hp<hp)
+g.hp=0;g.advance(.05);assert.equal(g.status,'lost')
+g.restart();assert(!g.weapon&&g.hp===100&&g.elapsed===0)
+g.status='playing'
+for(const e of g.enemies.slice(1))g.defeat(e)
+const e=g.enemies[0]
+Object.assign(e,offset(g.player,g.player.yaw,4))
+g.interact()
+Object.assign(g.player,{x:g.loot[0].x,z:g.loot[0].z});g.interact()
+g.player.yaw=bearing(g.player,e)
+for(let i=0;i<100&&g.status==='playing';i++)g.advance(.04,0,0,false,true)
 assert.equal(g.status,'won')
-g.restart();assert.equal(g.hp,100);assert(!g.armed)
-g.status='playing';g.elapsed=280
-assert(distance(center,g.player)<9)
-g.advance(.1,0,0,false,false);assert.equal(g.radius,9)
-Object.assign(g.player,g.pickup)
-g.advance(.1,0,0,false,false);assert(g.hp<100)
 console.log('Survival checks passed')

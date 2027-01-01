@@ -402,3 +402,11 @@ body[data-weather="4"] #view{filter:contrast(.75) saturate(.65) brightness(1.13)
  #context{bottom:calc(var(--bottom) + 52px)}
  #mapToggle{width:76px}
 }
+#blaster{bottom:-3%;left:48%;width:min(49vw,63vh);filter:drop-shadow(0 0 9px #021f2455)}
+#blaster svg{display:block;stroke:none}
+.shot #blaster{transform:translateY(9px)}
+.shot #sight{box-shadow:0 0 19px 12px #6bfff4af}
+#gCover{background-image:linear-gradient(90deg,#050b11a6,#050b1166 35%,transparent 57%),var(--poster)}
+@media(max-width:680px) and (orientation:portrait){
+ #gCover{background-image:linear-gradient(0deg,#060d15f5 23%,#070f19ae 61%,#090f1733),var(--poster)}
+}

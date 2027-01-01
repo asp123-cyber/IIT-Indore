@@ -207,3 +207,15 @@ The V3 photo and video review informed the POD bridges and canopy, LRC, administ
 The first phase covers the main network and exterior landmarks. The model is incomplete. No surveyed heights, interior routes or as-built drawings were available. The 501.42-acre official area and the smaller mapped outline differ. Smaller facilities, paths, utilities, current construction and the full set of water bodies need a field check. The built core is level, gates and residences use repeated elements, and tight flight paths can clip buildings. Earthworks and foliage beyond the main core are illustrative. Use official guidance for actual navigation.
 
 For future updates, verify the entrance island, covered walkway, hostel heights and southern Bose label against dated site plans. Keep the source way IDs and attribution when updating the map. The reference inventory is in `dist/references.html`.
+
+## Campus Survival
+
+On the development branch, run `npm ci` and `npm start`. Open [Survival](http://127.0.0.1:8033/?mode=survival) or choose Survival in Explore. For the public source, select **Choose music** to play a local audio file for this session. It stays in your browser. Music starts on **Start game**. Escape pauses the match and audio. Explore keeps its existing soundtrack and settings.
+
+Start at VSB and walk toward the gold marker. Press E to collect the pulse blaster. Drag to look, hold right mouse to aim and left mouse to fire. R recharges. Switch slots with 1–3. Sprint with Shift, jump with Space, crouch with C, open the map with M and switch cameras with V. F enters and exits vehicles. Use Space to brake, and E to repair with a kit or use a nearby lift. On touch screens, use the stick, swipe to look, tap the weapon to switch and tap the radar for the map.
+
+The initial three minutes are safe from the storm. The blue boundary contracts toward a randomized clearing. The white dashed line shows the next circle. Enemies navigate on the ground floor, while the player can use the campus stairs and lifts. The storm can remove stragglers but leaves a final group for combat. Night and light fog are color treatments of existing lighting presets.
+
+The Survival modules and baked actors load on demand. Automatic selects a conservative quality level and the engine adapts resolution. Use `?mode=survival&renderer=wasm` for software rendering or `?mode=survival&renderer=webgl` to allow WebGL even on software GPUs. The menu uses original AI-generated key art and [Anton](dist/media/anton-OFL.txt). The Kenney motion cache is built by `tools/bake-actors.py`.
+
+Run `npm test`, `npm run test:survival` and `node tools/check-expedition.mjs`. While the server runs, use `node tools/test-game.mjs` and `node tools/test-game.mjs --mobile` with CHROME_BIN set to your Chromium executable. To create a private offline page, use `python tools/package.py --standalone ../campus.html --survival-music /path/to/local.mp3`. Keep that page outside the public checkout.

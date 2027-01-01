@@ -9,8 +9,8 @@ try{
  p.on('console',m=>{if(['error','warning'].includes(m.type()))console.log(m.text().slice(0,180))})
  p.setDefaultTimeout(90000)
  const url=new URL(process.env.SIMROL_URL||'http://127.0.0.1:8033/')
- url.searchParams.set('mode','survival')
- if(mobile)url.searchParams.set('renderer','wasm')
+ if(!process.env.PRIVATE_BUILD)url.searchParams.set('mode','survival')
+ if(mobile&&!process.env.PRIVATE_BUILD)url.searchParams.set('renderer','wasm')
  await p.goto(url.href)
  await p.waitForFunction(()=>window.simrol?.match)
  console.log(await p.evaluate(()=>simrol.info))
@@ -20,6 +20,12 @@ try{
  await p.click('#gStart')
  await p.waitForFunction(()=>simrol.match.game.elapsed>.3)
  await shot('game')
+ if(mobile){
+  assert(await p.locator('#stick').isVisible())
+  await p.tap('#camMode')
+  await p.waitForFunction(()=>simrol.match.game.first)
+ }
+ if(process.env.PRIVATE_BUILD)assert(await p.evaluate(()=>document.getElementById('gameTrack').currentTime>0))
  assert.equal(await p.evaluate(()=>simrol.match.game.enemies.length),100)
  assert(await p.evaluate(()=>document.querySelector('#soundtrack').paused))
  console.log(await p.evaluate(async()=>{

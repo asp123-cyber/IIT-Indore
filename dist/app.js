@@ -32,7 +32,7 @@ const shapes={
 }
 const icon=id=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+shapes[id]+'" '+(id==='play'||id==='pause'?'style="fill:currentColor"':'')+'/></svg>'
 document.querySelectorAll('[data-i]').forEach(el=>el.innerHTML=icon(el.dataset.i))
-if(new URLSearchParams(location.search).get('mode')!=='survival')music(icon)
+if(new URLSearchParams(location.search).get('mode')!=='survival'&&(location.search||!$('gameTrack')))music(icon)
 else{
  document.body.classList.add('surviving')
  $('primer').hidden=true

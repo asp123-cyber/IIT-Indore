@@ -24,7 +24,7 @@ export async function boot(){
  let api=wasm.instance.exports,canvas=$('view'),g,gpu,info={},quality=2,scaleGPU=1,frames=[],then=0
  await textures(api)
  const query=new URLSearchParams(location.search)
- const inGame=query.get('mode')==='survival'
+ const inGame=query.get('mode')==='survival'||(!location.search&&!!$('gameTrack'))
  const [actorData,actors,game]=inGame?await Promise.all([
   fetch('actors.bin?v=simrol10').then(r=>r.arrayBuffer()),import('./actors.js'),import('./survival.js')
  ]):[]
@@ -38,7 +38,7 @@ export async function boot(){
  if(query.get('renderer')!=='wasm'){
   const candidate=canvas.cloneNode()
   try{
-   gpu=accelerate(candidate,api,world)
+   gpu=accelerate(candidate,api,world,inGame&&query.get('renderer')!=='webgl')
    canvas.replaceWith(candidate);canvas=candidate
   }catch(e){console.warn('Using software rendering',e.message)}
  }
@@ -687,7 +687,9 @@ export async function boot(){
   match=game.survival(world,cam,keys,stick,refresh,disturb,state)
   state.match=match;bake()
  }
- time=performance.now()*.001;paint(false)
+ time=performance.now()*.001
+ if(inGame)info={renderer:gpu?'WebGL2':'WASM',quality}
+ else paint(false)
  if(gpu){
   canvas.addEventListener('webglcontextlost',recover,{once:true})
   const err=gpu.gl.getError()
