@@ -131,9 +131,9 @@ export async function boot(){
  function visitSport(n){
   if(!sportsViews[n])return
   vsbLevel=0;suiteLevel=0;deck=0;feature='';mode='walk';sport=n
-  idx=n===8?13:n===7?12:11
+  idx=n===8?13:n===7||n===10?12:11
   const [x,z,X,Y,Z]=sportsViews[n].p
-  frameView([x,world.floor(x,z)+1.68,z,X,Y,Z],72)
+  frameView([x,world.floor(x,z)+(n===10?.87:1.68),z,X,Y,Z],72)
  }
  const campuses=academicSites(geo)
  let academicIndex=-1,academicFloor=0
@@ -425,6 +425,7 @@ export async function boot(){
  }
  function travel(dx,dz,dh){
   if(mode==='walk'){
+   if(!dx&&!dz)return
    const n=Math.ceil(hypot(dx,dz)/.23)||1
    for(let j=0;j<n;j++){
     walkTo(cam.x+dx/n,cam.z)
@@ -639,7 +640,7 @@ export async function boot(){
  if(idx===4&&query.get('zone')==='parking')visitAcademic(5,0,-3)
  if(idx===1&&query.has('floor'))visitLibrary(+query.get('floor'),query.get('zone'))
  if(idx===1&&query.has('view'))inspectLibrary(query.get('view'))
- if(idx===11&&query.has('sport'))visitSport(Number(query.get('sport')))
+ if((idx===11||idx===12)&&query.has('sport'))visitSport(Number(query.get('sport')))
  if(sceneMode==='dining'&&idx===7)visitDining(clamp(Math.trunc(Number(query.get('floor'))||0),0,5))
  if(sceneMode==='room')visitRoom()
  if(sceneMode==='walk'){

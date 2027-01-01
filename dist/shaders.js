@@ -279,6 +279,11 @@ void main(){
       (.44+.47*rand)*smoothstep(.105,.31,paint.g)*edge*shade;
   }
   if(pos.y<5.&&k!=31){
+   // Four banks of cool floodlights illuminate the pitch and outfield.
+   vec2 field=abs(pos.xz-vec2(-73.,-109.));
+   float reach=1.-smoothstep(60.,71.,length(field));
+   vec2 beam=(field-vec2(29.,24.))/33.;
+   radiance+=albedo*albedo*vec3(.77,.87,1.)*reach*(.52+.42*exp(-dot(beam,beam)));
    vec2 uvPool=(pos.xz+vec2(940.5,836.5))/2048.;
    float pool=texture(pools,uvPool).r*(1.-smoothstep(1.,5.,pos.y));
    radiance+=vec3(.89,.51,.17)*(albedo*albedo+.027)*pool;

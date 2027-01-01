@@ -1,3 +1,4 @@
+import {cricket,cricketFloor} from './sports.js'
 import {overlaps,tyreTracks} from './mobility.js'
 import {lectureSurface} from './lecture.js'
 import {seminarFloor} from './seminar.js'
@@ -259,7 +260,7 @@ export function build(api,geo,dem){
   movers.push(part)
   return part
  }
- const places={record,elevators,cars,base:()=>offsetY,doorLeaf,foyer,keyboards,libraryMark,storey:(n=null,y=0)=>{layer=n;offsetY=y},tri,quad,box,cyl,beam,plane,wall,strip,lamp,lod,tree,collider,band,ground,obstacles,roofs,interior:v=>room=v}
+ const places={record,lights,elevators,cars,base:()=>offsetY,doorLeaf,foyer,keyboards,libraryMark,storey:(n=null,y=0)=>{layer=n;offsetY=y},tri,quad,box,cyl,beam,plane,wall,strip,lamp,lod,tree,collider,band,ground,obstacles,roofs,interior:v=>room=v}
  architecture(places,geo)
  dining(places)
  function onLot(x,z,pad=0,level=0){
@@ -386,6 +387,8 @@ export function build(api,geo,dem){
   [182,-79,11,5,1.16],[129,-46,9,10,1.06],[103,-48,7,9,1.1],[162,-65,8,10,.86]]){
   if(!onRoad(x,z,1.5)&&!onLot(x,z,1.5))tree(x,z,h,k,w)
  }
+ // Existing clearings fit the stands and nets. Preserve the seeded groves.
+ cricket(places)
  // Render lake last, over the submerged lawn. Its own projected geometry is skipped in the reflection pass.
  lod(2800)
  for(let j=0;j<160;j++){
@@ -398,6 +401,8 @@ export function build(api,geo,dem){
  nursery(api,tri,quad,()=>cursor/20,random,meshes)
  if(cursor>F.length)throw Error('Geometry budget exceeded')
  const floor=(x,z)=>{
+  const tier=cricketFloor(x,z)
+  if(tier!=null)return tier
   const lecture=lectureSurface(x,z)
   if(lecture!=null)return lecture
   if(inSeminar(x,z))return seminarFloor(x,z)??.165

@@ -1,12 +1,95 @@
 import {frame,roomStride,liftSign,signUV} from './layout.js'
 import {kit,chalk,iron} from './fittings.js'
 const hall=frame(-52,-215),blue=0x264e90,red=0xb63547,metal=0xabb5c0,dark=0x1a2636
-const signs=['Sports Complex','Badminton','Gym','Swimming pool','Squash','Basketball','Volleyball','Cricket nets','Athletics','Tennis']
+// Local +Z faces the wicket. Two short steps fit each full seating tier.
+export const pavilion=frame(-44,-168.8,.46)
+const practiceSite=frame(-5.1,-119),tiers=6,tread=.9,riser=.38,half=12
+const seat=pavilion.at(3,-4.02)
+export const masts=[[-125,-152],[-21,-152],[-125,-66],[-21,-66]]
+export function cricketFloor(x,z){
+ if(x< -58||x> -27||z< -182||z> -161)return
+ const [u,v]=pavilion.inverse(x,z)
+ if(Math.abs(u)>half||v>0||v< -tiers*tread)return
+ const split=Math.abs(u)<1?2:1
+ return .115+Math.min(tiers*split,1+Math.floor(-v*split/tread))*riser/split
+}
+function terraces(lib){
+ const k=kit(lib,pavilion),{B,Q,face,floor,rod,solid}=k
+ const concrete=0xc8c7b9,green=0x276551
+ const rear=-tiers*tread,top=.115+tiers*riser
+ function step(x,w,z,d,y,h,c){
+  face(x,y-h,z,w,h,c)
+  floor(x,z-d/2,w,d,y,concrete)
+  floor(x,z-.042,w,.08,y+.006,0xf4e6be)
+ }
+ for(let i=0;i<tiers;i++){
+  const z=-i*tread,y=.115+(i+1)*riser
+  for(const s of [-1,1]){
+   step(s*6.5,11,z,tread,y,riser,green)
+   floor(s*6.5,z-.305,10.96,.42,y+.009,i%2?0x388069:0x347660)
+   for(const x of [s,s*half]){
+    const low=x===s?y-riser/2:0,end=x===s?z-tread/2:z-tread
+    Q([x,low,z],[x,y,z],[x,y,end],[x,low,end],concrete)
+   }
+  }
+  step(0,2,z,tread/2,y-riser/2,riser/2,0x868f8a)
+  step(0,2,z-tread/2,tread/2,y,riser/2,0x868f8a)
+ }
+ face(0,0,rear,24,top,concrete)
+ solid(0,rear,24,.1,top+1)
+ for(let x=-12;x<=12;x+=2)B(x,top,rear,.065,1.07,.065,iron)
+ for(const h of [.37,.71,1.04])B(0,top+h,rear,24,.055,.055,iron)
+ for(const x of [-half,half]){
+  solid(x,rear/2,.09,-rear,top+1)
+  for(let i=0;i<tiers;i++)B(x,.115+i*riser,-i*tread,.064,1.12,.064,iron)
+  for(const h of [.65,1.16])rod([x,h,0],[x,h+top-.115,rear],.06,iron)
+ }
+ lib.roofs.push({frame:pavilion,w:24,d:-2*rear,h:top})
+ // Weatherproof distribution cabinet, cable entries and paired access panels.
+ const c=kit(lib,frame(...pavilion.at(14,-5.45),pavilion.a))
+ c.B(0,.04,0,2.42,.3,1.52,concrete)
+ c.B(0,.34,0,2.08,2.05,1.13,0xb99235)
+ c.B(0,2.39,0,2.24,.13,1.29,iron)
+ c.solid(0,0,2.42,1.52,2.52)
+ for(const s of [-1,1]){
+  c.face(s*.51,.4,.575,.98,1.92,0xe9bf55)
+  c.B(s*.11,1.11,.605,.036,.32,.048,iron)
+  c.face(s*.51,1.55,.595,.55,.31,dark)
+  for(let i=0;i<5;i++)c.face(s*.51,.57+i*.065,.595,.67,.025,iron)
+  c.C(s*1.09,.3,0,.044,1.61,iron)
+  c.B(s*1.06,1.86,0,.15,.085,.09,iron)
+ }
+}
+function stadiumLights(lib){
+ for(const [x,z] of masts){
+  const k=kit(lib,frame(x,z,Math.atan2(x+73,-109-z)))
+  k.B(0,0,0,1.65,.63,1.65,0xc3bdae)
+  k.solid(0,0,1.65,1.65,26)
+  k.C(0,.63,0,.33,7,iron,12)
+  k.C(0,7.63,0,.225,15,metal,12)
+  k.B(0,21.2,0,5.85,.18,1.42,iron)
+  for(const s of [-1,1]){
+   k.rod([0,19.3,0],[s*2.62,21.2,0],.14,iron)
+   k.B(s*2.45,21.37,0,.11,3.63,.11,iron)
+  }
+  // Raked LED banks face down towards the oval.
+  const point=(u,v,d)=>[u,21.52+v*.93-d*.37,v*.37+d*.93]
+  const panel=(u,v,w,h,d,col,id)=>k.Q(point(u,v,d),point(u+w,v,d),point(u+w,v+h,d),point(u,v+h,d),col,id)
+  panel(-2.91,0,5.82,3.75,0,dark,0)
+  for(let j=0;j<4;j++)for(let i=0;i<6;i++){
+   const u=-2.79+i*.94,v=.1+j*.9
+   panel(u,v,.84,.82,.05,metal,0)
+   panel(u+.06,v+.07,.72,.68,.082,0xfff9e3,31)
+  }
+  lib.lights.push(k.P(0,23.2,.94))
+ }
+}
+const signs=['Sports Complex','Badminton','Gym','Swimming pool','Squash','Basketball','Volleyball','Cricket nets','Athletics','Tennis','Cricket stands']
 export const sportsViews=[
  [-68,-184,-68,2.7,-209],[-54,-212.6,-42,1.7,-230],[-61,-202,-35,1.2,-202],
  [-95,-188,-117,1,-224],[-29.25,-224,-18,1.5,-224],[-1,-233,-9,1.5,-216],
- [4,-196,-9,1.6,-200],[-79,-153,-104,1.3,-153],[-119,-343,-66,2,-304],
- [-27,-265,-48,1,-265]
+ [4,-196,-9,1.6,-200],[...practiceSite.at(2,14),...practiceSite.point(0,1.3,-9)],[-119,-343,-66,2,-304],
+ [-27,-265,-48,1,-265],[...seat,-73,.85,-109]
 ].map((p,i)=>({name:signs[i],p}))
 export function sportsAtlas(g){
  g.save();g.textAlign='center';g.textBaseline='middle'
@@ -332,16 +415,6 @@ function outdoor(lib){
  for(const x of [5.43,6.19])v.B(x,.16,0,.06,2.37,.06,dark)
  v.B(5.81,2.23,0,.92,.1,.86,blue)
  v.B(5.81,2.28,.4,.9,.68,.07,blue)
- const practice=kit(lib,frame(-94,-155,-Math.PI/2))
- practice.floor(0,0,9,20,.17,0x708757)
- for(const x of [-4,0,4]){
-  const side=practice.sub(x,0,Math.PI/2)
-  mesh(side,0,0,20,0,4,0x194e39,45,10)
-  side.solid(0,0,20,.08,4)
-  for(let i=-10;i<=10;i+=5)side.B(i,0,0,.078,4,.078,iron)
- }
- mesh(practice,0,-10,8,0,4,0x174537,26,10)
- for(const s of [-1,1])practice.floor(2*s,0,2.6,19,.18,0xb8a278)
  const t=kit(lib,frame(-42,-272,Math.PI/2))
  t.floor(0,0,32,36,.16,0x84ad8a)
  for(const s of [-1,1]){
@@ -386,5 +459,27 @@ export function sports(lib){
  indoor(kit(lib,hall))
  lib.lod(420)
  pool(lib);outdoor(lib)
+ lib.lod()
+}
+
+export function cricket(lib){
+ lib.lod(500)
+ terraces(lib);stadiumLights(lib)
+ const practice=kit(lib,practiceSite)
+ practice.floor(0,0,9,20,.17,0x708757)
+ for(const x of [-4,0,4]){
+  const side=practice.sub(x,0,Math.PI/2)
+  mesh(side,0,0,20,0,4,0x194e39,45,10)
+  side.solid(0,0,20,.08,4)
+  for(let i=-10;i<=10;i+=5)side.B(i,0,0,.078,4,.078,iron)
+ }
+ mesh(practice,0,-10,8,0,4,0x174537,26,10)
+ practice.solid(0,-10,8,.08,4)
+ for(const s of [-1,1]){
+  practice.floor(2*s,0,2.6,19,.18,0xb8a278)
+  for(const z of [-8,-6.8,8])practice.floor(2*s,z,2.53,.06,.19,chalk)
+  for(const x of [-.13,0,.13])practice.B(2*s+x,.19,-8,.046,.71,.046,chalk)
+  practice.B(2*s,.9,-8,.32,.034,.04,chalk)
+ }
  lib.lod()
 }
