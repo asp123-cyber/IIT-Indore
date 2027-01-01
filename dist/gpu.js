@@ -130,7 +130,7 @@ function draws(groups,cam,view,tx,ty,shadow,mirror){
  const mx=sqrt(1+tx*tx),my=sqrt(1+ty*ty),list=[]
  const [cx,cy,cz]=view.eye
  for(let g of groups){
-  if(g.water||g.glazing)continue
+  if(g.water||g.glazing||g.owner?.hidden)continue
   const x=g.x-cx,y=g.y-cy,z=g.z-cz,r=g.radius
   if(shadow){
    if(g.land||g.owner?.speed||abs(x)>shadow+r+120||abs(z)>shadow+r+120)continue
@@ -332,6 +332,14 @@ export function accelerate(canvas,api,world){
   m.vertices=null
  }
  const terrain=chunks(api,world),plants=groves(world,api)
+ // Survival can have many small moving meshes. Use a direct lookup rather
+ // than scanning the campus batches once per character on each frame.
+ const animated=new Map()
+ if(world.actors)for(const group of terrain.groups)if(group.owner?.actor){
+  if(!animated.has(group.owner))animated.set(group.owner,[])
+  animated.get(group.owner).push(group)
+  group.colors=new Uint32Array(group.data.buffer)
+ }
  const first=new Int32Array(terrain.groups.length),counts=new Int32Array(first.length)
  const glazing=terrain.groups.filter(g=>g.glazing)
  const lake=terrain.groups.find(g=>g.water)
@@ -477,7 +485,7 @@ export function accelerate(canvas,api,world){
   if(glazing.length){
    gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false)
    use('terrain',common);gl.bindVertexArray(terrain.vao)
-   for(const panes of glazing)if(hypot(cam.x-panes.x,cam.z-panes.z)<500){
+   for(const panes of glazing)if(!panes.owner?.hidden&&hypot(cam.x-panes.x,cam.z-panes.z)<500){
     gl.drawArrays(gl.TRIANGLES,panes.first,panes.count);counters.triangles+=panes.count/3
    }
    gl.depthMask(true);gl.disable(gl.BLEND)
@@ -512,18 +520,25 @@ export function accelerate(canvas,api,world){
   return snapshot
  }
  if(gl.getError()!==gl.NO_ERROR)throw Error('GPU resources unavailable')
+ const f=new Float32Array(api.memory.buffer,api.address(-1),world.count*20)
+ const u=new Uint32Array(f.buffer,f.byteOffset,f.length)
  // Only upload geometry that moved.
  function refresh(kind,owner){
-  const f=new Float32Array(api.memory.buffer,api.address(-1),world.count*20)
+  if(owner?.hidden)return
   gl.bindBuffer(gl.ARRAY_BUFFER,terrain.buffer)
-  for(const group of terrain.groups)if(owner?owner===group.owner:group[kind]){
-   if(owner?.tracks||owner?.actor)group.radius=3300
+  const groups=owner?.actor?animated.get(owner):terrain.groups
+  for(const group of groups)if(owner?owner===group.owner:group[kind]){
+   if(owner?.tracks)group.radius=3300
+   if(owner?.actor){
+    group.x=owner.x;group.y=owner.y;group.z=owner.z;group.radius=owner.radius
+   }
    if(owner?.pose){group.x=owner.pose.x;group.z=owner.pose.z;group.y=owner.y+1;group.radius=4}
    const {data,source}=group
    let dy=0
    for(let j=0;j<source.length;j++)for(let i=0;i<3;i++){
     const src=source[j]+i*5,dst=(j*3+i)*stride
     data[dst]=f[src];data[dst+1]=f[src+1];data[dst+2]=f[src+2]
+    if(group.colors)group.colors[dst+5]=(group.colors[dst+5]&0xff000000)|u[source[j]+15]
     dy=max(dy,abs(f[src+1]-group.y))
    }
    if(group.library)group.radius=max(group.normalRadius,dy+group.normalRadius)

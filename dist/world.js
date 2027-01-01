@@ -1,4 +1,3 @@
-import {actorRig} from './actors.js'
 import {athletics} from './athletics.js'
 import {cricket,cricketFloor,outdoor} from './sports.js'
 import {overlaps,tyreTracks} from './mobility.js'
@@ -20,7 +19,7 @@ export function inside(x,z,p){
   if((b>z)!=(d>z)&&x<(c-a)*(z-b)/(d-b)+a)hit=!hit
  }return hit
 }
-export function build(api,geo,dem,actorData){
+export function build(api,geo,dem,actorData,actorRig){
  const r=random(),offset=api.address(-1),F=new Float32Array(api.memory.buffer,offset,api.triangleCapacity()*20),I=new Uint32Array(F.buffer,offset,F.length)
  let plants=0,cursor=0,limit=2600,start=0
  const roofs=[],solids=[],obstacles=[],routes=[],instances=[],meshes=[],lights=[]
@@ -262,6 +261,8 @@ export function build(api,geo,dem,actorData){
   const part={owner,begin,end,source,write:(i,x,y,z)=>{
    F[begin+i]=x;F[begin+i+1]=y;F[begin+i+2]=z
   }}
+  // Pooled characters and loot reuse their triangle ranges across skins.
+  if(owner.actor)part.tint=(face,col)=>{I[begin+face*20+15]=col>>16|col&65280|(col&255)<<16}
   movers.push(part)
   return part
  }
@@ -465,5 +466,6 @@ export function build(api,geo,dem,actorData){
    if(abs(a*o.c+b*o.s)<o.w+1.5&&abs(b*o.c-a*o.s)<o.d+1.5)height=max(height,o.h)
   }return height
  }
- return {actors,tracks,fits,movers,elevators,cars,leaves,slideDoors,inFoyer,inSeminar,keyboards,ranges,count,plants,meshes,instances,lights,fountain,templates:cursor/20-count,ground,floor,clear,ceiling,solids}
+ const nearPosts=(x,z)=>posts.get(cellKey(cell(x),cell(z)))
+ return {geo,localSolids,nearPosts,actors,tracks,fits,movers,elevators,cars,leaves,slideDoors,inFoyer,inSeminar,keyboards,ranges,count,plants,meshes,instances,lights,fountain,templates:cursor/20-count,ground,floor,clear,ceiling,solids}
 }

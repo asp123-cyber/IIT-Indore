@@ -16,7 +16,7 @@ export function revs(car,throttle,boost,gear){
 
 export function motor(){
  let ctx,mix,engine,exhaust,squeal,road,intake,noise,tone,muted=false,running=false
- let gear=0,shiftUntil=0,hitAt=-1,idling=false
+ let gear=0,shiftUntil=0,hitAt=-1,idling=false,gain=1
  function level(node,value,time=.055){
   node.gain.setTargetAtTime(value,ctx.currentTime,time)
  }
@@ -58,7 +58,7 @@ export function motor(){
   intake=hiss(360,1.1);road=hiss(700,.71);squeal=hiss(1250,10)
   document.addEventListener('visibilitychange',volume)
  }
- function volume(){if(ctx)level(mix,muted||document.hidden?0:.71,.02)}
+ function volume(){if(ctx)level(mix,muted||document.hidden?0:.71*gain,.02)}
  function start(){
   if(!window.AudioContext)return
   if(!ctx)init()
@@ -109,5 +109,6 @@ export function motor(){
    src.start();src.stop(now+.9);src.onended=()=>g.disconnect()
   }
  }
- return {start,update,hit,stop,get muted(){return muted},toggle(){muted=!muted;volume()}}
+ return {start,update,hit,stop,get muted(){return muted},toggle(){muted=!muted;volume()},
+  setVolume(value){if(gain!==value){gain=value;volume()}}}
 }

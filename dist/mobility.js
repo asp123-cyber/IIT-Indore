@@ -407,7 +407,7 @@ export function overlaps(p,x,z,c,s,w,d){
 }
 // Grip recovers gradually after releasing the handbrake. Keep the chassis
 // heading separate from the direction the rear tyres are travelling.
-export function drive(car,throttle,turn,brake,dt,world,boost=false){
+export function drive(car,throttle,turn,brake,dt,world,boost=false,onStep){
  if(car.stalled)return false
  const old=car.speed,speed=abs(old)
  const lights=brake||throttle*old<0
@@ -450,6 +450,7 @@ export function drive(car,throttle,turn,brake,dt,world,boost=false){
     side=l?1:-1;normal=slope
     car.pose=l?left:right
     car.y=world.ground(car.pose.x,car.pose.z)
+    onStep?.(car)
     break
    }
    car.impact=abs(car.speed)*normal
@@ -468,6 +469,7 @@ export function drive(car,throttle,turn,brake,dt,world,boost=false){
    break
   }
   car.pose=pose;car.roll+=ds/.343;car.y=world.ground(pose.x,pose.z)
+  onStep?.(car)
   if(car.dent)car.parked=Date.now()
  }
  return !!(old||distance||delta||lightChange)
@@ -484,7 +486,7 @@ export function service(car,now){
 // follows the actual rear axle, even when the car is moving sideways.
 export function tyreTracks(record,quad){
  const size=320,owner={key:'tracks',parts:[],tracks:true}
- let cursor=0,last=null
+ let cursor=0,last=null,dirty=false
  const part=record(owner,()=>{
   const p=[0,-9,0]
   for(let i=0;i<size*2;i++){
@@ -493,7 +495,14 @@ export function tyreTracks(record,quad){
   }
  })
  owner.parts.push(part)
- return {owner,breakLine(){last=null},mark(car,ground){
+ function reset(){
+  last=null;cursor=0
+  if(!dirty)return false
+  for(let i=0;i<part.source.length;i+=20)for(let j=i;j<i+15;j+=5)part.write(j,0,-9,0)
+  dirty=false
+  return true
+ }
+ return {owner,reset,breakLine(){last=null},mark(car,ground){
   if(!car.skid){last=null;return false}
   const p=car.pose
   if(!last){last=p;return false}
@@ -514,7 +523,7 @@ export function tyreTracks(record,quad){
     }
    }
   }
-  cursor=(cursor+1)%size;last=p
+  cursor=(cursor+1)%size;last=p;dirty=true
   return true
  }}
 }

@@ -1,152 +1,243 @@
-import {vsb,residenceAt} from './layout.js'
-import {vsbPose} from './vsb.js'
+import {createPursuit,distance,bearing,offset} from './pursuit.js'
+import {expedition} from './expedition.js'
 
-const site=vsb.site,{sin,cos,hypot,abs,min,max,round}=Math
-const point=(u,v)=>{const [x,z]=site.at(u,v);return {x,z}}
-export const center=point(0,15)
-export const distance=(a,b)=>hypot(a.x-b.x,a.z-b.z)
-export const bearing=(a,b)=>Math.atan2(b.z-a.z,b.x-a.x)
-export const offset=(p,a,d)=>({x:p.x+cos(a)*d,z:p.z+sin(a)*d})
-
-// A ground-floor flow field shared by all pursuers. Align cells with the
-// hostel's corridors and use the same collision padding as walking mode.
-export function navigation(world){
- const w=481,h=461,n=w*h,free=new Uint8Array(n),steps=new Int32Array(n),queue=new Int32Array(n)
- const cell=p=>{const [a,b]=site.inverse(p.x,p.z);return round(a*2.5)+240+w*(round(b*2.5)+160)}
- const pos=i=>point((i%w-240)*.4,(Math.floor(i/w)-160)*.4)
- for(let z=1;z<h-1;z++)for(let x=1;x<w-1;x++){
-  const i=z*w+x,p=pos(i)
-  if(distance(p,center)<94)free[i]=+world.clear(p.x,p.z)
+export {distance,bearing,offset}
+export const difficulties=['Easy','Normal','Hard','Nightmare']
+export const supplies={
+ pulse:{name:'Pulse blaster',capacity:16,damage:2,delay:.26,range:50},
+ rapid:{name:'Rapid blaster',capacity:36,damage:1,delay:.095,range:40},
+ heavy:{name:'Heavy launcher',capacity:6,damage:5,delay:.86,range:62},
+ health:{name:'Health kit'},cell:{name:'Energy cells'},shield:{name:'Shield'},
+ boost:{name:'Stamina boost'},repair:{name:'Repair kit'}
+}
+const {min,max,hypot,sin,cos,atan2,abs}=Math
+const stages=[[0,1],[180,1],[360,.75],[540,.5],[720,.25],[900,.1],[990,0]]
+// Interpolate center and radius together. Every circle contains the final
+// clearing, and no point that has left the safe zone ever becomes safe again.
+export function safeZone(bounds,final){
+ const {minX,maxX,minZ,maxZ}=bounds,x=(minX+maxX)/2,z=(minZ+maxZ)/2
+ const radius=hypot(maxX-minX,maxZ-minZ)/2+2
+ const rings=stages.map(([time,fraction])=>{
+  const r=max(40,radius*fraction),k=(radius-r)/(radius-40)
+  return {x:x+(final.x-x)*k,z:z+(final.z-z)*k,radius:r,time}
+ })
+ const zone={initial:rings[0],final:rings.at(-1),rings,update}
+ function update(t){
+  let phase=0
+  while(phase<rings.length-1&&t>=rings[phase+1].time)phase++
+  const a=rings[phase],b=rings[phase+1]||a,k=(t-a.time)/(b.time-a.time||1)
+  zone.x=a.x+(b.x-a.x)*k;zone.z=a.z+(b.z-a.z)*k
+  zone.radius=a.radius+(b.radius-a.radius)*k
+  zone.phase=phase;zone.remaining=max(0,b.time-t)
+  zone.next=rings[phase===0?2:phase+1]||a
+  return zone
  }
- const near=p=>{
-  const i=cell(p)
-  if(free[i])return i
-  let best=-1,r=1
-  for(let j=-2;j<=2;j++)for(let k=-2;k<=2;k++){
-   const q=i+j*w+k
-   if(!free[q])continue
-   const d=distance(pos(q),p)
-   if(d<r){r=d;best=q}
-  }
-  return best
- }
- const dirs=[1,-1,w,-w]
- let last=-2
- function route(player){
-  const source=near(player)
-  if(source===last||source<0)return
-  last=source;steps.fill(-1);steps[source]=0;queue[0]=source
-  for(let j=0,end=1;j<end;j++){
-   const i=queue[j]
-   for(let k=0;k<4;k++){
-    const q=i+dirs[k]
-    if(free[q]&&steps[q]===-1){steps[q]=steps[i]+1;queue[end++]=q}
-   }
-  }
- }
- const clear=p=>distance(p,center)<93&&world.clear(p.x,p.z)
- function sight(a,b){
-  const n=Math.ceil(distance(a,b)/.19)
-  for(let i=1;i<n;i++)if(!world.clear(a.x+(b.x-a.x)*i/n,a.z+(b.z-a.z)*i/n))return false
-  return true
- }
- function next(p,player){
-  if(distance(p,player)<12&&sight(p,player))return player
-  let i=near(p),target=pos(i)
-  if(i<0||steps[i]<0)return p
-  for(let j=0;j<9;j++){
-   const q=dirs.find(d=>steps[i+d]===steps[i]-1)
-   if(!q||!steps[i])break
-   i+=q
-   const a=pos(i)
-   if(!sight(p,a))break
-   target=a
-  }
-  return target
- }
- function move(p,dx,dz){
-  const n=Math.ceil(hypot(dx,dz)/.13)
-  for(let i=0;i<n;i++){
-   if(clear({x:p.x+dx/n,z:p.z}))p.x+=dx/n
-   if(clear({x:p.x,z:p.z+dz/n}))p.z+=dz/n
-  }
- }
- return {route,clear,sight,next,move,range:p=>steps[near(p)]??-1}
+ return update(0)
 }
 
-export function createHunt(world,random=Math.random){
- const nav=navigation(world)
- const game={nav}
- const room=id=>point(...vsbPose(0,'R'+id))
- const spawn=point(0,20)
- nav.route(spawn)
- const rooms=[1,2,3,4,6,7,8,9,11,12,13,14,16,17,18,19].filter(id=>nav.range(room(id))>0)
- const hjb=residenceAt(23)
- const [hx,hz]=hjb.door.at(0,-6)
- const origins=[point(-26,14),point(26,-15),{x:hx,z:hz},point(-44,21),point(42,31)]
- if(!rooms.length)throw Error('No reachable hostel rooms')
- function restart(){
-  const id=rooms[Math.floor(random()*rooms.length)]
-  const enemies=origins.map((p,i)=>{
-   if(nav.range(p)<0||!nav.clear(p))p=point((i%2?1:-1)*26,4+i*2)
-   const fast=i===1||i===3
-   return {...p,id:i+1,fast,speed:fast?3.3:1.48,angle:bearing(p,spawn),phase:random(),hp:fast?2:3,wait:0,fallen:0,hit:0}
-  })
-  Object.assign(game,{player:{...spawn,yaw:site.a-Math.PI/2,pitch:-.09},enemies,room:id,pickup:room(id),armed:false,
-   elapsed:0,hp:100,radius:91,damage:0,flash:0,hit:0,cooldown:0,status:'ready',replan:0,moving:false,running:false})
-  nav.route(spawn)
+export function createHunt(world,random=Math.random,refresh=()=>{}){
+ const pursuit=createPursuit(world,random)
+ const {nav,spawn,bounds}=pursuit
+ const g={world,nav,bounds,skin:0,quality:1,effects:.65,sound:()=>{},jumpDuration:.64}
+ const trip=expedition(world,g,refresh)
+ let previousFinal
+ function distribute(level){
+  // The first pickup is always visible from the entrance, including on mobile.
+  const p=g.player
+  let start
+  for(let i=0;i<12;i++){
+   const point=offset(p,p.yaw+(random()-.5)*.43,4.2+random()*3.6)
+   if(nav.clear(point)&&nav.sight(p,point)){start=point;break}
+  }
+  const loot=[{...(start||{x:p.x,z:p.z}),kind:'pulse'}]
+  const kinds=['rapid','heavy','health','cell','shield','boost','repair','pulse','cell','health']
+  const points=pursuit.points(34-level*5,loot,6)
+  for(const point of points)loot.push({...point,kind:kinds[(loot.length-1)%kinds.length]})
+  return loot
  }
- function target(){
-  const p=game.player
-  let best,score=Infinity
-  for(const e of game.enemies){
-   const d=distance(p,e),angle=bearing(p,e)-p.yaw
-   if(!e.hp||d>42||cos(angle)<.5)continue
-   const side=abs(sin(angle))*d
-   if(side>.54+d*.065||abs(p.pitch-Math.atan2(-.52,d))>.23+1/d||!nav.sight(p,e))continue
-   if(d<score){score=d;best=e}
+ function restart(difficulty=g.difficulty??1){
+  if(!Number.isInteger(difficulty)||!difficulties[difficulty])throw RangeError('Unknown difficulty')
+  const p={...spawn,pitch:-.08,angle:spawn.yaw,level:0,phase:0}
+  Object.assign(g,{difficulty,player:p,status:'ready',elapsed:0,hp:100,shield:0,stamina:100,boost:0,exhausted:false,
+   moving:false,running:false,crouch:false,aim:false,jump:0,jumpTime:0,first:false,flash:0,damage:0,hit:0,shake:0,
+   slots:[null,null,null],slot:0,weapon:null,cells:30,repairs:0,cooldown:0,reload:0,noise:0,loud:0,
+   message:'',messageTime:0,near:null,step:0,heart:0,outside:false,warned:-1,
+   stats:{kills:0,storm:0,distance:0,items:0,vehicles:0}})
+  trip.reset()
+  p.y=trip.floor(p)
+  let final=pursuit.finalPoint()
+  for(let i=0;i<12&&previousFinal&&distance(previousFinal,final)<65;i++)final=pursuit.finalPoint()
+  previousFinal=final
+  g.zone=safeZone(bounds,final)
+  g.loot=distribute(difficulty)
+  g.enemies=pursuit.populate(25*(difficulty+1),g.loot)
+  g.left=g.enemies.length
+ }
+ function notify(message){g.message=message;g.messageTime=2.2}
+ function select(i){
+  if(!g.slots[i]||g.riding)return
+  g.slot=i;g.weapon=g.slots[i];g.reload=0
+ }
+ function nearby(){
+  const p=g.player
+  if(g.riding||p.level)return null
+  let best=null,range=2.15
+  for(const a of g.loot){
+   if(a.taken)continue
+   const d=distance(p,a)
+   if(d<range&&nav.sight(p,a)){best=a;range=d}
   }
   return best
  }
- function fire(){
-  if(game.status!=='playing'||!game.armed||game.cooldown>0)return
-  game.flash=.12;game.cooldown=.235
-  const e=target()
-  if(e){e.hp--;e.hit=.23;game.hit=.17}
- }
- function advance(dt,f,r,run,trigger){
-  if(game.status!=='playing')return
-  const p=game.player
-  game.elapsed+=dt
-  game.radius=max(9,91-max(0,game.elapsed-25)*.34)
-  game.moving=hypot(f,r)>.03;game.running=game.moving&&run
-  const delta=dt*(run?6:3.65)/max(1,hypot(f,r))
-  nav.move(p,delta*(f*cos(p.yaw)-r*sin(p.yaw)),delta*(f*sin(p.yaw)+r*cos(p.yaw)))
-  if((game.replan-=dt)<=0){nav.route(p);game.replan=.24}
-  for(const k of ['flash','damage','hit','cooldown'])game[k]=max(0,game[k]-dt)
-  if(!game.armed&&distance(game.pickup,p)<1.25&&nav.sight(p,game.pickup))game.armed=true
-  if(trigger)fire()
-  if(distance(p,center)>game.radius)game.hp-=dt*6
-  for(const e of game.enemies){
-   if(!e.hp){e.fallen+=dt;continue}
-   e.wait-=dt;e.hit-=dt
-   const d=distance(p,e)
-   e.attack=d<1.42&&nav.sight(e,p)
-   e.chasing=game.armed||game.elapsed>9||d<8
-   if(e.attack){
-    e.angle=bearing(e,p)
-    if(e.wait<=0){game.hp-=e.fast?8:12;game.damage=.36;e.wait=1.45}
-   }else if(e.chasing&&e.hit<=0){
-    if(!e.goal||distance(e,e.goal)<.19||game.replan===.24)e.goal=nav.next(e,p)
-    e.angle=bearing(e,e.goal)
-    const step=min(dt*e.speed,distance(e,e.goal))
-    nav.move(e,cos(e.angle)*step,sin(e.angle)*step)
+ function interact(n){
+  if(g.status!=='playing')return
+  const item=nearby()
+  if(!item||n!==undefined)return trip.interact(n)
+  const {kind}=item,def=supplies[kind]
+  if(def.capacity){
+   const index=g.slots.findIndex(w=>w?.kind===kind)
+   if(index>=0){
+    g.cells+=def.capacity;g.slots[index].energy=def.capacity;select(index)
+   }else{
+    const i=g.slots.indexOf(null)
+    if(i<0)return notify('All three slots are full')
+    g.slots[i]={kind,energy:def.capacity,...def};select(i)
    }
-   e.phase+=dt
-  }
-  if(game.hp<=0){game.hp=0;game.status='lost'}
-  else if(game.enemies.every(e=>!e.hp&&e.fallen>.7))game.status='won'
+  }else if(kind==='health'){
+   if(g.hp===100)return notify('Health is full')
+   g.hp=min(100,g.hp+48)
+  }else if(kind==='shield')g.shield=min(100,g.shield+60)
+  else if(kind==='cell')g.cells+=48
+  else if(kind==='boost'){g.stamina=100;g.boost=45;g.exhausted=false}
+  else if(kind==='repair')g.repairs++
+  item.taken=true;g.stats.items++;g.near=null
+  g.sound('pickup');notify(def.name+' collected')
  }
+ function recharge(){
+  const w=g.weapon
+  if(!w||g.reload||g.riding||w.energy===w.capacity)return
+  // A depleted reserve slows charging, but can never make a run unwinnable.
+  g.reload=g.cells>0?1.05:3.2
+ }
+ function defeat(e,cause){
+  if(e.state==='defeated')return
+  e.hp=0;e.state='defeated';e.fallen=0;e.moving=false
+  if(cause==='storm')g.stats.storm++
+  else{
+   g.stats.kills++
+   if(g.stats.kills%3===0)g.cells+=5
+  }
+ }
+ function damagePlayer(value){
+  if(g.elapsed<15)return
+  const amount=value*[.68,.86,1,1.14][g.difficulty],blocked=min(amount,g.shield)
+  g.shield-=blocked;g.hp=max(0,g.hp-amount+blocked)
+  g.damage=.38;g.sound('hurt')
+ }
+ function target(){
+  const p=g.player,w=g.weapon
+  if(!w||g.riding||p.level)return
+  let best,score=Infinity
+  for(const e of g.enemies){
+   if(!e.hp)continue
+   const d=distance(p,e),angle=bearing(p,e)-p.yaw
+   if(d>w.range||cos(angle)<.42)continue
+   const height=trip.floor(e)+1.1-p.y-(g.crouch?1:1.56)
+   const side=abs(sin(angle))*d,off=abs(p.pitch-atan2(height,d))
+   if(side>.56+d*.045||off>.115+1.05/d)continue
+   const weight=side/(d+.5)+off*.35+d*.003
+   if(weight<score&&nav.sight(p,e)){score=weight;best=e}
+  }
+  return best
+ }
+ function strike(e,damage){
+  e.hp=max(0,e.hp-damage);e.hit=.24;g.hit=.16
+  if(!e.hp)defeat(e)
+ }
+ function fire(){
+  const w=g.weapon
+  if(g.status!=='playing'||!w||g.riding||g.cooldown>0||g.reload)return
+  if(!w.energy)return recharge()
+  g.flash=.12;g.cooldown=w.delay;w.energy--;g.loud=.48
+  g.sound(w.kind)
+  const e=target()
+  if(!e)return
+  strike(e,w.damage)
+  if(w.kind==='heavy'){
+   g.shake=.12
+   for(const other of g.enemies)
+    if(other.hp&&other!==e&&distance(e,other)<4.5&&nav.sight(e,other))strike(other,3)
+  }
+ }
+ function leap(){
+  if(g.riding||g.jump||g.stamina<14||g.crouch)return
+  g.jumpTime=.001;g.stamina-=14
+ }
+ function walk(dt,f,r,run,crouch){
+  const p=g.player
+  g.crouch=crouch&&!g.jumpTime
+  const forward=f*cos(p.yaw)-r*sin(p.yaw),side=f*sin(p.yaw)+r*cos(p.yaw)
+  const length=hypot(f,r)
+  if(g.stamina>24)g.exhausted=false
+  g.running=length>.08&&run&&!g.exhausted&&!g.crouch&&!g.aim&&g.stamina>0
+  const speed=g.crouch?2:g.running?7.6:g.aim?2.65:4.4
+  const x=p.x,z=p.z,travel=dt*speed/max(1,length)
+  trip.move(forward*travel,side*travel)
+  const d=hypot(p.x-x,p.z-z)
+  g.moving=d>dt*.15
+  if(!g.moving)g.running=false
+  const yaw=g.moving&&!g.aim&&!g.flash?atan2(side,forward):p.yaw
+  p.angle+=atan2(sin(yaw-p.angle),cos(yaw-p.angle))*(1-Math.exp(-16*dt))
+  g.stamina=min(100,max(0,g.stamina+dt*(g.running&&!g.boost?-12:g.jumpTime?0:10)))
+  if(!g.stamina)g.exhausted=true
+  if(g.jumpTime){
+   g.jumpTime+=dt
+   if(g.jumpTime>=g.jumpDuration)g.jumpTime=0
+   const t=g.jumpTime/g.jumpDuration
+   g.jump=2.95*t*(1-t)
+  }else if((g.step+=d)>(g.running?1.85:1.55)){
+   g.step=0;g.sound(g.running?'run':'step')
+  }
+  p.phase+=g.moving?d/speed:dt
+ }
+ function advance(dt,f=0,r=0,run=false,trigger=false,crouch=false,brake=false){
+  if(g.status!=='playing')return
+  const p=g.player,x=p.x,z=p.z
+  g.elapsed+=dt
+  g.zone.update(g.elapsed)
+  if(g.zone.remaining>0&&g.zone.remaining<=15&&g.warned!==g.zone.phase){
+   g.warned=g.zone.phase;g.sound('warning');notify('Zone changes in 15 seconds')
+  }
+  for(const k of ['flash','damage','hit','cooldown','shake','loud','boost','messageTime','heart'])g[k]=max(0,g[k]-dt)
+  if(g.reload&&(g.reload=max(0,g.reload-dt))===0){
+   const w=g.weapon,amount=min(w.capacity-w.energy,g.cells||Math.ceil(w.capacity/3))
+   w.energy+=amount;g.cells=max(0,g.cells-amount);g.sound('recharge')
+  }
+  if(!g.riding)walk(dt,f,r,run,crouch)
+  else{
+   g.moving=g.running=g.crouch=g.aim=false;g.jump=g.jumpTime=0
+   g.stamina=min(100,g.stamina+dt*10)
+  }
+  trip.advance(dt,f,r,brake,run)
+  p.y=trip.floor(p)+g.jump
+  g.stats.distance+=hypot(p.x-x,p.z-z)
+  g.near=nearby()
+  if(trigger)fire()
+  g.noise=g.car?min(160,30+abs(g.car.speed)*6):g.loud?105:g.running?42:g.crouch?2:g.moving?11:0
+  g.outside=distance(g.zone,p)>g.zone.radius
+  if(g.outside)g.hp=max(0,g.hp-dt*(2+g.zone.phase*.7))
+  if(g.hp<25&&!g.heart){g.heart=1.12;g.sound('heart')}
+  pursuit.update(g,dt)
+  let left=0,falling=false
+  for(const e of g.enemies){
+   if(e.hp)left++
+   else if(e.fallen<.8)falling=true
+  }
+  g.left=left
+  if(g.hp<=0){g.hp=0;g.status='lost'}
+  else if(!left&&!falling)g.status='won'
+ }
+ Object.assign(g,{trip,floor:trip.floor,restart,advance,fire,target,defeat,select,interact,recharge,leap,notify,damagePlayer})
  restart()
- return Object.assign(game,{restart,advance,fire,target})
+ return g
 }

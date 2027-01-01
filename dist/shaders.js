@@ -163,6 +163,14 @@ void main(){
  vec3 n=normalize(cutout(k)||k==32||(k>=42&&k<=45)||dot(habit,habit)<.01?geometric:habit);
  if(dot(n,V)<0.)n=-n;
  if(k==54||k==57){
+  // The survival boundary shares the depth-tested transparent pass.
+  if(k==54&&abs(tone-1.91)<.001){
+   float pulse=pow(max(0.,cos(uv.y*20.-seconds*3.6)),10.);
+   float edge=1.-smoothstep(0.,.12,uv.y);
+   pixel=vec4(color+vec3(.21,.35,.39)*(pulse+edge),
+     (1.-smoothstep(.02,1.,uv.y))*(.22+.18*pulse+.48*edge));
+   return;
+  }
   float edge=pow5(1.-sat(dot(V,n)));
   vec3 gleam=sky(reflect(-V,n),true);
   float sheen=1.-smoothstep(.01,.085,abs(uv.x+.38*uv.y-.68));
