@@ -700,6 +700,12 @@ export async function boot(){
  if(sceneMode==='court'||(sceneMode==='shade'&&(idx===9||idx===29)))showFeature(sceneMode)
 
  if(inGame){
+  if(gpu){
+   try{
+    const {createCast}=await import('./cast.js')
+    world.cast=await createCast(gpu.gl)
+   }catch(e){console.warn('Detailed actors unavailable, keeping the fallback rigs',e)}
+  }
   mode='walk';idx=24;fov=targetFov=74
   match=game.survival(world,cam,keys,stick,refresh,disturb,state)
   state.match=match;bake()

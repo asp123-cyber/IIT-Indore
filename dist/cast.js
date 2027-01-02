@@ -1,0 +1,204 @@
+// Dedicated skinned pass. The campus triangle pool stays unchanged, even when
+// several full-resolution rigs are in view. Bone rows are compact affine maps.
+const vertex=`#version 300 es
+precision highp float;
+layout(location=0) in vec3 pos;
+layout(location=1) in vec3 nor;
+layout(location=2) in vec3 uvPart;
+layout(location=3) in vec4 joints;
+layout(location=4) in vec4 weights;
+uniform highp sampler2D bones;
+uniform vec3 eye,forwardDir,rightDir,upDir,origin;
+uniform vec2 slope,axis;
+uniform float nearClip;
+uniform bool reversed;
+uniform vec3 size;
+uniform float recoil,duck;
+out vec3 N,P,tex;
+mat3x4 bone(int i){
+ return mat3x4(texelFetch(bones,ivec2(0,i),0),texelFetch(bones,ivec2(1,i),0),texelFetch(bones,ivec2(2,i),0));
+}
+vec3 orient(vec3 p){return vec3(axis.y*p.x-axis.x*p.y,p.z,-axis.x*p.x-axis.y*p.y);}
+void main(){
+ mat3x4 skin=bone(int(joints.x))*weights.x+bone(int(joints.y))*weights.y+
+             bone(int(joints.z))*weights.z+bone(int(joints.w))*weights.w;
+ vec3 v=vec4(pos,1.)*skin;
+ v.y+=recoil*v.z*v.z*.1;
+ v.z*=1.-duck;
+ P=origin+orient(v*size);
+ N=normalize(orient((vec4(nor,0.)*skin)/size));
+ tex=uvPart;
+ vec3 d=P-eye;float z=dot(forwardDir,d);
+ gl_Position=vec4(dot(d,rightDir)/slope.x,dot(d,upDir)/slope.y,reversed?nearClip:z*(1.+nearClip/3000.)-2.*nearClip,z);
+}`
+const fragment=`#version 300 es
+precision highp float;
+in vec3 N,P,tex;
+uniform sampler2D diffuseMap,surfaceMap;
+uniform vec3 sun,eye,tint;
+uniform bool undead;
+uniform int light;
+uniform float hurt,fade,flash;
+out vec4 color;
+void main(){
+ vec2 uv=fract(tex.xy);
+ if(!undead)uv=tex.z<.5?uv*vec2(2./3.,1.):uv*vec2(1./3.,.5)+vec2(2./3.,tex.z>1.5?.5:0.);
+ vec4 cloth=texture(diffuseMap,uv);
+ if(cloth.a<.44||fade>fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))))discard;
+ vec3 n=normalize(N),look=normalize(eye-P);
+ float specular=.24;
+ if(!undead){
+  vec3 map=texture(surfaceMap,uv).rgb;
+  vec2 gradX=dFdx(uv),gradY=dFdy(uv);
+  vec3 a=cross(dFdy(P),n),b=cross(n,dFdx(P));
+  vec3 t=a*gradX.x+b*gradY.x,bt=a*gradX.y+b*gradY.y;
+  vec2 bump=map.rg*2.-1.;
+  n=normalize(n+(bump.x*t+bump.y*bt)*.66*inversesqrt(max(1e-12,max(dot(t,t),dot(bt,bt)))));
+  specular=map.b;
+ }
+ float facing=max(dot(n,sun),0.),rim=pow(1.-abs(clamp(dot(n,look),-1.,1.)),3.);
+ vec3 ambient=mix(vec3(.48,.45,.46),vec3(.8,.86,.94),n.y*.5+.5);
+ vec3 sky=light==2?vec3(.42,.52,.74):vec3(1.);
+ vec3 direct=light==1?vec3(.67,.47,.26):light==2?vec3(.28,.32,.5):vec3(.59,.55,.5);
+ vec3 albedo=cloth.rgb*tint;
+ vec3 c=albedo*(ambient*sky+direct*facing);
+ c+=direct*specular*pow(max(0.,dot(n,normalize(look+sun))),26.)*.48+sky*rim*.075;
+ c+=flash*vec3(.14,.43,.52)*max(0.,1.-abs(P.y-eye.y+.32));
+ c=mix(c,vec3(.74,.13,.08),hurt*.38);
+ color=vec4(c,1.);
+}`
+function program(gl,vs,fs){
+ const p=gl.createProgram()
+ for(const [kind,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
+  const shader=gl.createShader(kind)
+  gl.shaderSource(shader,src);gl.compileShader(shader)
+  if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader))
+  gl.attachShader(p,shader);gl.deleteShader(shader)
+ }
+ gl.linkProgram(p)
+ if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p))
+ const u={}
+ for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i++){
+  const name=gl.getActiveUniform(p,i).name;u[name]=gl.getUniformLocation(p,name)
+ }
+ return {p,u}
+}
+
+async function asset(file){
+ const r=await (window.inlineAsset?window.inlineAsset(file):fetch('media/cast/'+file))
+ if(!r.ok)throw Error('Cast asset '+file+' '+r.status)
+ return file.endsWith('.bin')?r.arrayBuffer():createImageBitmap(await r.blob())
+}
+async function load(gl,name){
+ const [data,base,detail]=await Promise.all([asset(name+'.bin'),asset(name+'.webp'),
+  name==='infected'?null:asset(name+'-map.webp')])
+ const size=new DataView(data).getUint32(0,true)
+ const m=JSON.parse(new TextDecoder().decode(new Uint8Array(data,4,size)))
+ const offset=4+size,tail=data.byteLength-2*m.indices
+ m.skin=new Float32Array(data,offset+68*m.vertices,(tail-offset-68*m.vertices)/4)
+ m.vao=gl.createVertexArray();gl.bindVertexArray(m.vao)
+ for(const [target,values] of [[gl.ARRAY_BUFFER,new Float32Array(data,offset,m.vertices*17)],
+    [gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(data,tail)]]){
+  gl.bindBuffer(target,gl.createBuffer());gl.bufferData(target,values,gl.STATIC_DRAW)
+ }
+ for(const [i,n,start] of [[0,3,0],[1,3,3],[2,3,6],[3,4,9],[4,4,13]]){
+  gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,68,start*4)
+ }
+ gl.bindVertexArray(null)
+ function upload(img){
+  const tex=gl.createTexture()
+  gl.activeTexture(gl.TEXTURE0+13);gl.bindTexture(gl.TEXTURE_2D,tex)
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img)
+  gl.generateMipmap(gl.TEXTURE_2D);img.close()
+  return tex
+ }
+ m.base=upload(base);m.detail=detail?upload(detail):m.base
+ return m
+}
+
+const {hypot,sin,cos,min,max,PI}=Math
+const tint={walker:[1,.95,.87],runner:[1.12,.72,.57],heavy:[.83,1,.76],shadow:[.44,.59,.71]}
+const poses=new WeakMap()
+function animate(m,e,g,isPlayer){
+ const t=g.elapsed
+ let a=poses.get(e)
+ if(!a||a.mesh!==m){
+  const pose=new Float32Array(m.bones*12)
+  a={mesh:m,x:e.x,z:e.z,phase:(e.phase||0)%1,last:t,pose,from:pose.slice()}
+  poses.set(e,a)
+ }
+ const running=isPlayer?g.running:['runner','shadow'].includes(e.type)
+ const moving=isPlayer?g.moving:e.moving
+ const clip=isPlayer?(g.crouch?'crouch':moving?running?'run':'walk':'idle'):
+  !e.hp?e.id%2?'fall':'collapse':e.hit>0?e.id%2?'wound':'flinch':
+   e.swing?e.armSide?'left':'right':moving?running?'run':e.id%2?'walk':'stagger':'idle'
+ const [start,count,duration]=m.clips[clip]
+ const d=hypot(e.x-a.x,e.z-a.z)
+ a.phase=(a.phase+d/(running?2.9:isPlayer?1.35:1.05))%1
+ a.x=e.x;a.z=e.z
+ if(clip!==a.clip){
+  a.changed=a.clip?t:t-1;a.from.set(a.pose);a.clip=clip
+ }
+ let frame=count*((t/duration+(isPlayer?0:e.id*.217))%1)
+ if(!isPlayer&&!e.hp)frame=(count-1)*min(1,e.fallen/1.05)
+ else if(!isPlayer&&e.hit>0)frame=(count-1)*min(1,(t-a.changed)/.42)
+ else if(!isPlayer&&e.swing)frame=(count-1)*e.swing
+ else if(moving&&clip!=='crouch')frame=a.phase*count
+ const i=Math.floor(frame),f=frame-i,n=a.pose.length
+ const lo=(start+i)*n,hi=(start+(i+1)%count)*n
+ const blend=min(1,(t-a.changed)/(e.hit>0?.068:.14))
+ for(let j=0;j<n;j++){
+  const q=m.skin[lo+j]*(1-f)+m.skin[hi+j]*f
+  a.pose[j]=a.from[j]+(q-a.from[j])*blend
+ }
+ a.last=t
+ return a.pose
+}
+
+export async function createCast(gl){
+ const shader=program(gl,vertex,fragment)
+ const [infected,arjun,mira]=await Promise.all(['infected','arjun','mira'].map(n=>load(gl,n)))
+ const {p,u}=shader
+ const tex=gl.TEXTURE_2D,bones=gl.createTexture()
+ function bind(slot,texture){gl.activeTexture(gl.TEXTURE0+slot);gl.bindTexture(tex,texture)}
+ bind(15,bones)
+ gl.texStorage2D(tex,1,gl.RGBA32F,3,Math.max(infected.bones,arjun.bones,mira.bones))
+ gl.texParameteri(tex,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(tex,gl.TEXTURE_MAG_FILTER,gl.NEAREST)
+ const cast={actors:[],begin(g){this.g=g;this.actors.length=0},draw}
+ function draw(params){
+  const {g,actors}=cast
+  if(!g||!actors.length)return 0
+  gl.useProgram(p)
+  for(const field of ['eye','forwardDir','rightDir','upDir','sun'])gl.uniform3fv(u[field],params[field])
+  gl.uniform2fv(u.slope,params.slope)
+  gl.uniform1f(u.nearClip,params.nearClip);gl.uniform1i(u.reversed,+params.reversed)
+  gl.uniform1i(u.light,params.light)
+  gl.uniform1i(u.bones,15);gl.uniform1i(u.diffuseMap,13);gl.uniform1i(u.surfaceMap,14)
+  let last=null,total=0
+  for(const e of actors){
+   const player=e===g.player,m=player?(g.skin?mira:arjun):infected
+   const pose=animate(m,e,g,player)
+   if(m!==last){
+    gl.bindVertexArray(m.vao);bind(13,m.base);bind(14,m.detail);bind(15,bones);last=m
+   }
+   gl.texSubImage2D(tex,0,0,0,3,m.bones,gl.RGBA,gl.FLOAT,pose)
+   const a=e.angle??e.yaw,h=player?1:e.type==='heavy'?1.14:e.type==='runner'?.93:1
+   gl.uniform2f(u.axis,cos(a),sin(a))
+   gl.uniform3f(u.origin,e.x,player?e.y:g.floor(e),e.z)
+   gl.uniform3f(u.size,e.type==='heavy'?1.32:h,h,h)
+   gl.uniform3fv(u.tint,tint[e.type]||[1,1,1])
+   gl.uniform1i(u.undead,+!player)
+   const pulse=player?g.damage:e.hit
+   gl.uniform1f(u.hurt,max(0,(pulse-.22)*3))
+   gl.uniform1f(u.duck,player&&g.jump?.075*g.jump:0)
+   gl.uniform1f(u.flash,player&&g.flash?g.flash*6:0)
+   gl.uniform1f(u.recoil,player?g.damage*2+g.flash:0)
+   gl.uniform1f(u.fade,player||e.hp?0:min(1,max(0,(e.fallen-1.05)*2.9)))
+   gl.drawElements(gl.TRIANGLES,m.indices,gl.UNSIGNED_SHORT,0)
+   total+=m.indices/3
+  }
+  gl.bindVertexArray(null)
+  return total
+ }
+ return cast
+}

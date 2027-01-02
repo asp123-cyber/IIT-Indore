@@ -175,7 +175,10 @@ export function actorRig(lib,buffer){
   show(body,x,height,z,t,refresh)
  }
  function equipment(g,refresh){
-  if(g.weapon&&!human.owner.hidden){
+  if(g.weapon&&g.world.cast&&!g.first&&!g.riding){
+   const p=g.player,a=p.angle??p.yaw
+   item(held,g.weapon.kind,p.x+.62*cos(a)-.21*sin(a),p.y+(g.crouch?.95:1.41),p.z+.62*sin(a)+.21*cos(a),g.elapsed,a,refresh)
+  }else if(g.weapon&&!human.owner.hidden){
    // Anchor the handle to the actual right hand through every pose blend.
    let x=0,y=0,z=0
    for(const i of hands){x+=scratch[i*3];y+=scratch[i*3+1];z+=scratch[i*3+2]}
@@ -233,7 +236,7 @@ export function actorRig(lib,buffer){
  // the car's bonnet or boot. Repaired cars immediately relinquish the slot.
  const drops=[[-.15,.12,.11],[.045,.084,.055],[-.23,.31,.034],[-.026,.24,.027],[.18,.18,.04]]
  const marks=Array.from({length:4},(_,i)=>moving('Paint'+i,()=>{
-  for(let j=0;j<drops.length*8;j++)lib.tri(nil,nil,nil,0x304a27,0,-.87)
+  for(let j=0;j<drops.length*8;j++)lib.tri(nil,nil,nil,0x792d26,0,-.87)
  },3))
  function decals(g,cam,refresh){
   let count=0
@@ -284,6 +287,12 @@ export function actorRig(lib,buffer){
    entry.entity=e;entry.distance=d2;visible.push(entry)
   }
   visible.sort(distanceOrder)
+  if(g.world.cast){
+   const limit=[5,10,16,24][q],range=[19,29,41,55][q]
+   let n=0
+   while(n<limit&&n<visible.length&&visible[n].distance<range*range)g.world.cast.actors.push(visible[n++].entity)
+   visible.splice(0,n)
+  }
   // Retain slot ownership across distance-order swaps for smooth blends.
   // If all 100 are visible, borrow the unused detailed slots even on Low.
   let close=0
@@ -313,7 +322,10 @@ export function actorRig(lib,buffer){
   }
  }
  function draw(g,cam,refresh){
-  if(g.first||g.car||g.riding)hide(human,refresh)
+  const cast=g.world.cast
+  if(cast)cast.begin(g)
+  if(cast&&!g.first&&!g.riding)cast.actors.push(g.player)
+  if(cast||g.first||g.car||g.riding)hide(human,refresh)
   else pose(human,g.player,g,refresh)
   equipment(g,refresh)
   enemies(g,cam,refresh)

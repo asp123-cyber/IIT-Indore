@@ -56,7 +56,7 @@ function setup(s){
   $('loading').hidden=true
   return
  }
- $('survival').onclick=()=>{const url=new URL(location.href);url.search='?mode=survival&v=simrol11';location.href=url.href}
+ $('survival').onclick=()=>{const url=new URL(location.href);url.search='?mode=survival&v=simrol12';location.href=url.href}
  const charts=atlas(s,icon)
  let active=new Map(),lastDistance
  const quality=$('qualities'),levels=$('levels'),settings=$('graphics')

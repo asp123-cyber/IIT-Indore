@@ -499,6 +499,7 @@ export function accelerate(canvas,api,world,hardwareOnly=false,surfaces){
    mirrorKey=key;snapshot.reflectedAt=seconds
   }
   render(main,cam,common,'main')
+  if(world.cast)counters.triangles+=world.cast.draw(common)
   if(ms){
    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,scene.fbo)
    gl.blitFramebuffer(0,0,w,h,0,0,w,h,gl.COLOR_BUFFER_BIT,gl.NEAREST)
