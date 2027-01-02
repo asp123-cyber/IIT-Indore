@@ -65,3 +65,9 @@ b776eba sets 200/300/500/1000 enemies. The survival suite passed, including the 
 ## Checkpoint 7 — in-game sunset and field kit
 
 WebGL2 uses field.bin for held weapons, first person gloves, pickups and an animated backpack. The default Golden hour Survival shader now has a large sunset disk and illuminated dust. The hero starts facing out from the VSB entrance. The three ranged slots are M9 pistol, M4 carbine and M500 shotgun. V toggles camera. This work is in dist, served with port 3000 and /?mode=survival. Keep the public main site unchanged. Remaining at this checkpoint are fallback improvements, further visual tuning and a playable bat.
+
+## Checkpoint 8 — simrol14, based on 9208711
+
+New matches equip the existing field bat. Use 4 or tap the weapon name to switch back. The bat uses stamina and resolves contact after 240 ms. Weapons use slots 1–3 in pickup order. Right mouse tightens aim. Gold hit marks indicate precision hits, red marks indicate other kills. A short amber arc warns of an incoming swipe and red indicates damage direction.
+
+The WebGL field pass projects the barrel tip for the flash and keeps the sight line above each weapon. The sound mixer adds transient layers, a filtered early reflection, pump timing and shared peak compression. Existing samples and music stay in place. Test with npm run test:survival and node tools/check-expedition.mjs. Check first-person alignment on desktop and phone, audio balance and sustained FPS in a live browser before release. Keep main unchanged.

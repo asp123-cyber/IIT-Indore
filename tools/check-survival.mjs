@@ -124,3 +124,27 @@ world.actors.draw(g,eye,()=>{})
 assert.equal(g.left,1000)
 assert(g.enemies.every(e=>Number.isFinite(e.x+e.z)))
 console.log('1,000-member simulation and crowded render passed')
+
+// Strike at contact, not mouse-down. Turning away and swapping both cancel damage.
+g.restart(0);g.status='playing';g.select(3)
+for(const enemy of g.enemies.slice(1))g.defeat(enemy)
+const victim=g.enemies[0],origin=g.player
+function place(){
+ Object.assign(victim,offset(origin,origin.yaw,1.3),{hp:6,wait:1,swing:0})
+}
+const reserve=g.cells;place();g.fire();g.recharge()
+assert.equal(g.reload,0);assert.equal(g.stamina,90)
+for(let i=0;i<5;i++)g.advance(.04)
+assert.equal(victim.hp,6)
+g.advance(.05);assert.equal(victim.hp,3);assert.equal(g.cells,reserve)
+g.cooldown=0;place();g.fire();origin.yaw+=Math.PI
+for(let i=0;i<6;i++)g.advance(.05)
+assert.equal(victim.hp,6)
+origin.yaw-=Math.PI;place();g.cooldown=0;g.fire()
+Object.assign(g.loot[0],{x:origin.x,z:origin.z});g.interact()
+assert.equal(g.swing,0);assert.equal(g.weapon.kind,'pulse')
+g.cooldown=0;origin.pitch=Math.atan2(g.floor(victim)+1.62-origin.y-1.58,1.3)
+g.fire();assert(g.critical);assert.equal(victim.hp,2);assert(g.kick>0)
+const kick=g.kick;g.advance(.04);assert(g.kick<kick)
+g.select(3);assert.equal(g.kick,0)
+console.log('Bat impact, dodge, swap, precision hit and recoil passed')

@@ -61,7 +61,7 @@ export function createHunt(world,random=Math.random,refresh=()=>{}){
   const p={...spawn,pitch:-.015,angle:spawn.yaw,level:0,phase:0}
   Object.assign(g,{difficulty,player:p,status:'ready',elapsed:0,hp:100,shield:0,stamina:100,boost:0,exhausted:false,
    moving:false,running:false,crouch:false,aim:false,jump:0,jumpTime:0,first:false,flash:0,damage:0,hit:0,shake:0,
-   slots:[null,null,null],slot:0,weapon:null,cells:30,repairs:0,cooldown:0,reload:0,noise:0,loud:0,
+   kick:0,swing:0,critical:false,finish:false,slots:[null,null,null,{kind:'bat',name:'Field bat',delay:.62,range:2.35,damage:3}],slot:0,weapon:null,cells:30,repairs:0,cooldown:0,reload:0,noise:0,loud:0,
    message:'',messageTime:0,near:null,step:0,heart:0,outside:false,warned:-1,
    stats:{kills:0,storm:0,distance:0,items:0,vehicles:0}})
   trip.reset()
@@ -77,6 +77,7 @@ export function createHunt(world,random=Math.random,refresh=()=>{}){
  function notify(message){g.message=message;g.messageTime=2.2}
  function select(i){
   if(!g.slots[i]||g.riding)return
+  if(i!==g.slot){g.swing=g.kick=g.flash=0}
   g.slot=i;g.weapon=g.slots[i];g.reload=0
  }
  function nearby(){
@@ -116,7 +117,7 @@ export function createHunt(world,random=Math.random,refresh=()=>{}){
  }
  function recharge(){
   const w=g.weapon
-  if(!w||g.reload||g.riding||w.energy===w.capacity)return
+  if(!w||!w.capacity||g.reload||g.riding||w.energy===w.capacity)return
   // A depleted reserve slows charging, but can never make a run unwinnable.
   g.reloadLength=g.reload=g.cells>0?(w.kind==='heavy'?1.55:1.05):3.2
   g.sound(w.kind==='heavy'?'pump':w.kind==='rapid'?'magazine':'recharge')
@@ -138,18 +139,30 @@ export function createHunt(world,random=Math.random,refresh=()=>{}){
   g.player.hurtFrom=source?bearing(g.player,source):g.player.yaw
   g.sound('hurt')
  }
+ // Project aim onto each candidate in ground coordinates. Use the same
+ // vertical test for the primary shot and the edges of the shotgun cone.
+ function heightAt(e,d){
+  const p=g.player
+  return p.y+(g.crouch?1:1.58)+Math.tan(p.pitch+g.kick)*d-trip.floor(e)
+ }
  function target(){
   const p=g.player,w=g.weapon
   if(!w||g.riding||p.level)return
   let best,score=Infinity
   for(const e of g.enemies){
    if(!e.hp)continue
-   const d=distance(p,e),angle=bearing(p,e)-p.yaw
-   if(d>w.range||cos(angle)<.42)continue
-   const height=trip.floor(e)+1.1-p.y-(g.crouch?1:1.56)
-   const side=abs(sin(angle))*d,off=abs(p.pitch-atan2(height,d))
-   if(side>.56+d*.045||off>.115+1.05/d)continue
-   const weight=side/(d+.5)+off*.35+d*.003
+   const d=distance(p,e)
+   if(d>w.range)continue
+   const angle=bearing(p,e)-p.yaw,side=abs(sin(angle))*d
+   if(w.kind==='bat'){
+    if(cos(angle)>.68&&d<score&&abs(p.y-trip.floor(e))<1.3&&nav.sight(p,e)){best=e;score=d}
+    continue
+   }
+   const help=g.aim?.008:.025
+   if(cos(angle)<.45||side>.47+d*help)continue
+   const h=heightAt(e,d)
+   if(h<-.08-d*help||h>1.94+d*help)continue
+   const weight=side/(d+.5)+abs(h-1.1)*.12/(d+.5)+d*.003
    if(weight<score&&nav.sight(p,e)){score=weight;best=e}
   }
   return best
@@ -158,21 +171,50 @@ export function createHunt(world,random=Math.random,refresh=()=>{}){
   e.hp=max(0,e.hp-damage);e.hit=.34;g.hit=.16
   e.knock=bearing(g.player,e);e.impulse=min(.46,.115*damage)*(e.type==='heavy'?.48:1)
   e.swing=0;e.mark={t:g.elapsed,x:e.x,y:trip.floor(e),z:e.z};g.sound('wound',e)
-  if(!e.hp)defeat(e)
+  if(!e.hp){g.finish=true;defeat(e)}
  }
  function fire(){
   const w=g.weapon,p=g.player
   if(g.status!=='playing'||!w||g.riding||g.cooldown>0||g.reload)return
+  if(w.kind==='bat'){
+   if(g.stamina<10)return
+   g.stamina-=10;g.cooldown=g.swing=w.delay;g.sound('bat')
+   return
+  }
   if(!w.energy)return recharge()
   g.flash=.12;g.cooldown=w.delay;w.energy--;g.loud=.48
   g.sound(w.kind)
   const e=target()
-  if(!e)return
-  strike(e,w.damage)
+  g.critical=g.finish=false
+  if(e){
+   const d=distance(p,e),h=heightAt(e,d)
+   g.critical=h>=1.49&&h<=1.86&&abs(sin(bearing(p,e)-p.yaw))*d<.215
+   const power=w.kind==='heavy'&&d>13?3:w.damage
+   strike(e,power*(g.critical?2:1))
+  }
   if(w.kind==='heavy'){
    g.shake=.12
-   for(const other of g.enemies)
-    if(other.hp&&other!==e&&distance(p,other)<w.range&&cos(bearing(p,other)-p.yaw)>.984&&nav.sight(p,other))strike(other,3)
+   if(!p.level)for(const other of g.enemies){
+    if(!other.hp||other===e)continue
+    const d=distance(p,other)
+    if(d>w.range||cos(bearing(p,other)-p.yaw)<.989)continue
+    const h=heightAt(other,d)
+    if(abs(h-1)>.94+.07*d||!nav.sight(p,other))continue
+    strike(other,d<10?3:d<20?2:1)
+   }
+  }
+  g.kick=min(.085,g.kick+(w.kind==='heavy'?.067:w.kind==='rapid'?.018:.031)*(g.aim?.67:1)*(g.crouch?.76:1))
+ }
+ function swing(dt){
+  if(g.riding){g.swing=0;return}
+  const before=g.swing
+  g.swing=max(0,before-dt)
+  if(before>.38&&g.swing<=.38){
+   const enemy=target()
+   if(!enemy)return
+   g.finish=g.critical=false
+   strike(enemy,g.weapon.damage)
+   g.sound('impact',enemy)
   }
  }
  function leap(){
@@ -228,6 +270,9 @@ export function createHunt(world,random=Math.random,refresh=()=>{}){
   p.y=trip.floor(p)+g.jump
   g.stats.distance+=hypot(p.x-x,p.z-z)
   g.near=nearby()
+  if(g.weapon?.kind==="heavy"&&!g.riding&&!g.reload&&g.cooldown<=.62&&g.cooldown+dt>.62)g.sound("pump")
+  g.kick*=Math.exp(-10*dt)
+  if(g.swing)swing(dt)
   if(trigger)fire()
   g.noise=g.car?min(160,30+abs(g.car.speed)*6):g.loud?105:g.running?42:g.crouch?2:g.moving?11:0
   g.outside=distance(g.zone,p)>g.zone.radius

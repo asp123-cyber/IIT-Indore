@@ -488,7 +488,7 @@ export async function boot(){
  const action=(now,dt)=>{
   if(match){
    match.advance(dt)
-   const goal=match.game.aim?51:match.game.running?70:58
+   const goal=match.game.aim?(match.game.weapon?.kind==='rapid'?39:match.game.weapon?.capacity?46:58):match.game.running?70:58
    fov+=reduced.matches?goal-fov:(goal-fov)*(1-Math.exp(-14*dt))
    return
   }

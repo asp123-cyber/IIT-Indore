@@ -63,7 +63,10 @@ void main(){
  vec3 albedo=cloth.rgb*tint;
  vec3 c=albedo*(ambient*sky+direct*facing);
  c+=direct*specular*pow(max(0.,dot(n,normalize(look+sun))),26.)*.48+sky*rim*.075;
- c+=flash*vec3(.7,.28,.066)*max(0.,1.-abs(P.y-eye.y+.32));
+ // Cool sky reflection and a grazing highlight on worn metal.
+ float edge=specular*rim*(.24+.76*max(0.,n.y));
+ c+=edge*vec3(.26,.37,.51);
+ c+=flash*flash*vec3(.74,.32,.09)*(.17+.83*specular);
  if(sunset){
   float d=length(eye-P);
   c*=vec3(.66,.49,.405);
@@ -265,6 +268,7 @@ function fieldDraw(gl,shader,cast,params,bind){
  const hero=g.player,t=g.elapsed,a=hero.angle
  let total=0
  gl.useProgram(p);gl.bindVertexArray(m.vao)
+ gl.uniform1f(u.flash,0)
  bind(13,m.base);bind(14,m.detail)
  for(const id of ['eye','forwardDir','rightDir','upDir','sun'])gl.uniform3fv(u[id],params[id])
  gl.uniform1i(u.prop,1);gl.uniform1i(u.reversed,+params.reversed)
@@ -292,13 +296,17 @@ function fieldDraw(gl,shader,cast,params,bind){
  if(!g.weapon)return total
  const kind=g.weapon.kind,bat=kind==='bat',pistol=kind==='pulse',fp=g.first
  const reload=g.reload?sin(PI*g.reload/g.reloadLength):0
- const kick=g.flash/.12,arc=bat?sin(PI*min(1,g.cooldown/.62)):0
- const bob=g.moving?.012*sin(hero.phase*13):.002*sin(t*3)
+ const kick=g.flash/.12,arc=bat?sin(PI*g.swing/.62):0
+ const pump=kind==='heavy'?max(0,sin(PI*max(0,min(1,(.62-g.cooldown)/.39)))):0
+ const lift=bat?0:pistol?.109:kind==='rapid'?.195:.14
+ const sway=(g.aim?.13:1)*(g.running?1.6:1)
+ const bob=sway*(g.moving?.009*sin(hero.phase*13):.002*sin(t*3))
  const r=fp?params.rightDir:right(a),f=fp?params.forwardDir:fwd(a),h=fp?params.upDir:up
- const origin=fp?add(params.eye,r,f,h,(g.aim?.015:.162)+bob,.425-kick*.033,(g.aim?-.117:-.208)+bob-reload*.094):
+ const origin=fp?add(params.eye,r,f,h,(g.aim&&!bat?0:.162)+bob-arc*.17,.425-kick*.033,
+  (g.aim&&!bat?-lift:-.208)+bob-reload*.094-pump*.022):
   add(o,r,f,h,.175,.41-g.flash*.52,(g.crouch?.69:1.27))
- const yaw=bat?.22-arc*1.35:fp&&!g.aim?-.18:0
- const pitch=bat?.96-arc*.85:(fp&&!g.aim?.109:0)+kick*.11-reload*.39
+ const yaw=bat?.22-arc*.66:fp&&!g.aim?-.18:0
+ const pitch=bat?.96-arc*.76:(fp&&!g.aim?.109:0)+kick*(pistol?.105:kind==='rapid'?.036:.136)-reload*.39
  const R=add([0,0,0],r,f,h,cos(yaw),-sin(yaw),0)
  const F=add([0,0,0],r,f,h,sin(yaw)*cos(pitch),cos(yaw)*cos(pitch),sin(pitch))
  const H=add([0,0,0],r,f,h,-sin(yaw)*sin(pitch),-cos(yaw)*sin(pitch),cos(pitch))
@@ -308,11 +316,21 @@ function fieldDraw(gl,shader,cast,params,bind){
   const ratio=params.slope[0]/params.slope[1]
   gl.uniform2f(u.slope,max(.64,ratio*.57),max(.57,.64/ratio))
   draw('glove',origin,R,F,H)
-  if(!pistol&&!bat)draw('support',add(origin,R,F,H,-.028,.338-reload*.14,.007),R,F,H)
+  if(!pistol&&!bat)draw('support',add(origin,R,F,H,-.028,.338-reload*.14-pump*.125,.007),R,F,H)
  }
  gl.uniform1f(u.flash,bat?0:kick)
  draw(kind,origin,R,F,H)
- if(fp)gl.depthRange(0,1)
+ if(fp){
+  gl.depthRange(0,1)
+  if(kick){
+   // Project the actual barrel tip through the separate viewmodel lens.
+   const d=pistol?.214:kind==='rapid'?.688:.746,y=pistol?.08:.103
+   const muzzle=add(origin,R,F,H,0,d,y).map((v,i)=>v-params.eye[i])
+   const dot=v=>v[0]*muzzle[0]+v[1]*muzzle[1]+v[2]*muzzle[2]
+   g.muzzleX=dot(r)/dot(f)/max(.64,ratio*.57)
+   g.muzzleY=-dot(h)/dot(f)/max(.57,.64/ratio)
+  }
+ }
  return total
 }
 

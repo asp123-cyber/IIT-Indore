@@ -2,7 +2,7 @@
 // of poses. The GPU and the software renderer consume the same moved faces.
 const {abs,cos,sin,min,max,hypot,PI}=Math
 const nil=[0,-100,0],detail=[4,6,8,10],range=[72,100,135,170]
-const accents={pulse:0x39e5ff,rapid:0xf9b748,heavy:0xce8aff,cell:0xffd55c,
+const accents={bat:0xb77d42,pulse:0x39e5ff,rapid:0xf9b748,heavy:0xce8aff,cell:0xffd55c,
  health:0xff535c,shield:0x459dff,boost:0x6eff93,repair:0xff8b3d}
 const distanceOrder=(a,b)=>a.distance-b.distance
 export function actorRig(lib,buffer){
@@ -171,11 +171,18 @@ export function actorRig(lib,buffer){
   for(let i=0;i<source.length;i+=20)for(let j=i;j<i+15;j+=5){
    const ring=source[j+1]<-.55
    const u=source[j]*(ring?1:length),v=source[j+2]*(ring?1:thick)
+   if(kind==='bat'){
+    const shaft=(source[j]+.295)*1.45,arc=body.arc||0
+    const forward=shaft*(.5+.42*arc)+source[j+1]*.16
+    write(j,x+c*forward-s*v*.34,height+shaft*(.79-.73*arc),z+s*forward+c*v*.34)
+    continue
+   }
    write(j,x+c*u-s*v,ring?y+.058:ringOnly?-100:height+source[j+1]*thick,z+s*u+c*v)
   }
   show(body,x,height,z,t,refresh)
  }
  function equipment(g,refresh){
+  held.arc=sin(Math.PI*g.swing/.62)
   if(g.world.cast?.field)hide(held,refresh)
   else if(g.weapon&&g.world.cast&&!g.first&&!g.riding){
    const p=g.player,a=p.angle??p.yaw,reach=.56-g.flash*.52

@@ -14,7 +14,12 @@ export function interfaceFor(g){
  <div id="mission"></div>
  <div id="gActions"><button id="camMode">1P</button><button id="pauseGame" aria-label="Pause"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M4 2h3v14H4zm7 0h3v14h-3z"/></svg></button></div>
  <button id="mapToggle" aria-label="Campus map"><canvas id="radar" width="600" height="600"></canvas><span>Blue · safe zone &nbsp; / &nbsp; White · next zone<br>Orange · infected &nbsp; / &nbsp; Mint · cars &nbsp; / &nbsp; Gold · loot<br>Tap to close</span></button>
- <div id="sight"></div><div id="hitMark">×</div>
+ <canvas id="combatFx" aria-hidden="true" style="inset:0;width:100%;height:100%"></canvas>
+ <div id="batView" style="right:1%;bottom:0;height:67vh;width:32vh;transform-origin:50% 100%">
+ <svg style="stroke:none" viewBox="0 0 160 340" width="100%" height="100%"><defs><linearGradient id="ash"><stop stop-color="#40261a"/><stop offset=".32" stop-color="#c48c55"/><stop offset=".55" stop-color="#e2b473"/><stop offset="1" stop-color="#674124"/></linearGradient></defs>
+ <path d="M70 350L68 220Q66 180 57 35Q56 17 80 17Q104 17 103 35L92 220L90 350Z" fill="url(#ash)"/>
+ <path d="M59 55H101M60 67H100" stroke="#67271d" stroke-width="5"/>
+ <path d="M68 263H92V340H68Z" fill="#25232a"/></svg></div>
  <div id="blaster"><svg viewBox="0 0 320 205"><path fill="#182a36" d="M110 25l50 6 160 143v31H147L78 73V40z"/><path fill="#57717c" d="M78 40l38-22 45 9-47 26z"/><path fill="#9cadb1" d="M114 53l47-26 141 109-81 60z"/><path fill="#1a3448" d="M95 38l18-11 37 9 75 64-38 17z"/><path fill="#59f5ed" d="M125 50l12-6 62 52-13 7zM84 60l21 7 50 65-23-8z"/><path fill="#f3ac4a" d="M210 183l77-58 13 9-78 62zM142 175l22 30h-16l-25-37z"/></svg></div>
  <div id="equipment"><button id="swap"></button><button id="reload">↻</button></div>
  <div id="context"><button id="collect"></button><button id="vehicle"></button><div id="stops"></div></div>
@@ -36,7 +41,7 @@ export function interfaceFor(g){
  <button id="chooseTrack">${icon('M9 18V5l12-2v13M9 9l12-2M9 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0M21 16a3 3 0 1 1-6 0 3 3 0 1 1 6 0')}<span id="trackName"></span></button><input type="file" id="trackFile" hidden accept="audio/*">
  <dialog id="gDialog"><button id="dismiss" aria-label="Close">×</button>
  <div id="bindings"><h2>Controls</h2>
- <p>WASD move · Shift sprint · Space jump · C / Ctrl crouch<br>Drag to look · Left click fire · Right click aim<br>E collect, use lift or repair · F enter / exit car<br>R reload · 1–3 equip · V camera · M map · Esc pause<br>Drive with WASD · Shift boost · Space brake</p>
+ <p>WASD move · Shift sprint · Space jump · C / Ctrl crouch<br>Drag to look · Left click fire · Right click aim<br>E collect, use lift or repair · F enter / exit car<br>R reload · 1–3 guns · 4 bat · V camera · M map · Esc pause<br>Drive with WASD · Shift boost · Space brake</p>
  <p>On touch, steer with the stick and swipe to look. Hold Fire to shoot. Tap the weapon to switch, ↻ to reload and the radar to open the map.</p>
  <p>Collect the gold pickup near VSB. You have 15 seconds of protection. Stay inside the blue circle and defeat the remaining infected.</p></div>
  <div id="gameSettings"><h2>Settings</h2>
@@ -68,12 +73,13 @@ export function interfaceFor(g){
   if(play)return
   $('gTitle').innerHTML=ready?'Campus<br><em>Survival</em>':pause?'Paused':s==='won'?'Campus<br><em>clear</em>':'Overrun'
   const a=g.stats
-  $('gCopy').textContent=ready?'Scavenge equipment. Stay inside the zone. Clear the campus.':
+  $('gCopy').textContent=ready?'Start with a bat. Find the pistol. Stay inside the zone.':
    difficulties[g.difficulty]+'  ·  '+clock(g.elapsed)+' survived\n'+a.kills+' defeated  ·  '+Math.round(a.distance)+' m travelled\n'+a.items+' items collected  ·  '+a.vehicles+' vehicles used'
   $('setupGame').hidden=!ready;$('newGame').hidden=ready
   $('gStart').firstElementChild.textContent=ready?'Start game':pause?'Resume':'Play again'
  }
  let stops
+ const drawCombat=combatOverlay(hud.querySelector('#combatFx'),g)
  function update(first){
   const p=g.player,z=g.zone,w=g.weapon,c=g.car
   $('clock').textContent=clock(g.elapsed)
@@ -81,22 +87,29 @@ export function interfaceFor(g){
   $('life').style.width=g.hp+'%';$('energy').style.width=g.stamina+'%'
   $('kills').textContent=g.left+' left · '+g.stats.kills+' defeated'
   $('zone').textContent=(z.phase===6?'Final zone':(z.phase?'Closing · ':'Safe · ')+clock(Math.ceil(z.remaining)))
-  let nearest
-  for(const a of g.enemies)if(a.hp&&(!nearest||distance(p,a)<distance(p,nearest)))nearest=a
-  const unsafe=g.outside,target=unsafe?z:!w&&!c?g.loot[0]:nearest
+  let nearest,threat,best=Infinity
+  const bat=w?.kind==='bat',find=!g.slots[0]&&!c
+  for(const a of g.enemies)if(a.hp){
+   const d=distance(p,a)
+   if(d<best){best=d;nearest=a}
+   if(a.swing>0&&a.swing<.45&&d<3.5&&(!threat||a.swing>threat.swing))threat=a
+  }
+  const unsafe=g.outside,target=unsafe?z:find?g.loot[0]:nearest
   const angle=target?bearing(p,target)-p.yaw:0
   const arrow=Math.cos(angle)>.94?'↑':Math.sin(angle)>0?'→':'←'
   const direction=target?'  '+arrow+'  '+Math.ceil(distance(p,target)-(unsafe?z.radius:0))+' m':''
-  $('mission').textContent=unsafe?'Return to safety'+direction:g.messageTime?g.message:g.elapsed<15&&w?'Protected · '+Math.ceil(15-g.elapsed)+' s':(!w&&!c?'Find pistol':'Infected')+direction
+  $('mission').textContent=unsafe?'Return to safety'+direction:g.messageTime?g.message:g.elapsed<15&&w&&!find?'Protected · '+Math.ceil(15-g.elapsed)+' s':(find?'Find pistol':'Infected')+direction
   $('hurt').style.opacity=unsafe?.8:g.damage*2
-  $('blaster').hidden=!g.first||!w||g.riding||!!g.world.cast?.field
+  $('blaster').hidden=!g.first||bat||!w||g.riding||!!g.world.cast?.field
+  $('batView').hidden=!bat||!g.first||g.riding||!!g.world.cast?.field
+  if(!$('batView').hidden)$('batView').style.transform='rotate('+(-12-51*Math.sin(Math.PI*g.swing/.62))+'deg)'
   hud.classList.toggle('shot',!!g.flash)
-  $('sight').hidden=g.riding;$('sight').classList.toggle('locked',!!g.target())
-  $('hitMark').hidden=!g.hit
+  drawCombat(threat)
+  $('shoot').textContent=bat?'Swing':'Fire'
   $('camMode').textContent=c?g.vehicleView:first?'3P':'1P'
   $('swap').textContent=c?Math.round(Math.abs(c.speed)*3.6)+' km/h · '+Math.ceil(c.hp)+'% '+(c.stalled?' · '+Math.ceil(c.repairIn)+'s':''):
-   w?(g.slot+1)+' · '+w.name+'   '+(g.reload?'Reloading':w.energy+' / '+g.cells):'Unarmed'
-  $('reload').hidden=!w||g.riding
+   bat?'4 · Field bat':w?(g.slot+1)+' · '+w.name+'   '+(g.reload?'Reloading':w.energy+' / '+g.cells):'Unarmed'
+  $('reload').hidden=bat||!w||g.riding
   $('leap').textContent=c?'Brake':'Jump';$('shoot').disabled=!w;$('shoot').hidden=!!c
   $('sprint').textContent=c?'Boost':'Sprint'
   $('collect').hidden=!g.near&&!g.liftPrompt
@@ -111,4 +124,58 @@ export function interfaceFor(g){
   draw(hud.classList.contains('wideMap'))
  }
  return {hud,update,panel,get level(){return level}}
+}
+
+// A small transparent overlay. Keep the world render resolution independent
+// of device pixel ratio, even on high-density mobile displays.
+function combatOverlay(canvas,g){
+ const ctx=canvas.getContext('2d')
+ return function draw(threat){
+  const scale=Math.min(1.5,1440/innerWidth,devicePixelRatio)
+  const width=Math.round(innerWidth*scale),height=Math.round(innerHeight*scale)
+  if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
+  ctx.setTransform(scale,0,0,scale,width/2,height/2)
+  ctx.clearRect(-innerWidth,-innerHeight,2*innerWidth,2*innerHeight)
+  const w=g.weapon,bat=w?.kind==='bat'
+  function arc(angle,r,span,color,weight){
+   ctx.strokeStyle=color;ctx.lineWidth=weight
+   ctx.beginPath();ctx.arc(0,0,r,angle-span,angle+span);ctx.stroke()
+  }
+  if(g.damage)arc(g.player.hurtFrom-g.player.yaw-Math.PI/2,82,.41,'rgba(255,63,34,'+g.damage*2.6+')',5)
+  if(threat)arc(bearing(g.player,threat)-g.player.yaw-Math.PI/2,61,.15+threat.swing,'#ffad54',3)
+  if(g.riding)return
+  if(g.first&&g.flash>.054&&w?.capacity){
+   const x=(g.muzzleX??.15)*innerWidth/2,y=(g.muzzleY??.16)*innerHeight/2
+   const r=(w.kind==='heavy'?93:54)*Math.min(1,innerHeight/600)
+   const glow=ctx.createRadialGradient(x,y,0,x,y,r)
+   glow.addColorStop(0,'#fffddb');glow.addColorStop(.14,'#ffca62ce')
+   glow.addColorStop(.39,'#ff852836');glow.addColorStop(1,'#ff601000')
+   ctx.fillStyle=glow;ctx.fillRect(x-r,y-r,r*2,r*2)
+  }
+  const gap=(g.aim?4:bat?12:w?.kind==='heavy'?15:8)+g.kick*180+(g.running?5:0)
+  const ink=g.target()?'#ff805b':'#fff8de'
+  ctx.fillStyle='#15151aa0';ctx.fillRect(-2,-2,4,4)
+  ctx.fillStyle=ink;ctx.fillRect(-1,-1,2,2)
+  if(g.reload){
+   const a=Math.PI*(1-g.reload/g.reloadLength)
+   arc(a-Math.PI/2,16,a,'#ffd784',2)
+  }else if(bat){
+   if(g.swing)arc(Math.PI*(g.swing/.62-.5),21,.54,'#ffe2ab',2)
+   else if(g.stamina<10)arc(Math.PI/2,13,.6,'#ff7040',2)
+  }else{
+   ctx.save()
+   for(let i=0;i<4;i++){
+    ctx.rotate(Math.PI/2)
+    ctx.fillStyle='#16141aa0';ctx.fillRect(gap-1,-1.5,8,3)
+    ctx.fillStyle=ink;ctx.fillRect(gap,-.75,6,1.5)
+   }
+   ctx.restore()
+  }
+  if(g.hit){
+   ctx.save();ctx.rotate(Math.PI/4)
+   ctx.fillStyle=g.critical?'#ffcd55':g.finish?'#ff664c':'white'
+   for(let i=0;i<4;i++){ctx.rotate(Math.PI/2);ctx.fillRect(6,-1,g.finish?12:7,2)}
+   ctx.restore()
+  }
+ }
 }

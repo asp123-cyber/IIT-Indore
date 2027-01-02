@@ -19,7 +19,7 @@ export function survival(world,cam,keys,stick,refresh,disturb,state){
  $('gStart').onclick=()=>{
   const reset=g.status!=='paused'
   if(reset){
-   g.restart(ui.level);first=false;back=3;g.skin=$('skin').selectedIndex
+   g.restart(ui.level);g.select(3);first=false;back=3;g.skin=$('skin').selectedIndex
    const light=$('weather').selectedIndex
    document.body.dataset.weather=light
    state.lighting([0,1,2,2,0][light])
@@ -35,7 +35,12 @@ export function survival(world,cam,keys,stick,refresh,disturb,state){
  $('mapToggle').onclick=()=>ui.hud.classList.toggle('wideMap')
  $('collect').onclick=()=>g.interact()
  $('vehicle').onclick=g.trip.vehicle
- $('swap').onclick=()=>g.select((g.slot+1)%g.slots.filter(Boolean).length)
+ $('swap').onclick=()=>{
+  for(let n=1;n<g.slots.length;n++){
+   const i=(g.slot+n)%g.slots.length
+   if(g.slots[i])return g.select(i)
+  }
+ }
  $('reload').onclick=g.recharge
  addEventListener('blur',pause)
  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
@@ -90,7 +95,7 @@ export function survival(world,cam,keys,stick,refresh,disturb,state){
     return
    }
    if(g.status!=='playing')return
-   if(!/^(Key[WASDCFEVRM]|ControlLeft|ControlRight|ShiftLeft|ShiftRight|Digit[123]|Arrow.*|Space)$/.test(k))return
+   if(!/^(Key[WASDCFEVRM]|ControlLeft|ControlRight|ShiftLeft|ShiftRight|Digit[1234]|Arrow.*|Space)$/.test(k))return
    e.preventDefault();keys.add(k)
    if(e.repeat)return
    if(k==='Space')g.leap()
@@ -109,7 +114,7 @@ export function survival(world,cam,keys,stick,refresh,disturb,state){
    while(back>1&&(!g.nav.clear(eye(back))||!g.nav.sight(p,eye(back))))back-=.18
    g.first=back<1.15
    const d=g.first?0:back,q=eye(d)
-   Object.assign(cam,{x:q.x,z:q.z,y:p.y+(g.crouch?1:1.58)+d*.06,yaw:p.yaw-.012*d,pitch:p.pitch-.031*d})
+   Object.assign(cam,{x:q.x,z:q.z,y:p.y+(g.crouch?1:1.58)+d*.06,yaw:p.yaw-.012*d,pitch:p.pitch+g.kick-.031*d})
   }
   if(g.shake)cam.pitch+=.067*g.shake*Math.sin(g.elapsed*95)
   world.actors.draw(g,cam,refresh,dt);ui.update(first)
