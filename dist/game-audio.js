@@ -19,15 +19,15 @@ export function audio(g,$){
  $('trackVol').oninput=()=>{track.volume=+$('trackVol').value/100;track.muted=!track.volume}
  $('effectsVol').oninput=()=>g.effects=+$('effectsVol').value/100
  $('trackVol').oninput()
- const cues={pulse:[530,63,.16],heavy:[184,31,.34],rapid:[730,95,.09],pickup:[350,1140,.2],
+ const cues={bat:[130,37,.17],pickup:[350,1140,.2],
   alert:[160,46,.46],hurt:[90,40,.25],step:[93,44,.09],run:[140,44,.12],shuffle:[72,32,.2],
   warning:[810,640,.46],heart:[77,41,.22],impact:[135,28,.27],repair:[82,340,.3],recharge:[160,800,.23],
   won:[190,920,.84],lost:[173,29,.92]}
  const samples={},sequence={},recent={},active=new Set()
- const banks={alert:'alert',wound:'wound',snarl:'snarl',step:'step',run:'step',heart:'heart',recharge:'reload'}
+ const banks={pulse:'pistol',rapid:'rifle',heavy:'shotgun',magazine:'magazine',pump:'pump',alert:'alert',wound:'wound',snarl:'snarl',step:'step',run:'step',heart:'heart',recharge:'reload'}
  function preload(){
   for(const key of new Set(Object.values(banks))){
-   const n=['heart','reload'].includes(key)?1:3
+   const n=['heart','reload','pistol','magazine','pump'].includes(key)?1:3
    samples[key]=[]
    for(let i=0;i<n;i++){
     const file=key+(n===1?'':i)+'.mp3'
@@ -38,7 +38,8 @@ export function audio(g,$){
   }
  }
  g.sound=(name,p)=>{
-  if(!ctx||!g.effects||active.size>=14)return
+  const weapon=['pulse','rapid','heavy','pump','recharge','magazine'].includes(name)
+  if(!ctx||!g.effects||active.size>=(weapon?18:12))return
   const t=ctx.currentTime,bank=samples[banks[name]]
   if(bank&&t-(recent[name]??-1)<(name==='alert'?.33:.075))return
   recent[name]=t
@@ -56,7 +57,7 @@ export function audio(g,$){
    o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(b,t+d)
   }
   active.add(o);o.onended=()=>active.delete(o)
-  let volume=g.effects*(bank?.length ? .48 : .18)
+  let volume=g.effects*(weapon ? .84 : bank?.length ? .48 : .18)
   o.connect(gain)
   if(p&&ctx.createStereoPanner){
    const q=g.player,x=p.x-q.x,z=p.z-q.z,r=Math.hypot(x,z)||1,pan=ctx.createStereoPanner()

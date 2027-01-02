@@ -19,3 +19,12 @@ for i,f in enumerate(sorted((src/'Player/oga_Footsteps').glob('*.ogg'))[:3]):
     pack('step'+str(i),f.read_bytes(),.54)
 pack('reload',(src/'Weapons/oga_Gun_reload_sounds/gunreload1.wav').read_bytes(),1.02)
 pack('heart',(src/'Player/oga_Heartbeat_single_sound_heartbeat.mp3_.flac').read_bytes(),.92)
+
+# Keep the source recordings separate. See references.html for their licenses.
+pack('pistol',(src/'Weapons/wiki_9_mm_gunshot-mike-koenig-123.wav').read_bytes(),1.5)
+with zipfile.ZipFile(next((src/'Weapons').glob('*q009*.zip'))) as z:
+    for kind in ['rifle','shotgun']:
+        for i,suffix in enumerate(['','2','3']):
+            pack(kind+str(i),z.read('q009/'+kind+suffix+'.ogg'),.83 if kind=='rifle' else 1.55)
+pack('magazine',(src/'Weapons/oga_Gun_reload_sounds/assaultriflereload1_0.wav').read_bytes(),1.35)
+pack('pump',(src/'Weapons/oga_Gun_reload_sounds/shotguncock_0.wav').read_bytes(),.9)
