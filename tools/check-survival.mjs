@@ -195,3 +195,92 @@ for(const clip of ['walk','run']){
  assert(clip==='walk'?airborne===0:airborne>=4)
 }
 console.log('Infected foot contact and running flight passed')
+
+// Regression for the shoulder-camera clip. Use two overlapping targets
+// in reverse order to ensure a centred rear target cannot steal the hit.
+g.restart(1);g.status='playing';g.equipRifle()
+const hero3=g.player,[close,far]=g.enemies
+g.enemies=[far,close]
+const advancePoint=d=>offset(hero3,hero3.yaw,d)
+Object.assign(far,advancePoint(4),{hp:6,type:'heavy'})
+Object.assign(close,offset(advancePoint(1.2),hero3.yaw+Math.PI/2,.16),{hp:1,type:'walker'})
+assert.equal(g.target(),close)
+g.fire()
+assert.equal(close.hp,0);assert.equal(far.hp,6)
+assert.equal(g.target(),far)
+assert.equal(g.stats.kills,1)
+Object.assign(close,advancePoint(1.2))
+for(let i=0;i<8;i++)g.advance(.05,1,0,true)
+assert(distance(hero3,close)>=.889,'upright kill retains contact')
+const stopped={...hero3}
+for(let i=0;i<5;i++)g.advance(.05,1,0,true)
+assert(distance(stopped,hero3)>1,'grounded body releases contact')
+assert.equal(g.stats.kills,1)
+const {slide}=await import('../dist/contact.js')
+const obstacle={x:2,z:0,hp:3,type:'walker'}
+const test={player:{x:0,z:0},enemies:[obstacle]},out={}
+slide(test,6,0,()=>0,out)
+assert(Math.abs(out.x-1.11)<1e-5)
+slide(test,3,.5,()=>0,out)
+assert(distance(out,obstacle)>=.89&&out.z>.5,'glancing contact slides')
+slide(test,6,0,o=>o===obstacle?3:0,out)
+assert.equal(out.x,6)
+console.log('Front hit, sprint through kill, glancing and separate floors passed')
+
+for(const fps of [20,30,60,120]){
+ g.restart(0);g.status='playing';g.equipRifle()
+ for(let i=0;i<fps;i++)g.advance(1/fps,0,0,false,true)
+ assert.equal(g.weapon.energy,26,'one second burst at '+fps)
+}
+const {animate}=await import('../dist/cast.js')
+const indices=new Uint16Array(bytes.buffer,bytes.byteOffset+bytes.length-model.indices*2,model.indices)
+const coords=new Float32Array(model.vertices*3)
+const zombie={id:1,type:'runner',x:0,z:0,hp:4,hit:0,phase:.37,moving:true}
+for(let i=0;i<180;i++){
+ const time=i/60
+ zombie.x=Math.min(time,1)*3.85
+ zombie.moving=i<60
+ zombie.swing=i>=60&&i<100?(i-60)/40:0
+ zombie.hit=i>=100&&i<120?(120-i)/60:0
+ if(i>=120){zombie.hp=0;zombie.fallen=(i-120)/60}
+ const pose=animate(model,zombie,{elapsed:time},false)
+ let top=-Infinity,low=Infinity
+ for(let v=0;v<model.vertices;v++)for(let axis=0;axis<3;axis++){
+  const a=v*17
+  let q=0
+  for(let j=0;j<4;j++){
+   const k=xyz[a+9+j]*12+axis*4
+   q+=xyz[a+13+j]*(xyz[a]*pose[k]+xyz[a+1]*pose[k+1]+xyz[a+2]*pose[k+2]+pose[k+3])
+  }
+  coords[v*3+axis]=q
+  if(axis===2){top=Math.max(top,q);low=Math.min(low,q)}
+ }
+ assert(low>-.03&&top<2.4)
+ if(i>=155)assert(top<.65,'collapse must stay down')
+ for(let j=0;j<indices.length;j++){
+  const a=indices[j]*3,b=indices[j%3===2?j-2:j+1]*3
+  const length=Math.hypot(coords[a]-coords[b],coords[a+1]-coords[b+1],coords[a+2]-coords[b+2])
+  assert(length<.36,'stretched triangle at frame '+i)
+ }
+}
+console.log('Automatic cadence and animated mesh integrity passed')
+
+// Put an attacker exactly halfway down the boom. The body should leave
+// the shoulder view but stay active, and immediately return in first person.
+const subject=g.player,shoulder=offset(offset(subject,subject.yaw,-2.36),subject.yaw+Math.PI/2,.60)
+Object.assign(shoulder,{yaw:subject.yaw-.028,pitch:-.05,y:subject.y+1.72})
+const [rear,front]=g.enemies
+g.enemies=[rear,front]
+Object.assign(rear,{x:(subject.x+shoulder.x)/2,z:(subject.z+shoulder.z)/2})
+Object.assign(front,offset(shoulder,shoulder.yaw,4))
+g.aimCamera=shoulder
+world.cast={actors:[],begin(){this.actors.length=0}}
+world.actors.draw(g,shoulder,()=>{})
+assert(world.cast.actors.includes(front)&&!world.cast.actors.includes(rear))
+assert.equal(g.target(),front)
+assert(rear.hp>0)
+g.first=true;g.aimCamera=null
+world.actors.draw(g,subject,()=>{})
+assert(world.cast.actors.includes(rear)&&rear.occlusion===0)
+world.cast=null
+console.log('Shoulder obstruction, crosshair and camera switch passed')

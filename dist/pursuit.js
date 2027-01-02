@@ -398,7 +398,7 @@ export function createPursuit(world,random=Math.random){
  }
  function turn(e,a,dt){
   const da=Math.atan2(sin(a-e.angle),cos(a-e.angle))
-  e.angle+=da*min(1,dt*10)
+  e.angle+=da*(1-Math.exp(-13*dt))
  }
  function step(g,e,d,dt){
   const p=g.player,car=g.car
@@ -441,12 +441,16 @@ export function createPursuit(world,random=Math.random){
   if(e.think<=0||d<g.noise&&e.state==='idle')decide(g,e,d)
   const q=e.waypoint
   if(!q)return
-  const a=bearing(e,q),gap=distance(e,q)
+  // Steer toward the current position at close range instead of chasing
+  // a waypoint that can be several metres behind a sprinting player.
+  const dest=d<5&&!car&&!p.level&&e.state==='chasing'&&nav.sight(e,p)?p:q
+  const a=bearing(e,dest),gap=distance(e,dest)
   if(gap<.15){e.think=0;return}
   turn(e,a,dt)
   let speed=e.speed*(e.state==='wandering'?.49:1)
   if(e.type==='shadow')speed*=1+.43*sin(e.phase*4)
-  const stride=min(speed*dt,gap),x=e.x,z=e.z
+  // Brake for turns before committing the stride.
+  const stride=min(speed*dt*max(.14,cos(a-e.angle)),gap),x=e.x,z=e.z
   nav.move(e,cos(a)*stride,sin(a)*stride)
   e.moving=hypot(e.x-x,e.z-z)>stride*.2
   if(e.moving)e.stuck=0

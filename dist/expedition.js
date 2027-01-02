@@ -1,4 +1,4 @@
-import {blocked} from './contact.js'
+import {blocked,slide} from './contact.js'
 // Survival shares the campus' floor profiles, lift panels and vehicle physics.
 // Floor probes use the foot height before jumping, never the rendered camera.
 import {academicSites,levelY,podStep} from './academic.js'
@@ -104,11 +104,16 @@ function walking(world,g){
    if(g.nav.clear(probe))stand(x,z,y,level)
   }
  }
+ const goal={x:0,z:0}
  function move(dx,dz){
   const p=g.player,count=Math.ceil(hypot(dx,dz)/.13)
   for(let i=0;i<count;i++){
-   if(dx)step(p.x+dx/count,p.z)
-   if(dz)step(p.x,p.z+dz/count)
+   slide(g,dx/count,dz/count,floor,goal)
+   const x=p.x,z=p.z
+   step(goal.x,goal.z)
+   if(x===p.x&&z===p.z&&goal.x!==x&&goal.z!==z){
+    step(goal.x,z);step(p.x,goal.z)
+   }
   }
  }
  return {stand,move,floor}

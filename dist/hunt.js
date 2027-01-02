@@ -60,7 +60,7 @@ export function createHunt(world,random=Math.random,refresh=()=>{}){
   if(!Number.isInteger(difficulty)||!difficulties[difficulty])throw RangeError('Unknown difficulty')
   const p={...spawn,pitch:-.015,angle:spawn.yaw,level:0,phase:0}
   Object.assign(g,{difficulty,player:p,status:'ready',elapsed:0,hp:100,shield:0,stamina:100,boost:0,exhausted:false,
-   moving:false,running:false,crouch:false,aim:false,jump:0,jumpTime:0,first:false,flash:0,damage:0,hit:0,shake:0,
+   moving:false,running:false,crouch:false,aim:false,jump:0,jumpTime:0,first:false,aimCamera:null,flash:0,damage:0,hit:0,shake:0,
    kick:0,swing:0,critical:false,finish:false,slots:[null,null,null,{kind:'bat',name:'Field bat',delay:.62,range:2.35,damage:3}],slot:0,weapon:null,cells:30,repairs:0,cooldown:0,reload:0,noise:0,loud:0,
    message:'',messageTime:0,near:null,step:0,heart:0,outside:false,warned:-1,
    stats:{kills:0,storm:0,distance:0,items:0,vehicles:0}})
@@ -129,7 +129,7 @@ export function createHunt(world,random=Math.random,refresh=()=>{}){
  }
  function defeat(e,cause){
   if(e.state==='defeated')return
-  e.hp=0;e.state='defeated';e.fallen=0;e.moving=false
+  e.hp=0;e.state='defeated';e.fallen=0;e.moving=e.attack=false;e.swing=e.impulse=0
   if(cause==='storm')g.stats.storm++
   else{
    g.stats.kills++
@@ -144,31 +144,42 @@ export function createHunt(world,random=Math.random,refresh=()=>{}){
   g.player.hurtFrom=source?bearing(g.player,source):g.player.yaw
   g.sound('hurt')
  }
- // Project aim onto each candidate in ground coordinates. Use the same
- // vertical test for the primary shot and the edges of the shotgun cone.
- function heightAt(e,d){
-  const p=g.player
-  return p.y+(g.crouch?1:1.58)+Math.tan(p.pitch+g.kick)*d-trip.floor(e)
+ // Project the shoulder crosshair onto the target plane. The camera
+ // cannot grant a shot around a wall or at an enemy behind the survivor.
+ function aimRay(){
+  const p=g.player,cam=g.aimCamera
+  const yaw=cam?cam.yaw:p.yaw,c=cos(yaw),s=sin(yaw)
+  const dx=cam?cam.x-p.x:0,dz=cam?cam.z-p.z:0
+  return {c,s,offset:dz*c-dx*s,back:-dx*c-dz*s,
+   y:cam?cam.y:p.y+(g.crouch?1:1.58),slope:Math.tan(cam?cam.pitch:p.pitch+g.kick)}
  }
- function target(){
+ function target(ray=aimRay()){
   const p=g.player,w=g.weapon
   if(!w||g.riding||p.level)return
-  let best,score=Infinity
+  let best,score=Infinity,front=Infinity
+  const range=w.range*w.range,help=g.aim?.008:.021
   for(const e of g.enemies){
    if(!e.hp)continue
-   const d=distance(p,e)
-   if(d>w.range)continue
-   const angle=bearing(p,e)-p.yaw,side=abs(sin(angle))*d
+   const x=e.x-p.x,z=e.z-p.z,d2=x*x+z*z
+   if(d2>range)continue
+   const along=x*ray.c+z*ray.s
+   if(along<=0)continue
    if(w.kind==='bat'){
-    if(cos(angle)>.68&&d<score&&abs(p.y-trip.floor(e))<1.3&&nav.sight(p,e)){best=e;score=d}
+    if(along>.68*Math.sqrt(d2)&&d2<score&&abs(p.y-trip.floor(e))<1.3&&nav.sight(p,e)){best=e;score=d2}
     continue
    }
-   const help=g.aim?.008:.025
-   if(cos(angle)<.45||side>.47+d*help)continue
-   const h=heightAt(e,d)
-   if(h<-.08-d*help||h>1.94+d*help)continue
-   const weight=side/(d+.5)+abs(h-1.1)*.12/(d+.5)+d*.003
-   if(weight<score&&nav.sight(p,e)){score=weight;best=e}
+   const side=abs(z*ray.c-x*ray.s-ray.offset)
+   const width=e.type==='heavy'?.46:e.type==='runner'?.32:.37
+   if(side>width+.12+along*help||along>=front)continue
+   const h=ray.y+ray.slope*(along+ray.back)-trip.floor(e)
+   const height=e.type==='heavy'?2.09:e.type==='runner'?1.68:1.84
+   if(h<-.08-along*help||h>height+.09+along*help)continue
+   const direct=side<=width&&h>=0&&h<=height
+   const weight=(side+abs(h-1.1)*.12)/(along+.5)+along*.003
+   if(!direct&&(front<Infinity||weight>=score))continue
+   if(!nav.sight(p,e))continue
+   if(direct)front=along
+   score=weight;best=e
   }
   return best
  }
@@ -189,11 +200,13 @@ export function createHunt(world,random=Math.random,refresh=()=>{}){
   if(!w.energy)return recharge()
   g.flash=.12;g.cooldown=w.delay;w.energy--;g.loud=.48
   g.sound(w.kind)
-  const e=target()
+  const ray=aimRay(),e=target(ray)
   g.critical=g.finish=false
   if(e){
-   const d=distance(p,e),h=heightAt(e,d)
-   g.critical=h>=1.49&&h<=1.86&&abs(sin(bearing(p,e)-p.yaw))*d<.215
+   const d=distance(p,e),x=e.x-p.x,z=e.z-p.z
+   const scale=e.type==='heavy'?1.14:e.type==='runner'?.93:1
+   const h=(ray.y+ray.slope*(x*ray.c+z*ray.s+ray.back)-trip.floor(e))/scale
+   g.critical=h>=1.49&&h<=1.86&&abs(z*ray.c-x*ray.s-ray.offset)<.215*scale
    const power=w.kind==='heavy'&&d>13?3:w.damage
    strike(e,power*(g.critical?2:1))
   }
@@ -202,8 +215,9 @@ export function createHunt(world,random=Math.random,refresh=()=>{}){
    if(!p.level)for(const other of g.enemies){
     if(!other.hp||other===e)continue
     const d=distance(p,other)
-    if(d>w.range||cos(bearing(p,other)-p.yaw)<.989)continue
-    const h=heightAt(other,d)
+    const x=other.x-p.x,z=other.z-p.z,along=x*ray.c+z*ray.s
+    if(d>w.range||along<=0||abs(z*ray.c-x*ray.s-ray.offset)>.15*along+.22)continue
+    const h=ray.y+ray.slope*(along+ray.back)-trip.floor(other)
     if(abs(h-1)>.94+.07*d||!nav.sight(p,other))continue
     strike(other,d<10?3:d<20?2:1)
    }
@@ -261,6 +275,7 @@ export function createHunt(world,random=Math.random,refresh=()=>{}){
   if(g.zone.remaining>0&&g.zone.remaining<=15&&g.warned!==g.zone.phase){
    g.warned=g.zone.phase;g.sound('warning');notify('Zone changes in 15 seconds')
   }
+  const overshoot=trigger&&g.cooldown>0&&!g.reload?max(0,dt-g.cooldown):0
   for(const k of ['flash','damage','hit','cooldown','shake','loud','boost','messageTime','heart'])g[k]=max(0,g[k]-dt)
   if(g.reload&&(g.reload=max(0,g.reload-dt))===0){
    const w=g.weapon,amount=min(w.capacity-w.energy,g.cells||Math.ceil(w.capacity/3))
@@ -278,7 +293,11 @@ export function createHunt(world,random=Math.random,refresh=()=>{}){
   if(g.weapon?.kind==="heavy"&&!g.riding&&!g.reload&&g.cooldown<=.62&&g.cooldown+dt>.62)g.sound("pump")
   g.kick*=Math.exp(-10*dt)
   if(g.swing)swing(dt)
-  if(trigger)fire()
+  if(trigger){
+   fire()
+   // Keep automatic cadence independent of frame boundaries.
+   if(g.weapon?.kind==='rapid'&&g.cooldown===g.weapon.delay)g.cooldown-=overshoot
+  }
   g.noise=g.car?min(160,30+abs(g.car.speed)*6):g.loud?105:g.running?42:g.crouch?2:g.moving?11:0
   g.outside=distance(g.zone,p)>g.zone.radius
   if(g.outside)g.hp=max(0,g.hp-dt*(2+g.zone.phase*.7))
@@ -287,7 +306,7 @@ export function createHunt(world,random=Math.random,refresh=()=>{}){
   let left=0,falling=false
   for(const e of g.enemies){
    if(e.hp)left++
-   else if(e.fallen<.8)falling=true
+   else if(e.fallen<.88)falling=true
   }
   g.left=left
   if(g.hp<=0){g.hp=0;g.status='lost'}

@@ -75,3 +75,9 @@ The WebGL field pass projects the barrel tip for the flash and keeps the sight l
 ## Checkpoint 9 — simrol15
 
 Start with the automatic M4 on 2. Hold fire, R reloads, 4 equips the bat. First sidearm pickup goes to slot 1. Gun audio now has priority over crowd effects, a shorter rifle tail and a synthesized fallback while decoding. The WebGL rig bakes 40-frame walk and run cycles with planted stance, articulated knees, alternating arm swing and airborne running frames. The pooled renderer also allows clearance on running steps. The survival suite tests the actual infected skin, trigger, audio cue count and reload.
+
+## Checkpoint 10 — simrol16
+
+Start from this version on both main and feature/survival-2.0. The owner requested a Pages release. The simrol15 recording shows intermittent torn silhouettes, foreground camera obstruction and abrupt contact loss. Per-draw joint uniforms replace the repeatedly overwritten pose texture. The current rig limit is 80 joints. Attacks reach on the damage frame, flinches retain foot position and defeated bodies release after 430 ms (500 ms for heavies). The shoulder camera fades intervening pursuers without removing them from physics. Shots prefer the nearest directly intersected body over aim assistance.
+
+Run node tools/check-survival.mjs and node tools/check-expedition.mjs. The new cases include continuous contact, a sprint into a kill, overlapping targets, camera changes, 20–120 Hz automatic fire and triangle integrity through 180 frames. A separate Mesa software GLES check compared all infected pose vertices with CPU skinning. Real-device checks still matter, especially on Edge with hardware acceleration, during a turn in a dense crowd.

@@ -68,8 +68,11 @@ export function survival(world,cam,keys,stick,refresh,disturb,state){
   }
   canvas.onpointermove=e=>{
    if(drag?.pointerId!==e.pointerId)return
-   const k=+$('sense').value*.00005*(g.aim?.6:1)
-   look((e.clientX-drag.clientX)*k,(drag.clientY-e.clientY)*k);drag=e
+   const k=+$('sense').value*.000039*(g.aim?.6:1)
+   const dx=e.clientX-drag.clientX,dy=drag.clientY-e.clientY
+   drag=e
+   if(!Number.isFinite(dx+dy))return
+   look(dx*k,dy*k*(e.pointerType==='mouse'?.74:1))
   }
   canvas.onmousedown=e=>{if(e.button===2)g.aim=true;else if(!e.button)fire=true}
   canvas.onmouseup=e=>{if(e.button===2)g.aim=false;else if(!e.button)fire=false}
@@ -108,15 +111,23 @@ export function survival(world,cam,keys,stick,refresh,disturb,state){
   const p=g.player
   if(g.riding)g.trip.camera(cam)
   else{
-   const goal=first||g.aim?0:2.36
+   const goal=first||g.aim?0:2.36,pitch=p.pitch+g.kick
    back+=(goal-back)*(1-Math.exp(-15*dt))
    const eye=d=>({...offset(offset(p,p.yaw,-d),p.yaw+Math.PI/2,d*.255),level:p.level})
-   while(back>1&&(!g.nav.clear(eye(back))||!g.nav.sight(p,eye(back))))back-=.18
+   while(back>1){
+    const test=eye(back*Math.cos(pitch))
+    if(g.nav.clear(test)&&g.nav.sight(p,test))break
+    back-=.18
+   }
    g.first=back<1.15
-   const d=g.first?0:back,q=eye(d)
-   Object.assign(cam,{x:q.x,z:q.z,y:p.y+(g.crouch?1:1.58)+d*.06,yaw:p.yaw-.012*d,pitch:p.pitch+g.kick-.031*d})
+   // Orbit around eye height so looking down keeps the survivor in frame.
+   const d=g.first?0:back*Math.cos(pitch),q=eye(d)
+   const y=p.y+(g.crouch?1:1.58)
+   const height=Math.max(g.floor(p)+.48,y+d*.06-(g.first?0:back)*Math.sin(pitch))
+   Object.assign(cam,{x:q.x,z:q.z,y:height,yaw:p.yaw-.012*d,pitch:pitch-.022*d})
   }
   if(g.shake)cam.pitch+=.067*g.shake*Math.sin(g.elapsed*95)
+  g.aimCamera=g.first||g.riding?null:cam
   world.actors.draw(g,cam,refresh,dt);ui.update(first)
  }
  function advance(dt){

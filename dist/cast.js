@@ -7,7 +7,9 @@ layout(location=1) in vec3 nor;
 layout(location=2) in vec3 uvPart;
 layout(location=3) in vec4 joints;
 layout(location=4) in vec4 weights;
-uniform highp sampler2D bones;
+// A complete pose belongs to a single draw. 80 joints x 3 rows plus
+// camera and transform uniforms fit the WebGL2 minimum of 256 vectors.
+uniform vec4 rows[240];
 uniform vec3 eye,forwardDir,rightDir,upDir,origin;
 uniform vec2 slope,axis;
 uniform float nearClip;
@@ -16,7 +18,7 @@ uniform vec3 size;
 uniform float recoil,duck;
 out vec3 N,P,tex;
 mat3x4 bone(int i){
- return mat3x4(texelFetch(bones,ivec2(0,i),0),texelFetch(bones,ivec2(1,i),0),texelFetch(bones,ivec2(2,i),0));
+ return mat3x4(rows[3*i],rows[3*i+1],rows[3*i+2]);
 }
 vec3 orient(vec3 p){return vec3(axis.y*p.x-axis.x*p.y,p.z,-axis.x*p.x-axis.y*p.y);}
 void main(){
@@ -258,7 +260,7 @@ export function bakeStride(m){
 }
 
 const poses=new WeakMap()
-function animate(m,e,g,isPlayer){
+export function animate(m,e,g,isPlayer){
  const t=g.elapsed
  let a=poses.get(e)
  if(!a||a.mesh!==m){
@@ -269,7 +271,7 @@ function animate(m,e,g,isPlayer){
  const running=isPlayer?g.running:(e.type==='runner'||e.type==='shadow')&&e.state!=='wandering'
  const moving=isPlayer?g.moving:e.moving
  const clip=isPlayer?(g.crouch?'crouch':moving?running?'run':'walk':'idle'):
-  !e.hp?e.id%2?'fall':'collapse':e.hit>0?e.id%2?'wound':'flinch':
+  !e.hp?'collapse':e.hit>0?'idle':
    e.swing?e.armSide?'left':'right':moving?running?'run':'walk':'idle'
  const [start,count,duration]=m.clips[clip]
  const d=hypot(e.x-a.x,e.z-a.z)
@@ -277,12 +279,11 @@ function animate(m,e,g,isPlayer){
  if(moving&&d<2)a.phase=(a.phase+d/(isPlayer?(running?2.9:1.35):scale*(running?2.42:1.18)))%1
  a.x=e.x;a.z=e.z
  if(clip!==a.clip){
-  a.changed=a.clip&&t-a.last<.25?t:t-1;a.from.set(a.pose);a.clip=clip
+  a.changed=a.clip&&t-a.last<.2?t:t-1;a.from.set(a.pose);a.clip=clip
  }
  let frame=count*((t/duration+(isPlayer?0:e.id*.217))%1)
- if(!isPlayer&&!e.hp)frame=(count-1)*min(1,e.fallen/1.05)
- else if(!isPlayer&&e.hit>0)frame=(count-1)*min(1,(t-a.changed)/.42)
- else if(!isPlayer&&e.swing)frame=(count-1)*e.swing
+ if(!isPlayer&&!e.hp)frame=(count-1)*min(1,e.fallen/(e.type==='heavy'?.83:.72))
+ else if(!isPlayer&&e.swing)frame=(count-1)*(e.swing<=.45?e.swing*.35/.45:.35+(e.swing-.45)*.65/.55)
  else if(moving&&clip!=='crouch')frame=a.phase*count
  const i=Math.floor(frame),f=frame-i,n=a.pose.length
  const lo=(start+i)*n,hi=(start+(i+1)%count)*n
@@ -291,6 +292,17 @@ function animate(m,e,g,isPlayer){
  for(let j=0;j<n;j++){
   const q=m.skin[lo+j]*(1-f)+m.skin[hi+j]*f
   a.pose[j]=a.from[j]+(q-a.from[j])*blend
+ }
+ // Recoil is additive above the pelvis. Never reset the feet or drag
+ // the mesh through another full-body clip on every automatic hit.
+ if(!isPlayer&&e.hp&&e.hit>0){
+  const t=1-min(1,e.hit/.34),kick=sin(PI*t)*(.24-.15*t)
+  const c=cos(kick),s=sin(kick)*(e.id%2?1:-1)
+  for(let j=12;j<29*12;j+=12)for(let k=j;k<j+4;k++){
+   const h=k===j+3?.98:0,x=a.pose[k],z=a.pose[k+8]-h
+   a.pose[k]=c*x-s*z;a.pose[k+8]=s*x+c*z+h
+   if(h)a.pose[k+4]+=kick*(j===12?.32:1)
+  }
  }
  if(isPlayer&&g.weapon){
   const low=g.crouch?1:0
@@ -399,11 +411,8 @@ export async function createCast(gl){
  const [infected,arjun,mira]=await Promise.all(['infected','arjun','mira'].map(n=>load(gl,n)))
  bakeStride(infected)
  const {p,u}=shader
- const tex=gl.TEXTURE_2D,bones=gl.createTexture()
+ const tex=gl.TEXTURE_2D
  function bind(slot,texture){gl.activeTexture(gl.TEXTURE0+slot);gl.bindTexture(tex,texture)}
- bind(15,bones)
- gl.texStorage2D(tex,1,gl.RGBA32F,3,Math.max(infected.bones,arjun.bones,mira.bones))
- gl.texParameteri(tex,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(tex,gl.TEXTURE_MAG_FILTER,gl.NEAREST)
  const fieldShader=program(gl,fieldVS,fragment)
  const cast={actors:[],items:[],gear:[],begin(g){this.g=g;this.actors.length=this.items.length=this.gear.length=0},draw}
  cast.field=await load(gl,'field')
@@ -417,16 +426,16 @@ export async function createCast(gl){
   gl.uniform2fv(u.slope,params.slope)
   gl.uniform1f(u.nearClip,params.nearClip);gl.uniform1i(u.reversed,+params.reversed)
   gl.uniform1i(u.light,params.light);gl.uniform1i(u.sunset,+(params.decay&&params.light===1))
-  gl.uniform1i(u.bones,15);gl.uniform1i(u.diffuseMap,13);gl.uniform1i(u.surfaceMap,14)
+  gl.uniform1i(u.diffuseMap,13);gl.uniform1i(u.surfaceMap,14)
   gl.uniform1i(u.prop,0)
   let last=null,total=patches
   for(const e of actors){
    const player=e===g.player,m=player?(g.skin?mira:arjun):infected
    const pose=animate(m,e,g,player)
    if(m!==last){
-    gl.bindVertexArray(m.vao);bind(13,m.base);bind(14,m.detail);bind(15,bones);last=m
+    gl.bindVertexArray(m.vao);bind(13,m.base);bind(14,m.detail);last=m
    }
-   gl.texSubImage2D(tex,0,0,0,3,m.bones,gl.RGBA,gl.FLOAT,pose)
+   gl.uniform4fv(u['rows[0]'],pose)
    const a=e.angle??e.yaw,h=player?1:e.type==='heavy'?1.14:e.type==='runner'?.93:1
    gl.uniform2f(u.axis,cos(a),sin(a))
    gl.uniform3f(u.origin,e.x,(player?e.y+.024:g.floor(e)+.009),e.z)
@@ -438,15 +447,15 @@ export async function createCast(gl){
    gl.uniform1f(u.duck,player&&g.jump?.075*g.jump:0)
    gl.uniform1f(u.flash,player&&g.flash?g.flash*6:0)
    gl.uniform1f(u.recoil,player?g.damage*2+g.flash:0)
-   gl.uniform1f(u.fade,player||e.hp?0:min(1,max(0,(e.fallen-1.05)*2.9)))
+   gl.uniform1f(u.fade,player?0:max(e.occlusion||0,e.hp?0:min(1,(e.fallen-1.05)*2.9)))
    gl.drawElements(gl.TRIANGLES,m.indices,gl.UNSIGNED_SHORT,0)
    total+=m.indices/3
   }
   if(cast.items.length){
    const m=cast.supplies
-   gl.bindVertexArray(m.vao);bind(13,m.base);bind(14,m.detail);bind(15,bones)
+   gl.bindVertexArray(m.vao);bind(13,m.base);bind(14,m.detail)
    gl.vertexAttrib4f(3,0,0,0,0);gl.vertexAttrib4f(4,1,0,0,0)
-   gl.texSubImage2D(tex,0,0,0,3,1,gl.RGBA,gl.FLOAT,m.skin)
+   gl.uniform4fv(u['rows[0]'],m.skin,0,12)
    gl.uniform1i(u.undead,0);gl.uniform1i(u.prop,1)
    gl.uniform3f(u.size,1,1,1);gl.uniform3f(u.tint,1,1,1)
    for(const key of ['recoil','duck','hurt','flash','fade'])gl.uniform1f(u[key],0)

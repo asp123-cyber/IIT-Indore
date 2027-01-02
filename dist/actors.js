@@ -4,7 +4,7 @@ const {abs,cos,sin,min,max,hypot,PI}=Math
 const nil=[0,-100,0],detail=[4,6,8,10],range=[72,100,135,170]
 const accents={bat:0xb77d42,pulse:0x39e5ff,rapid:0xf9b748,heavy:0xce8aff,cell:0xffd55c,
  health:0xff535c,shield:0x459dff,boost:0x6eff93,repair:0xff8b3d}
-const distanceOrder=(a,b)=>a.distance-b.distance
+const distanceOrder=(a,b)=>a.priority-b.priority
 export function actorRig(lib,buffer){
  const size=new DataView(buffer).getUint32(0,true)
  const {faces,vertices,skins,clips,palette,lods,hands,arms}=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,4,size)))
@@ -85,7 +85,7 @@ export function actorRig(lib,buffer){
   if(moving&&travelled<2)body.gait=(body.gait+travelled/(scale*(running?2.42:1.18)))%1
   const age=t-body.since
   let phase
-  if(clip==='death')phase=(n-1)*min(1,e.fallen/seconds)
+  if(clip==='death')phase=(n-1)*min(1,e.fallen/.72)
   else if(clip==='attack')phase=(n-1)*(e.swing||0)
   else if(clip==='jump')phase=(n-1)*min(1,g.jumpTime/g.jumpDuration)
   else if(clip==='crouch')phase=(n-1)*min(1,age/.21)
@@ -287,6 +287,17 @@ export function actorRig(lib,buffer){
   for(;count<marks.length;count++)hide(marks[count],refresh)
  }
 
+ // Fade only pursuers between the shoulder camera and the survivor.
+ // Simulation, shadow and radar still track their real position.
+ function obstruction(g,cam,e){
+  if(g.first||g.riding)return 0
+  const x=g.player.x-cam.x,z=g.player.z-cam.z,l=hypot(x,z)
+  if(l<.1)return 0
+  const dx=e.x-cam.x,dz=e.z-cam.z
+  const along=(dx*x+dz*z)/l,side=abs(dx*z-dz*x)/l
+  const amount=min(1,(along+.75)*2,(l-along)*2.6,((e.type==='heavy'?1.14:1)-side)*2.5)
+  return amount>0?amount*amount*(3-2*amount):0
+ }
  const candidates=[]
  const visible=[],free=[],pending=[]
  function enemies(g,cam,refresh){
@@ -300,14 +311,27 @@ export function actorRig(lib,buffer){
    // Widen the frustum for third-person shoulder offsets and tall enemies.
    const ahead=dx*c+dz*s
    if(d2>36&&(ahead< -2||abs(dx*s-dz*c)>ahead*slope+4))continue
+   e.occlusion=d2<18?obstruction(g,cam,e):0
+   if(e.occlusion>=.999||(!g.world.cast&&e.occlusion>.5))continue
    const entry=candidates[visible.length]??={entity:null,distance:0}
-   entry.entity=e;entry.distance=d2;visible.push(entry)
+   entry.entity=e;entry.distance=d2
+   entry.priority=d2*(e.detailed?.77:1)
+   visible.push(entry)
   }
   visible.sort(distanceOrder)
   if(g.world.cast){
-   const limit=[8,16,24,32][q],range=[24,36,48,60][q]
+   const limit=[12,20,28,36][q],range=[24,36,48,60][q]
    let n=0
-   while(n<limit&&n<visible.length&&visible[n].distance<range*range)g.world.cast.actors.push(visible[n++].entity)
+   while(n<visible.length&&visible[n].priority<range*range&&
+    (n<limit||n<limit+12&&visible[n].priority<36)){
+    const e=visible[n++].entity
+    e.detailed=true;g.world.cast.actors.push(e)
+   }
+   for(let i=n;i<visible.length;i++){
+    const e=visible[i].entity
+    e.detailed=false
+    if(e.occlusion>.5){visible.splice(i,1);i--}
+   }
    visible.splice(0,n)
   }
   // Retain slot ownership across distance-order swaps for smooth blends.
