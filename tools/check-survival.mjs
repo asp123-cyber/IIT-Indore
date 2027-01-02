@@ -63,3 +63,25 @@ g.player.yaw=bearing(g.player,e)
 for(let i=0;i<100&&g.status==='playing';i++)g.advance(.04,0,0,false,true)
 assert.equal(g.status,'won')
 console.log('Survival checks passed')
+
+// Approach, evade during windup, then stand within reach for one swipe.
+g.restart(0);g.status='playing';g.elapsed=20
+for(const other of g.enemies.slice(1))g.defeat(other)
+const attacker=g.enemies[0],hero=g.player
+Object.assign(attacker,offset(hero,hero.yaw,1),{wait:0,angle:hero.yaw+Math.PI})
+g.advance(.04)
+assert(attacker.swing>0&&g.hp===100)
+for(let i=0;i<12;i++)g.advance(.04,-1)
+assert.equal(g.hp,100,'dodged attack')
+Object.assign(attacker,offset(hero,hero.yaw,1),{wait:0,swing:0})
+for(let i=0;i<15;i++)g.advance(.04)
+assert(g.hp<100)
+for(let i=0;i<10;i++)g.advance(.04,1,0,true)
+assert(distance(attacker,hero)>.72,'sprinting cannot pass through attacker')
+for(const other of g.enemies.slice(0,5))Object.assign(other,offset(hero,hero.yaw,1),{hp:3,hit:.5})
+for(let i=0;i<6;i++)g.advance(.04)
+for(const x of g.enemies.slice(0,5)){
+ assert(distance(x,hero)>.72)
+ for(const y of g.enemies.slice(0,5))if(x!==y)assert(distance(x,y)>.65)
+}
+console.log('Dodge, contact timing and crowd separation passed')

@@ -1,3 +1,4 @@
+import {contactSolver} from './contact.js'
 import {campusRoads,halls,lrc,messSite,fresco,vsb} from './layout.js'
 import {vsbPose} from './vsb.js'
 import {suitePose} from './suites.js'
@@ -369,23 +370,37 @@ export function createPursuit(world,random=Math.random){
   e.wait-=dt;e.think-=dt;e.memory-=dt;e.attack=e.moving=false
   e.phase+=dt
   if(e.hit>0){
+   e.swing=0
+   if(e.impulse>0){
+    const q=e.impulse*(1-Math.exp(-14*dt))
+    nav.move(e,q*cos(e.knock),q*sin(e.knock));e.impulse-=q
+   }
    e.hit=max(0,e.hit-dt);e.state='stunned';e.think=0
    e.goal={x:p.x,z:p.z};e.memory=5
    return
   }
-  // Recheck line of sight at impact, not just when choosing a path.
-  if(!p.level&&(!g.riding||car)&&d<(car?3.35:1.38)&&nav.sight(e,p,car)){
-   const touching=!car||distance(e,approachCar(e,car.pose))<.24
-   if(touching){
-    turn(e,bearing(e,p),dt)
-    e.state='attacking';e.attack=true;e.think=0
-    if(e.wait<=0){
-     if(car?.hp>0)g.damageCar(e.damage*.31)
-     else g.damagePlayer(e.damage)
-     e.wait=e.type==='runner'?1.16:1.55
-    }
-    return
+  // Telegraph a swipe. Re-evaluate reach and occlusion on its contact
+  // frame, so dodging or interrupting it prevents damage.
+  const reach=car?3.35:e.type==='heavy'?1.42:1.19
+  const near=!p.level&&(!g.riding||car)&&d<reach&&
+   (car?distance(e,approachCar(e,car.pose))<.24:abs(g.floor(p)-g.floor(e))<1.25)&&nav.sight(e,p,car)
+  if(near||e.swing>0){
+   const duration=e.type==='runner'?.64:e.type==='heavy'?1.12:.86
+   if(near)turn(e,bearing(e,p),dt)
+   e.think=0
+   if(!e.swing&&near&&e.wait<=0){
+    e.swing=.001;e.wait=duration+.52;e.swingCar=car;e.armSide=!e.armSide
    }
+   if(e.swing>0){
+    const next=e.swing+dt/duration
+    if(e.swing<.45&&next>=.45&&near&&e.swingCar===car){
+     if(car?.hp>0)g.damageCar(e.damage*.31)
+     else g.damagePlayer(e.damage,e)
+    }
+    e.swing=next>=1?0:next
+   }
+   e.attack=!!e.swing;e.state=e.attack?'attacking':'chasing'
+   return
   }
   if(e.think<=0||d<g.noise&&e.state==='idle')decide(g,e,d)
   const q=e.waypoint
@@ -401,27 +416,9 @@ export function createPursuit(world,random=Math.random){
   if(e.moving)e.stuck=0
   else e.stuck+=dt
  }
- // A local grid only for active bodies. Separate each pair once, including
- // attackers waiting around a stopped car, with the same wall checks as Walk.
- const buckets=new Map(),nextEnemy=new Int16Array(100)
- function separate(g,e,i,dt){
-  const x=floor(e.x),z=floor(e.z),key=x+z*4096
-  for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++){
-   let j=buckets.get(key+u+v*4096)
-   while(j>=0){
-    const o=g.enemies[j],dx=e.x-o.x,dz=e.z-o.z,d=hypot(dx,dz)
-    if(d<.87){
-     const push=min((.87-d)*.5,dt*1.4),a=d?dx/d:1,b=d?dz/d:0
-     nav.move(e,a*push,b*push)
-     nav.move(o,-a*push,-b*push)
-    }
-    j=nextEnemy[j]
-   }
-  }
-  nextEnemy[i]=buckets.get(key)??-1;buckets.set(key,i)
- }
+ const separate=contactSolver(nav)
  function update(g,dt){
-  nav.begin();buckets.clear()
+  nav.begin()
   let alive=0
   for(const e of g.enemies)if(e.hp>0)alive++
   const survivors=ceil(g.enemies.length*.1)+1
@@ -447,8 +444,8 @@ export function createPursuit(world,random=Math.random){
    if((e.outside>10&&alive<=survivors||final&&d>40&&distance(g.player,g.zone)<g.zone.radius||e.stuck>5)&&
       (d>32||!nav.sight(e,g.player,g.car))&&regroup(g,e,final))continue
    step(g,e,d,min(.65,delta))
-   if(d<=30)separate(g,e,i,dt)
   }
+  separate(g)
  }
  return {nav,spawn,bounds,points,finalPoint,populate,update}
 }

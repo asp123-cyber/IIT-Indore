@@ -1,3 +1,4 @@
+import {blocked} from './contact.js'
 // Survival shares the campus' floor profiles, lift panels and vehicle physics.
 // Floor probes use the foot height before jumping, never the rendered camera.
 import {academicSites,levelY,podStep} from './academic.js'
@@ -33,6 +34,7 @@ function walking(world,g){
  const probe={x:0,z:0,level:0}
  function step(x,z){
   const p=g.player,old=floor(p),n=p.level||0
+  if(blocked(g,x,z,floor))return
   // These profiles include the guards and the turns on the two flights.
   // The ground collision map alone would seal the upper landings.
   const terrace=grandstandStep(x,z,old)

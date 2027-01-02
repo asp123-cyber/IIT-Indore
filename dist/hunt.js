@@ -128,11 +128,13 @@ export function createHunt(world,random=Math.random,refresh=()=>{}){
    if(g.stats.kills%3===0)g.cells+=5
   }
  }
- function damagePlayer(value){
+ function damagePlayer(value,source){
   if(g.elapsed<15)return
   const amount=value*[.68,.86,1,1.14][g.difficulty],blocked=min(amount,g.shield)
   g.shield-=blocked;g.hp=max(0,g.hp-amount+blocked)
-  g.damage=.38;g.sound('hurt')
+  g.damage=.38;g.shake=max(g.shake,.16)
+  g.player.hurtFrom=source?bearing(g.player,source):g.player.yaw
+  g.sound('hurt')
  }
  function target(){
   const p=g.player,w=g.weapon
@@ -151,7 +153,9 @@ export function createHunt(world,random=Math.random,refresh=()=>{}){
   return best
  }
  function strike(e,damage){
-  e.hp=max(0,e.hp-damage);e.hit=.24;g.hit=.16
+  e.hp=max(0,e.hp-damage);e.hit=.34;g.hit=.16
+  e.knock=bearing(g.player,e);e.impulse=min(.46,.115*damage)*(e.type==='heavy'?.48:1)
+  e.swing=0;e.wound=g.elapsed;g.sound('wound',e)
   if(!e.hp)defeat(e)
  }
  function fire(){
