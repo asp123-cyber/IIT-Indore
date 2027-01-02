@@ -284,3 +284,34 @@ world.actors.draw(g,subject,()=>{})
 assert(world.cast.actors.includes(rear)&&rear.occlusion===0)
 world.cast=null
 console.log('Shoulder obstruction, crosshair and camera switch passed')
+
+// Identical infected meshes regardless of quality, lighting and distance.
+world.cast={actors:[],begin(){this.actors.length=0}}
+g.first=false
+g.enemies=Array.from({length:55},(_,i)=>({...front,...offset(subject,subject.yaw,3+i)}))
+for(const quality of [0,1,2,3]){
+ g.quality=quality
+ world.actors.draw(g,shoulder,()=>{})
+ assert(g.enemies.every(e=>world.cast.actors.includes(e)))
+ assert.equal(g.enemies[0].poseInterval,0)
+ assert(g.enemies.at(-1).poseInterval>0)
+}
+world.cast=null
+
+const {mouseTrigger}=await import('../dist/survival.js')
+let taps=0,held=false
+const trigger=mouseTrigger(()=>taps++,v=>held=v)
+const mouse=(timeStamp,clientX,buttons)=>trigger.update({timeStamp,clientX,clientY:20,buttons})
+mouse(0,0,1);mouse(70,1,0)
+assert.equal(taps,1);assert(!held)
+mouse(100,0,1);mouse(130,20,1);trigger.tick(500);mouse(600,120,0)
+assert.equal(taps,1);assert(!held)
+mouse(700,0,1);trigger.tick(900);mouse(920,110,1)
+assert(held);assert.equal(taps,2)
+mouse(930,140,0);assert(!held)
+mouse(940,140,2);mouse(950,50,2);assert.equal(taps,2)
+mouse(960,55,3);assert(held);assert.equal(taps,3)
+mouse(970,56,2);assert(!held)
+mouse(980,0,1);trigger.reset();trigger.tick(1500)
+assert(!held);assert.equal(taps,3)
+console.log('Shared WebGL models and tap, drag, hold, aim and cancel passed')

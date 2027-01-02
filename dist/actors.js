@@ -320,19 +320,18 @@ export function actorRig(lib,buffer){
   }
   visible.sort(distanceOrder)
   if(g.world.cast){
-   const limit=[12,20,28,36][q],range=[24,36,48,60][q]
-   let n=0
-   while(n<visible.length&&visible[n].priority<range*range&&
-    (n<limit||n<limit+12&&visible[n].priority<36)){
-    const e=visible[n++].entity
-    e.detailed=true;g.world.cast.actors.push(e)
+   // Every WebGL quality and weather uses the same infected mesh.
+   // Budget animation frequency instead of swapping to a different body.
+   const limit=[112,120,128,136][q],near=[16,22,28,36][q]
+   for(let i=0;i<visible.length;i++){
+    const {entity:e,distance:d}=visible[i]
+    e.detailed=i<limit
+    if(!e.detailed)continue
+    e.poseInterval=d<near*near?0:d<45**2?.045:d<80**2?.085:.15
+    g.world.cast.actors.push(e)
    }
-   for(let i=n;i<visible.length;i++){
-    const e=visible[i].entity
-    e.detailed=false
-    if(e.occlusion>.5){visible.splice(i,1);i--}
-   }
-   visible.splice(0,n)
+   for(const body of crowd)hide(body,refresh)
+   return
   }
   // Retain slot ownership across distance-order swaps for smooth blends.
   // Never overrun the fixed scene buffer, even if every opponent converges.

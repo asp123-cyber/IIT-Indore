@@ -42,7 +42,7 @@ function setup(s){
  const canvas=$('view'),menu=$('lights'),help=$('help'),map=$('atlas'),presets=[['Daylight','sun'],['Golden hour','sunset'],['Twilight','moon']]
  function environmentSelector(panel){
   const label=document.createElement('label'),select=document.createElement('select')
-  label.className='environment';label.textContent='Environment'
+  label.className='environment';label.textContent=s.match?'Campus style':'Environment'
   select.add(new Option('Normal','normal'));select.add(new Option('Zombie','zombie'))
   select.value=s.environment
   select.onchange=()=>{s.setEnvironment(select.value);select.blur()}
@@ -56,7 +56,7 @@ function setup(s){
   $('loading').hidden=true
   return
  }
- $('survival').onclick=()=>{const url=new URL(location.href);url.search='?mode=survival&v=simrol12';location.href=url.href}
+ $('survival').onclick=()=>{const url=new URL(location.href);url.search='?mode=survival';url.searchParams.set('v',document.querySelector('meta[name=simrol-build]').content);location.href=url.href}
  const charts=atlas(s,icon)
  let active=new Map(),lastDistance
  const quality=$('qualities'),levels=$('levels'),settings=$('graphics')

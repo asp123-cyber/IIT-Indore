@@ -2,10 +2,44 @@ import {createHunt,offset} from './hunt.js'
 import {interfaceFor,$} from './hud.js'
 import {audio} from './game-audio.js'
 
+// Resolve a left press once. An early drag is camera-only. After
+// deliberate hold, moving the pointer keeps automatic fire engaged.
+export function mouseTrigger(tap,sustain){
+ let mode='',x,z,start
+ function reset(){
+  if(mode==='auto')sustain(false)
+  mode=''
+ }
+ function tick(now){
+  if(mode==='pending'&&now-start>=155){
+   mode='auto';tap();sustain(true)
+  }
+ }
+ function update(e){
+  if(mode==='pending'&&Math.hypot(e.clientX-x,e.clientY-z)>=6){
+   tick(e.timeStamp)
+   if(mode==='pending')mode='look'
+  }
+  if(e.buttons&1){
+   if(!mode){
+    x=e.clientX;z=e.clientY;start=e.timeStamp;mode='pending'
+    if(e.buttons&2){mode='auto';tap();sustain(true)}
+   }
+  }else{
+   if(mode==='pending')tap()
+   reset()
+  }
+ }
+ return {update,tick,reset}
+}
+
 export function survival(world,cam,keys,stick,refresh,disturb,state){
  const g=createHunt(world,Math.random,refresh),ui=interfaceFor(g),sound=audio(g,$)
  let first=false,fire=false,run=false,brake=false,back=3,drag
+ let auto=false
+ const mouse=mouseTrigger(()=>g.fire(),value=>auto=value)
  function panel(){
+  mouse.reset()
   keys.clear();stick.x=stick.y=0;fire=run=brake=g.aim=false;drag=null
   $('stick').firstElementChild.style.transform=''
   ui.panel()
@@ -47,7 +81,7 @@ export function survival(world,cam,keys,stick,refresh,disturb,state){
  function press(id,set){
   const b=$(id)
   b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);set(true)}
-  b.onlostpointercapture=()=>set(false)
+  b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>set(false)
   b.oncontextmenu=e=>e.preventDefault()
  }
  press('shoot',v=>{fire=v;if(v){sound.unlock();g.fire()}})
@@ -63,20 +97,34 @@ export function survival(world,cam,keys,stick,refresh,disturb,state){
   canvas.onpointerdown=e=>{
    if(g.status!=='playing')return
    sound.unlock();canvas.setPointerCapture(e.pointerId);drag=e
-   if(e.pointerType==='mouse'&&e.button===0){fire=true;g.fire()}
-   if(e.button===2)g.aim=true
+   if(e.pointerType==='mouse'){
+    g.aim=!!(e.buttons&2)
+    mouse.update(e)
+   }
   }
   canvas.onpointermove=e=>{
    if(drag?.pointerId!==e.pointerId)return
+   if(e.pointerType==='mouse'){
+    g.aim=!!(e.buttons&2)
+    mouse.update(e)
+    if(!e.buttons){drag=null;return}
+   }
    const k=+$('sense').value*.000039*(g.aim?.6:1)
    const dx=e.clientX-drag.clientX,dy=drag.clientY-e.clientY
    drag=e
    if(!Number.isFinite(dx+dy))return
    look(dx*k,dy*k*(e.pointerType==='mouse'?.74:1))
   }
-  canvas.onmousedown=e=>{if(e.button===2)g.aim=true;else if(!e.button)fire=true}
-  canvas.onmouseup=e=>{if(e.button===2)g.aim=false;else if(!e.button)fire=false}
-  canvas.onlostpointercapture=()=>{drag=null;fire=g.aim=false}
+  function cancel(e){
+   if(drag?.pointerId!==e.pointerId)return
+   drag=null;mouse.reset();g.aim=false
+  }
+  canvas.onpointerup=e=>{
+   if(drag?.pointerId!==e.pointerId)return
+   if(e.pointerType==='mouse')mouse.update(e)
+   cancel(e)
+  }
+  canvas.onpointercancel=canvas.onlostpointercapture=cancel
   const pad=$('stick')
   pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);pad.onpointermove(e)}
   pad.onpointermove=e=>{
@@ -136,7 +184,10 @@ export function survival(world,cam,keys,stick,refresh,disturb,state){
   look(k('ArrowRight','ArrowLeft')*dt*1.9,k('ArrowUp','ArrowDown')*dt*1.18)
   const steps=Math.ceil(dt/.05)
   for(let i=0;i<steps;i++)g.advance(dt/steps,k('KeyW','KeyS')-stick.y,k('KeyD','KeyA')+stick.x,
-   run||keys.has('ShiftLeft')||keys.has('ShiftRight'),fire,keys.has('KeyC')||keys.has('ControlLeft')||keys.has('ControlRight'),brake||keys.has('Space'))
+   run||keys.has('ShiftLeft')||keys.has('ShiftRight'),fire||auto,keys.has('KeyC')||keys.has('ControlLeft')||keys.has('ControlRight'),brake||keys.has('Space'))
+  // Start sustained fire after simulation so a slow frame never
+  // backdates a burst across the initial hold threshold.
+  mouse.tick(performance.now())
   draw(dt);disturb()
   if(g.status!=='playing')panel()
  }

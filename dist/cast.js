@@ -160,14 +160,19 @@ function program(gl,vs,fs){
  return {p,u}
 }
 
-async function asset(file){
- const r=await (window.inlineAsset?window.inlineAsset(file):fetch('media/cast/'+file))
- if(!r.ok)throw Error('Cast asset '+file+' '+r.status)
- return file.endsWith('.bin')?r.arrayBuffer():createImageBitmap(await r.blob())
+async function asset(file,version){
+ for(let attempt=0;attempt<2;attempt++){
+  try{
+   const r=await (window.inlineAsset?window.inlineAsset(file):
+    fetch('media/cast/'+file+version,{cache:attempt?'reload':'default'}))
+   if(!r.ok)throw Error('Cast asset '+file+' '+r.status)
+   return await (file.endsWith('.bin')?r.arrayBuffer():createImageBitmap(await r.blob()))
+  }catch(error){if(attempt||window.inlineAsset)throw error}
+ }
 }
-async function load(gl,name){
- const [data,base,detail]=await Promise.all([asset(name+'.bin'),asset(name+'.webp'),
-  name==='infected'?null:asset(name+'-map.webp')])
+async function load(gl,name,version){
+ const [data,base,detail]=await Promise.all([asset(name+'.bin',version),asset(name+'.webp',version),
+  name==='infected'?null:asset(name+'-map.webp',version)])
  const size=new DataView(data).getUint32(0,true)
  const m=JSON.parse(new TextDecoder().decode(new Uint8Array(data,4,size)))
  const offset=4+size,tail=data.byteLength-2*m.indices
@@ -268,6 +273,9 @@ export function animate(m,e,g,isPlayer){
   a={mesh:m,x:e.x,z:e.z,phase:(e.phase||0)%1,last:t,pose,from:pose.slice()}
   poses.set(e,a)
  }
+ // Reuse only distant bone poses. World position and rotation still
+ // update every frame, and hits interrupt this budget immediately.
+ if(!isPlayer&&e.hp&&!e.hit&&!e.swing&&a.clip&&t-a.last<e.poseInterval)return a.pose
  const running=isPlayer?g.running:(e.type==='runner'||e.type==='shadow')&&e.state!=='wandering'
  const moving=isPlayer?g.moving:e.moving
  const clip=isPlayer?(g.crouch?'crouch':moving?running?'run':'walk':'idle'):
@@ -406,17 +414,17 @@ function fieldDraw(gl,shader,cast,params,bind){
  return total
 }
 
-export async function createCast(gl){
+export async function createCast(gl,version=''){
  const shader=program(gl,vertex,fragment),ground=program(gl,markVS,markFS)
- const [infected,arjun,mira]=await Promise.all(['infected','arjun','mira'].map(n=>load(gl,n)))
+ const [infected,arjun,mira]=await Promise.all(['infected','arjun','mira'].map(n=>load(gl,n,version)))
  bakeStride(infected)
  const {p,u}=shader
  const tex=gl.TEXTURE_2D
  function bind(slot,texture){gl.activeTexture(gl.TEXTURE0+slot);gl.bindTexture(tex,texture)}
  const fieldShader=program(gl,fieldVS,fragment)
  const cast={actors:[],items:[],gear:[],begin(g){this.g=g;this.actors.length=this.items.length=this.gear.length=0},draw}
- cast.field=await load(gl,'field')
- load(gl,'supplies').then(model=>cast.supplies=model).catch(()=>console.warn('Using standard supply boxes'))
+ try{cast.field=await load(gl,'field',version)}catch{console.warn('Using standard equipment')}
+ load(gl,'supplies',version).then(model=>cast.supplies=model).catch(()=>console.warn('Using standard supply boxes'))
  function draw(params){
   const {g,actors}=cast
   if(!g)return 0

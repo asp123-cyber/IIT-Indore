@@ -57,7 +57,7 @@ export function interfaceFor(g){
  <button id="chooseTrack">${icon('M9 18V5l12-2v13M9 9l12-2M9 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0M21 16a3 3 0 1 1-6 0 3 3 0 1 1 6 0')}<span id="trackName"></span></button><input type="file" id="trackFile" hidden accept="audio/*">
  <dialog id="gDialog"><button id="dismiss" aria-label="Close">×</button>
  <div id="bindings"><h2>Controls</h2>
- <p>WASD move · Shift sprint · Space jump · C / Ctrl crouch<br>Drag to look · Left click fire · Right click aim<br>E collect, use lift or repair · F enter / exit car<br>R reload · 2 automatic M4 · 1 / 3 pickups · 4 bat · V camera · M map · Esc pause<br>Drive with WASD · Shift boost · Space brake</p>
+ <p>WASD move · Shift sprint · Space jump · C / Ctrl crouch<br>Quick drag to look · Tap to fire · Hold then drag to fire while turning · Right drag to aim<br>E collect, use lift or repair · F enter / exit car<br>R reload · 2 automatic M4 · 1 / 3 pickups · 4 bat · V camera · M map · Esc pause<br>Drive with WASD · Shift boost · Space brake</p>
  <p>On touch, steer with the stick and swipe to look. Hold Fire to shoot. Tap the weapon to switch, ↻ to reload and the radar to open the map.</p>
  <p>Collect the gold pickup near VSB. You have 15 seconds of protection. Stay inside the blue circle and defeat the remaining infected.</p></div>
  <div id="gameSettings"><h2>Settings</h2>
@@ -68,6 +68,14 @@ export function interfaceFor(g){
  <p>Choose music from your device for this session. Audio stays on your device.</p></div></dialog>
  </div>`
  document.body.append(hud)
+ for(const id of ['weather','preset','skin']){
+  const el=$(id),key='simrol-survival-'+id
+  try{
+   const saved=localStorage.getItem(key)
+   if([...el.options].some(o=>o.value===saved))el.value=saved
+  }catch{}
+  el.addEventListener('change',()=>{try{localStorage.setItem(key,el.value)}catch{}})
+ }
  const draw=radar(g,$('radar'))
  $('gCover').style.setProperty('--poster','url('+(window.campusAssets?'data:image/jpeg;base64,'+window.campusAssets['survival.jpg']:'media/survival.jpg')+')')
  $('chooseTrack').onclick=()=>$('trackFile').click()
@@ -89,7 +97,7 @@ export function interfaceFor(g){
   if(play)return
   $('gTitle').innerHTML=ready?'Campus<br><em>Survival</em>':pause?'Paused':s==='won'?'Campus<br><em>clear</em>':'Overrun'
   const a=g.stats
-  $('gCopy').textContent=ready?'M4 equipped. Hold fire for full auto. Stay inside the zone.':
+  $('gCopy').textContent=ready?'M4 equipped. Tap to fire, drag to look, hold then drag for full auto.':
    difficulties[g.difficulty]+'  ·  '+clock(g.elapsed)+' survived\n'+a.kills+' defeated  ·  '+Math.round(a.distance)+' m travelled\n'+a.items+' items collected  ·  '+a.vehicles+' vehicles used'
   $('setupGame').hidden=!ready;$('newGame').hidden=ready
   $('gStart').firstElementChild.textContent=ready?'Start game':pause?'Resume':'Play again'

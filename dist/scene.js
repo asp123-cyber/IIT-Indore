@@ -18,17 +18,21 @@ import {places,anchors,firstCafe} from './places.js'
 const $=id=>document.getElementById(id)
 const {sin,cos,hypot,atan2,abs,max,min,PI}=Math
 export async function boot(){
+ const buildId=document.querySelector('meta[name=simrol-build]')?.content||'simrol17'
+ const version=window.campusAssets?'':'?v='+buildId
  let [wasm,geo,dem]=await Promise.all([
-  fetch('render.wasm?v=simrol12').then(t=>t.arrayBuffer()).then(t=>WebAssembly.instantiate(t,{})),
+  fetch('render.wasm'+version).then(t=>t.arrayBuffer()).then(t=>WebAssembly.instantiate(t,{})),
   fetch('campus.json').then(t=>t.json()),fetch('terrain.bin').then(t=>t.arrayBuffer())])
  let api=wasm.instance.exports,canvas=$('view'),g,gpu,info={},quality=2,scaleGPU=1,frames=[],then=0
  await textures(api)
  const query=new URLSearchParams(location.search)
  const inGame=query.get('mode')==='survival'||(!location.search&&!!$('gameTrack'))
  const [actorData,actors,game]=inGame?await Promise.all([
-  fetch('actors.bin?v=simrol10').then(r=>r.arrayBuffer()),import('./actors.js'),import('./survival.js')
+  fetch('actors.bin'+version).then(r=>r.arrayBuffer()),import('./actors.js'),import('./survival.js')
  ]):[]
- let environment=(query.get('environment')||(inGame?'zombie':'normal'))==='zombie'?'zombie':'normal'
+ let style=inGame?'zombie':'normal'
+ if(inGame)try{style=localStorage.getItem('simrol-survival-style')||style}catch{}
+ let environment=(query.get('environment')||style)==='zombie'?'zombie':'normal'
  const world=build(api,geo,new Int16Array(dem),actorData,actors?.actorRig)
  let match
  try{
@@ -59,6 +63,13 @@ export async function boot(){
    gpu=accelerate(candidate,api,world,inGame&&query.get('renderer')!=='webgl',surfaces)
    canvas.replaceWith(candidate);canvas=candidate
   }catch(e){console.warn('Using software rendering',e.message)}
+ }
+ // Keep automatic GPU recovery local to this load. A manual refresh
+ // should probe WebGL again. Respect explicit renderer overrides.
+ if(query.get('recovery')==='1'){
+  const u=new URL(location.href)
+  u.searchParams.delete('recovery');u.searchParams.delete('renderer')
+  history.replaceState(history.state,'',u)
  }
  if(!gpu)g=canvas.getContext('2d',{alpha:false})
  let cam={x:0,y:0,z:0,yaw:0,pitch:0},mode='fly',idx=0,light=1,time=0,fov=54,targetFov=54
@@ -551,7 +562,7 @@ export async function boot(){
   recovering=true
   const url=new URL(location.href)
   if(idx===1&&mode==='walk')url.searchParams.set('floor',libraryLevel)
-  url.searchParams.set('renderer','wasm');url.searchParams.set('place',idx)
+  url.searchParams.set('renderer','wasm');url.searchParams.set('recovery','1');url.searchParams.set('place',idx)
   url.searchParams.set('mode',inGame?'survival':area?'area':inRoom(residenceAt(idx),cam)?'room':mode);url.searchParams.set('light',light)
   location.replace(url)
  }
@@ -661,6 +672,13 @@ export async function boot(){
   get environment(){return environment},
   setEnvironment(name){
    environment=name==='zombie'?'zombie':'normal'
+   if(inGame){
+    try{localStorage.setItem('simrol-survival-style',environment)}catch{}
+    if(query.has('environment')){
+     const u=new URL(location.href);u.searchParams.set('environment',environment)
+     history.replaceState(history.state,'',u)
+    }
+   }
    document.body.classList.toggle('stormFallback',!gpu&&environment==='zombie')
    disturb()
   },
@@ -715,7 +733,7 @@ export async function boot(){
   if(gpu){
    try{
     const {createCast}=await import('./cast.js')
-    world.cast=await createCast(gpu.gl)
+    world.cast=await createCast(gpu.gl,version)
    }catch(e){console.warn('Detailed actors unavailable, keeping the fallback rigs',e)}
   }
   mode='walk';idx=24;fov=targetFov=74
