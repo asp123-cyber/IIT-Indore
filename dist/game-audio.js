@@ -1,7 +1,66 @@
+// Local media only. Inspect a bounded prefix before creating a Blob URL.
+// The browser probes duration without decoding the entire track into memory.
+export async function audioHeader(file){
+ if(!file||file.size<12||file.size>10*1024*1024)return false
+ const ext=file.name.split('.').pop().toLowerCase()
+ const types=new Map([['mp3',['audio/mpeg','audio/mp3']],['wav',['audio/wav','audio/x-wav','audio/wave']],['ogg',['audio/ogg','application/ogg']],['m4a',['audio/mp4','audio/x-m4a','audio/m4a']]])
+ if(!types.has(ext)||!file.name.includes('.')||(file.type&&!types.get(ext).includes(file.type.toLowerCase())))return false
+ const b=new Uint8Array(await file.slice(0,128).arrayBuffer())
+ const magic=(at,s)=>[...s].every((c,i)=>b[at+i]===c.charCodeAt(0))
+ if(ext==='wav')return magic(0,'RIFF')&&magic(8,'WAVE')
+ if(ext==='ogg')return magic(0,'OggS')&&(magic(27+b[26],'OpusHead')||magic(28+b[26],'vorbis'))
+ if(ext==='m4a')return magic(4,'ftyp')&&['M4A ','isom','mp42','mp41'].some(id=>magic(8,id))
+ return magic(0,'ID3')||(b[0]===255&&(b[1]&230)===226&&(b[2]&240)!==240)
+}
+export function localTracks(track,input,label){
+ let active,revision=0,cancel
+ const original=track.src
+ const release=()=>{if(active)URL.revokeObjectURL(active);active=null}
+ function discard(){revision++;cancel?.()}
+ input.onchange=async()=>{
+  const f=input.files?.[0]
+  input.value=''
+  if(!f)return
+  discard()
+  const id=revision
+  label.textContent='Checking audio…'
+  let url
+  try{
+   if(!await audioHeader(f))throw Error('Use MP3, WAV, OGG or M4A up to 10 MiB')
+   if(id!==revision)return
+   const probe=new Audio()
+   url=URL.createObjectURL(f)
+   await new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>finish(false),8000)
+    function finish(ok){
+     clearTimeout(timer)
+     probe.onloadedmetadata=probe.onerror=null
+     probe.removeAttribute('src');probe.load();cancel=null
+     if(ok)resolve()
+     else reject(Error('Choose playable audio up to 10 min'))
+    }
+    cancel=()=>finish(false)
+    probe.onerror=cancel
+    probe.onloadedmetadata=()=>finish(Number.isFinite(probe.duration)&&probe.duration>0&&probe.duration<=600)
+    probe.preload='metadata';probe.src=url
+   })
+   if(id!==revision)return
+   track.src=url;release();active=url;url=null
+   label.textContent=f.name.replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,'').slice(0,80)
+  }catch(error){
+   if(id===revision)label.textContent=error.message.startsWith('Choose ')||error.message.startsWith('Use ')?error.message:'Unable to read audio'
+  }finally{if(url)URL.revokeObjectURL(url)}
+ }
+ track.onerror=()=>{
+  if(!active||track.src!==active||!track.error)return
+  release();track.src=original;label.textContent='Playback failed · default restored'
+ }
+ window.addEventListener?.('pagehide',e=>{if(!e.persisted){discard();release()}})
+}
 // The bundled soundtrack is Survival-only. Local overrides stay on the device.
 export function audio(g,$){
  const track=$('gameTrack')||new Audio()
- let url,ctx,bus,noise,echo
+ let ctx,bus,noise,echo
  track.loop=true
  if(!track.src){
   track.preload='none'
@@ -9,13 +68,7 @@ export function audio(g,$){
   track.src=window.campusAssets?'data:audio/mpeg;base64,'+window.campusAssets['horizon.mp3']:'media/horizon.mp3'
  }
  $('trackName').textContent=track.dataset.title||'Choose music'
- $('trackFile').onchange=e=>{
-  const f=e.target.files[0]
-  if(!f)return
-  if(url)URL.revokeObjectURL(url)
-  track.src=url=URL.createObjectURL(f)
-  $('trackName').textContent=f.name
- }
+ localTracks(track,$('trackFile'),$('trackName'))
  $('trackVol').oninput=()=>{track.volume=+$('trackVol').value/100;track.muted=!track.volume}
  $('effectsVol').oninput=()=>{
   g.effects=+$('effectsVol').value/100

@@ -89,3 +89,7 @@ Explore reads the release from the page metadata. Keep the root redirect, metada
 ## Checkpoint 12 — simrol18
 
 Reproduced a ReferenceError on the first WebGL first-person muzzle flash. The weapon and flash now share the same lens parameters. A Survival draw exception no longer navigates to WASM. Repeated failures pause the match and real context loss pauses simulation while the renderer and rig resources are restored. npm run test:survival now includes tools/check-cast.mjs using the shipped rigs and weapon geometry with stubbed GL calls. This exercises 9,600 JS render frames including shots, attacks on targets, kills and reloads. Verify first-person firing on hardware too.
+
+## Checkpoint 13 — simrol19
+
+Hosted pages restrict scripts using CSP. Refresh the SHA-256 hash for each inline script or import map whenever its text changes. The guard test checks both pages and version consistency. Core assets time out and retry once. The local audio picker caps files at 10 MiB and 10 minutes and validates format and browser metadata before replacing the track. No upload endpoint is involved. Walk and Survival now use the planted vegetation positions. Space or Jump clears shrubs, never trunks. Run npm run test:survival.

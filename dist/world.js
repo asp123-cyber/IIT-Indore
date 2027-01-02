@@ -430,6 +430,34 @@ export function build(api,geo,dem,actorData,actorRig){
   return abs(u)<1.32&&abs(v)<2.52
  }))
  // Index posts and tree trunks separately from the walking collision map.
+ // The same planted instances feed both renderers. IDs 21+ are the
+ // three shrub families. Ignore raised planters on upper floors.
+ const vegetation=[],bins=new Map()
+ const keyAt=(x,z)=>Math.floor(x/4)+Math.floor(z/4)*4096
+ for(const [id,x,y,z,h,w] of instances){
+  if(y-ground(x,z)>1)continue
+  const shrub=id>=21
+  const r=shrub?clamp(.22+h*w*.24,.39,.87):clamp(.32+h*w*.021,.39,.76)
+  const plant={x,z,r,clearance:shrub?clamp(h*.36,.22,.69):Infinity}
+  vegetation.push(plant)
+  for(let i=Math.floor((x-r)/4);i<=Math.floor((x+r)/4);i++)
+   for(let j=Math.floor((z-r)/4);j<=Math.floor((z+r)/4);j++){
+    const key=i+j*4096
+    if(!bins.has(key))bins.set(key,[])
+    bins.get(key).push(plant)
+   }
+ }
+ function pathClear(x,z,jump=0,from){
+  const nearby=bins.get(keyAt(x,z))
+  if(nearby)for(const p of nearby){
+   const d=(x-p.x)**2+(z-p.z)**2
+   if(d>=p.r*p.r||jump>=p.clearance)continue
+   // Allow a player who lands in foliage to back out without getting stuck.
+   if(from&&d>(from.x-p.x)**2+(from.z-p.z)**2)continue
+   return false
+  }
+  return true
+ }
  const posts=new Map()
  function post(x,z,r){
   for(let i=cell(x-3);i<=cell(x+3);i++)for(let j=cell(z-3);j<=cell(z+3);j++){
@@ -467,5 +495,5 @@ export function build(api,geo,dem,actorData,actorRig){
   }return height
  }
  const nearPosts=(x,z)=>posts.get(cellKey(cell(x),cell(z)))
- return {geo,localSolids,nearPosts,actors,tracks,fits,movers,elevators,cars,leaves,slideDoors,inFoyer,inSeminar,keyboards,ranges,count,plants,meshes,instances,lights,fountain,templates:cursor/20-count,ground,floor,clear,ceiling,solids}
+ return {geo,vegetation,pathClear,localSolids,nearPosts,actors,tracks,fits,movers,elevators,cars,leaves,slideDoors,inFoyer,inSeminar,keyboards,ranges,count,plants,meshes,instances,lights,fountain,templates:cursor/20-count,ground,floor,clear,ceiling,solids}
 }

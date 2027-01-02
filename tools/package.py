@@ -16,6 +16,9 @@ def fonts(t):
   t=t.replace('url(media/'+p.name+')','url(data:font/woff2;base64,'+encode(p)+')')
  return t
 source=(d/'index.html').read_text(encoding='utf-8')
+# Pages CSP hashes the hosted import map. The standalone export inlines
+# its own local scripts, audio, images and reference iframe instead.
+source=re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>', '', source)
 source=re.sub(r'<link rel="stylesheet" href="style.css[^"]*">',lambda _: '<style>'+fonts((d/'style.css').read_text(encoding='utf-8'))+'</style>',source)
 source=re.sub('<link rel="preload".*?>','',source)
 references=(d/'references.html').read_text(encoding='utf-8').replace('href="campus.json" download','href="data:application/json;base64,'+encode(d/'campus.json')+'" download="campus.json"')

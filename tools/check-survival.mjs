@@ -202,7 +202,8 @@ g.restart(1);g.status='playing';g.equipRifle()
 const hero3=g.player,[close,far]=g.enemies
 g.enemies=[far,close]
 const advancePoint=d=>offset(hero3,hero3.yaw,d)
-Object.assign(far,advancePoint(4),{hp:6,type:'heavy'})
+// Keep the rear target from closing the lane during the corpse-release test.
+Object.assign(far,advancePoint(4),{hp:6,type:'heavy',speed:0})
 Object.assign(close,offset(advancePoint(1.2),hero3.yaw+Math.PI/2,.16),{hp:1,type:'walker'})
 assert.equal(g.target(),close)
 g.fire()
@@ -315,3 +316,29 @@ mouse(970,56,2);assert(!held)
 mouse(980,0,1);trigger.reset();trigger.tick(1500)
 assert(!held);assert.equal(taps,3)
 console.log('Shared WebGL models and tap, drag, hold, aim and cancel passed')
+
+// Exercise actual paths through planted clearings, not just the masks.
+g.restart(1);g.status='playing';g.enemies=g.enemies.slice(0,1)
+for(const shrub of [true,false]){
+ const plant=world.vegetation.find(o=>{
+  if(Number.isFinite(o.clearance)!==shrub||o.r>.72||o.x<0||o.x>640||o.z< -500||o.z>620)return false
+  if(world.vegetation.some(q=>q!==o&&distance(q,o)<3))return false
+  for(let d=-1.4;d<2.6;d+=.1)if(!world.clear(o.x+d,o.z))return false
+  return true
+ })
+ assert(plant)
+ const {x,z}=plant
+ assert(!world.pathClear(x,z,0))
+ assert.equal(world.pathClear(x,z,.94),shrub)
+ assert(!g.nav.clear({x,z}))
+ Object.assign(g.player,{x:x-1.35,z,y:world.floor(x-1.35,z),level:0,yaw:0})
+ g.jump=g.jumpTime=0;g.stamina=100
+ for(let i=0;i<22;i++)g.advance(.025,1)
+ assert(g.player.x<x,'ground travel blocked')
+ g.leap()
+ for(let i=0;i<32;i++)g.advance(.025,1)
+ assert.equal(g.jump,0)
+ if(shrub)assert(g.player.x>x+plant.r,'jump clears bush')
+ else assert(g.player.x<x,'jump cannot pass through trunk')
+}
+console.log('Tree and shrub contact and jump landing passed')

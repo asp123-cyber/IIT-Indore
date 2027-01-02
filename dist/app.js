@@ -109,6 +109,7 @@ function setup(s){
   }
  }
  $('map').onclick=$('mini').onclick=()=>panel(map)
+ $('walkJump').onclick=s.leap
  $('home').onclick=()=>{s.control('fly');s.jump(0)}
  $('prev').onclick=()=>s.jump(s.idx-1);$('next').onclick=()=>s.jump(s.idx+1)
  $('tour').onclick=s.play;$('restore').onclick=quiet
@@ -128,6 +129,9 @@ function setup(s){
   }
   if(!e.repeat&&s.rides.key(e.code)){e.preventDefault();return}
   if(e.code==='Space'&&s.rides.stage==='drive'){e.preventDefault();s.keys.add(e.code);return}
+  if(e.code==='Space'&&s.mode==='walk'){
+   e.preventDefault();if(!e.repeat)s.leap();return
+  }
   if(e.target===$('volume')&&e.code!=='Escape')return
   if(!e.repeat){
    if(e.code==='Home')$('home').click()
@@ -217,6 +221,7 @@ function setup(s){
   if(s.feature==='shade'){region='PODs · DAH · CVR';name='Covered walk'}
   $('name').textContent=name;$('name').classList.toggle('long',name.length>18);$('region').textContent=region
   for(let id of ['fly','walk'])$(id).setAttribute('aria-pressed',String(s.mode===id))
+  $('walkJump').hidden=s.mode!=='walk'
   $('lift').hidden=s.mode==='walk'
   $('tour').querySelector('i').innerHTML=icon(s.tour?'pause':'play')
   $('tour').querySelector('span').textContent=s.tour?'Stop tour':'Start tour'

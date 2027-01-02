@@ -18,17 +18,41 @@ import {places,anchors,firstCafe} from './places.js'
 const $=id=>document.getElementById(id)
 const {sin,cos,hypot,atan2,abs,max,min,PI}=Math
 export async function boot(){
- const buildId=document.querySelector('meta[name=simrol-build]')?.content||'simrol18'
+ const buildId=document.querySelector('meta[name=simrol-build]')?.content||'simrol19'
  const version=window.campusAssets?'':'?v='+buildId
+ async function coreAsset(name,parse){
+  for(let attempt=0;attempt<2;attempt++){
+   const controller=new AbortController()
+   const timer=setTimeout(()=>controller.abort(),15000)
+   try{
+    const response=await (window.inlineAsset?window.inlineAsset(name):fetch(name+version,{
+     signal:controller.signal,cache:attempt?'reload':'default'
+    }))
+    if(!response.ok||Number(response.headers.get('content-length'))>4194304)throw Error('Invalid asset: '+name)
+    const bytes=await response.arrayBuffer()
+    if(!bytes.byteLength||bytes.byteLength>4194304)throw Error('Invalid length: '+name)
+    return parse?await parse(bytes):bytes
+   }catch(error){if(attempt||window.inlineAsset)throw error}
+   finally{clearTimeout(timer)}
+  }
+ }
  let [wasm,geo,dem]=await Promise.all([
-  fetch('render.wasm'+version).then(t=>t.arrayBuffer()).then(t=>WebAssembly.instantiate(t,{})),
-  fetch('campus.json').then(t=>t.json()),fetch('terrain.bin').then(t=>t.arrayBuffer())])
+  coreAsset('render.wasm',bytes=>WebAssembly.instantiate(bytes,{})),
+  coreAsset('campus.json',bytes=>JSON.parse(new TextDecoder().decode(bytes))),
+  coreAsset('terrain.bin')])
  let api=wasm.instance.exports,canvas=$('view'),g,gpu,info={},quality=2,scaleGPU=1,frames=[],then=0
  await textures(api)
  const query=new URLSearchParams(location.search)
+ for(const key of ['place','room','floor','sport','light','quality']){
+  const value=query.get(key)
+  if(value!==null&&!/^-?\d{1,5}$/.test(value))query.delete(key)
+ }
+ for(const key of ['zone','view','mode','pod','renderer','environment']){
+  if(query.has(key)&&!/^[A-Za-z0-9_-]{1,48}$/.test(query.get(key)))query.delete(key)
+ }
  const inGame=query.get('mode')==='survival'||(!location.search&&!!$('gameTrack'))
  const [actorData,actors,game]=inGame?await Promise.all([
-  fetch('actors.bin'+version).then(r=>r.arrayBuffer()),import('./actors.js'),import('./survival.js')
+  coreAsset('actors.bin'),import('./actors.js'),import('./survival.js')
  ]):[]
  let style=inGame?'zombie':'normal'
  if(inGame)try{style=localStorage.getItem('simrol-survival-style')||style}catch{}
@@ -363,7 +387,14 @@ export async function boot(){
    fov=targetFov=73;bake();disturb();update()
   }
  }
+ let leapTime=0,leapHeight=0
+ function leap(){
+  if(mode==='walk'&&!tour&&!transition&&!orbit&&!leapTime&&(!rides.stage||rides.stage==='near')){
+   leapTime=.001;disturb()
+  }
+ }
  function walkTo(x,z){
+  if(cam.y-1.68<world.ground(cam.x,cam.z)+1.3&&!world.pathClear(x,z,leapHeight,cam))return
   const seated=(sport===11||sport===12)&&cam.y===seatHeight
   const terrace=grandstandStep(x,z,seated?seatFloor:cam.y-1.68)
   if(terrace!==undefined){
@@ -506,6 +537,13 @@ export async function boot(){
    fov+=reduced.matches?goal-fov:(goal-fov)*(1-Math.exp(-14*dt))
    return
   }
+  if(leapTime){
+   leapTime+=dt
+   if(leapTime>=.76||mode!=='walk'||transition||tour||orbit||(rides.stage&&rides.stage!=='near'))leapTime=0
+   const phase=leapTime/.76
+   leapHeight=3.8*phase*(1-phase)
+   disturb()
+  }
   if(rides.advance(dt,mode==='walk'&&!tour&&!transition&&!orbit))return
   if(transition){
    let {a,b,t,duration,lift}=transition,p=clamp((now-t)/duration,0,1),m=smooth(p)
@@ -637,7 +675,7 @@ export async function boot(){
    if(gpu)gpu.refreshDoors()
    else if(inGame)api.actorLayer(actorStart)
   }
-  const eye=easeY?{...cam,y:cam.y+easeY}:cam
+  const eye=easeY||leapHeight?{...cam,y:cam.y+easeY+leapHeight}:cam
   const d=hypot(cam.x-115,cam.z+113,cam.y)
   const ahead=cos(cam.yaw)*(115-cam.x)+sin(cam.yaw)*(-113-cam.z)
   let reflects=d<(gpu?1530:706)&&(ahead> -56 || cam.pitch<-.73 || w/focus>2.3)
@@ -700,7 +738,7 @@ export async function boot(){
   }
   requestAnimationFrame(tick)
  }
- const state={rides,visitVenue,visitAcademic,campuses,get academicIndex(){return academicIndex},get academicFloor(){return academicFloor},inspectLibrary,get libraryView(){return libraryView},visitLibrary,get libraryLevel(){return libraryLevel},visitVSB,get vsbLevel(){return vsbLevel},visitSuite,get suiteLevel(){return suiteLevel},visitSport,get sport(){return sport},visitDining,get deck(){return deck},geo,cam,world,station,showFeature,get feature(){return feature},keys,stick,control,jump,disturb,manual,stop,travel,visitRoom,
+ const state={leap,rides,visitVenue,visitAcademic,campuses,get academicIndex(){return academicIndex},get academicFloor(){return academicFloor},inspectLibrary,get libraryView(){return libraryView},visitLibrary,get libraryLevel(){return libraryLevel},visitVSB,get vsbLevel(){return vsbLevel},visitSuite,get suiteLevel(){return suiteLevel},visitSport,get sport(){return sport},visitDining,get deck(){return deck},geo,cam,world,station,showFeature,get feature(){return feature},keys,stick,control,jump,disturb,manual,stop,travel,visitRoom,
   get area(){return area},
   toggleArea(){jump(idx,true,false,!area)},
   get environment(){return environment},

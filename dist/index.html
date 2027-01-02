@@ -1,11 +1,13 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"><meta name="simrol-build" content="simrol18"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta charset="UTF-8">
+<meta name="simrol-build" content="simrol19"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ub4V7UcZ5VmtBQbvOZQf2Dw01feBllH7Kwk0MsZswGo='; script-src-attr 'none'; connect-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1a302e">
 <link rel="icon" href="data:,">
 <title>IIT Indore · Simrol 3D · V3</title>
-<link rel="stylesheet" href="style.css?v=simrol18">
+<link rel="stylesheet" href="style.css?v=simrol19">
 <link rel="preload" href="media/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="media/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -67,7 +69,7 @@ body.clean :is(#perspective,#restore,.osm,#musicStatus),body:has(dialog[open]) #
 <button id="mini" aria-label="Expand campus map" title="Campus map"><canvas id="compass" width="400" height="400"></canvas><b>N</b></button>
 <a class="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
 <section id="transport" aria-label="Campus transport" hidden></section>
-<div id="touch"><div id="stick"><b></b></div><div id="lift"><button id="up" class="circle" aria-label="Ascend"><i data-i="plus"></i></button><button id="lower" class="circle" aria-label="Descend"><i data-i="minus"></i></button></div></div>
+<div id="touch"><button hidden class="circle" id="walkJump" aria-label="Jump">Jump</button><div id="stick"><b></b></div><div id="lift"><button id="up" class="circle" aria-label="Ascend"><i data-i="plus"></i></button><button id="lower" class="circle" aria-label="Descend"><i data-i="minus"></i></button></div></div>
 <button id="restore" hidden class="circle" title="Show controls"><i data-i="eye"></i></button>
 <div id="activities" class="capsule" hidden>
  <select hidden id="podSelect" aria-label="Academic POD"><option disabled selected value="">POD</option></select>
@@ -138,7 +140,7 @@ body.clean :is(#perspective,#restore,.osm,#musicStatus),body:has(dialog[open]) #
 <dialog id="help">
  <button class="close circle" aria-label="Close guide"><i data-i="close"></i></button>
  <div class="helpbody"><h2>Exploring Simrol</h2>
- <p>Walk near a lift or a car and press F or tap the prompt. Choose a floor after the lift opens. In a car use W/S to drive or reverse, A/D to steer, hold Shift while accelerating for extra speed, Space to brake, C to cycle cockpit, chase and bonnet views, and F to exit. Turn while braking at speed to drift. After a hard impact press R to restart or exit and switch cars. Dents repair after three minutes parked. On touchscreens use the joystick and driving buttons.</p>
+ <p>In Walk mode, press Space or tap Jump to clear bushes. Walk near a lift or a car and press F or tap the prompt. Choose a floor after the lift opens. In a car use W/S to drive or reverse, A/D to steer, hold Shift while accelerating for extra speed, Space to brake, C to cycle cockpit, chase and bonnet views, and F to exit. Turn while braking at speed to drift. After a hard impact press R to restart or exit and switch cars. Dents repair after three minutes parked. On touchscreens use the joystick and driving buttons.</p>
  <p>Choose a hostel and select Walk to approach its entrance, or choose Common room to step inside. Choose Food on the map to visit the stalls. Area view shows the surrounding roads and parking. Drag to look around. Scroll or pinch to change your field of view. On touchscreens, use the joystick to move. Music starts when you explore. Press B or use the music button to pause or resume. The sliders button changes graphics quality and music volume. Choose Low or Medium for faster movement. High and Ultra increase detail.</p>
  <p>Choose Badminton court at an enclosed hostel, then Walk to stand by the net. Enter a common room to play table tennis or run on the treadmill. Movement hides the menus. Tap or click the scene to restore controls, even while holding the joystick. Drag to turn.</p>
  <div class="rows">
@@ -159,7 +161,7 @@ body.clean :is(#perspective,#restore,.osm,#musicStatus),body:has(dialog[open]) #
  Move for a clean view · Tap or click to show controls
 </section><small id="loadText">Preparing the 3D campus</small><div></div></div>
 <script type="importmap">
-{"imports":{"./cast.js":"./cast.js?v=simrol18","./contact.js":"./contact.js?v=simrol18","./environment.js":"./environment.js?v=simrol18","./academic.js":"./academic.js?v=simrol18","./activities.js":"./activities.js?v=simrol18","./air.js":"./air.js?v=simrol18","./ajay.js":"./ajay.js?v=simrol18","./app.js":"./app.js?v=simrol18","./architecture.js":"./architecture.js?v=simrol18","./botany.js":"./botany.js?v=simrol18","./cafes.js":"./cafes.js?v=simrol18","./detail.js":"./detail.js?v=simrol18","./engine.js":"./engine.js?v=simrol18","./fittings.js":"./fittings.js?v=simrol18","./gpu.js":"./gpu.js?v=simrol18","./graphics.js":"./graphics.js?v=simrol18","./groves.js":"./groves.js?v=simrol18","./halls.js":"./halls.js?v=simrol18","./layout.js":"./layout.js?v=simrol18","./lecture.js":"./lecture.js?v=simrol18","./library.js":"./library.js?v=simrol18","./map.js":"./map.js?v=simrol18","./market.js":"./market.js?v=simrol18","./materials.js":"./materials.js?v=simrol18","./mess.js":"./mess.js?v=simrol18","./mobility.js":"./mobility.js?v=simrol18","./music.js":"./music.js?v=simrol18","./nalanda.js":"./nalanda.js?v=simrol18","./places.js":"./places.js?v=simrol18","./residence.js":"./residence.js?v=simrol18","./scene.js":"./scene.js?v=simrol18","./seminar.js":"./seminar.js?v=simrol18","./shaders.js":"./shaders.js?v=simrol18","./shop-art.js":"./shop-art.js?v=simrol18","./athletics.js":"./athletics.js?v=simrol18","./actors.js":"./actors.js?v=simrol18","./hunt.js":"./hunt.js?v=simrol18","./pursuit.js":"./pursuit.js?v=simrol18","./expedition.js":"./expedition.js?v=simrol18","./game-audio.js":"./game-audio.js?v=horizon1","./radar.js":"./radar.js?v=simrol18","./hud.js":"./hud.js?v=simrol18","./survival.js":"./survival.js?v=simrol18","./sports.js":"./sports.js?v=simrol18","./suites.js":"./suites.js?v=simrol18","./transport.js":"./transport.js?v=simrol18","./vsb.js":"./vsb.js?v=simrol18","./world.js":"./world.js?v=simrol18"}}
+{"imports":{"./cast.js":"./cast.js?v=simrol19","./contact.js":"./contact.js?v=simrol19","./environment.js":"./environment.js?v=simrol19","./academic.js":"./academic.js?v=simrol19","./activities.js":"./activities.js?v=simrol19","./air.js":"./air.js?v=simrol19","./ajay.js":"./ajay.js?v=simrol19","./app.js":"./app.js?v=simrol19","./architecture.js":"./architecture.js?v=simrol19","./botany.js":"./botany.js?v=simrol19","./cafes.js":"./cafes.js?v=simrol19","./detail.js":"./detail.js?v=simrol19","./engine.js":"./engine.js?v=simrol19","./fittings.js":"./fittings.js?v=simrol19","./gpu.js":"./gpu.js?v=simrol19","./graphics.js":"./graphics.js?v=simrol19","./groves.js":"./groves.js?v=simrol19","./halls.js":"./halls.js?v=simrol19","./layout.js":"./layout.js?v=simrol19","./lecture.js":"./lecture.js?v=simrol19","./library.js":"./library.js?v=simrol19","./map.js":"./map.js?v=simrol19","./market.js":"./market.js?v=simrol19","./materials.js":"./materials.js?v=simrol19","./mess.js":"./mess.js?v=simrol19","./mobility.js":"./mobility.js?v=simrol19","./music.js":"./music.js?v=simrol19","./nalanda.js":"./nalanda.js?v=simrol19","./places.js":"./places.js?v=simrol19","./residence.js":"./residence.js?v=simrol19","./scene.js":"./scene.js?v=simrol19","./seminar.js":"./seminar.js?v=simrol19","./shaders.js":"./shaders.js?v=simrol19","./shop-art.js":"./shop-art.js?v=simrol19","./athletics.js":"./athletics.js?v=simrol19","./actors.js":"./actors.js?v=simrol19","./hunt.js":"./hunt.js?v=simrol19","./pursuit.js":"./pursuit.js?v=simrol19","./expedition.js":"./expedition.js?v=simrol19","./game-audio.js":"./game-audio.js?v=simrol19","./radar.js":"./radar.js?v=simrol19","./hud.js":"./hud.js?v=simrol19","./survival.js":"./survival.js?v=simrol19","./sports.js":"./sports.js?v=simrol19","./suites.js":"./suites.js?v=simrol19","./transport.js":"./transport.js?v=simrol19","./vsb.js":"./vsb.js?v=simrol19","./world.js":"./world.js?v=simrol19"}}
 </script>
-<script type="module" src="app.js?v=simrol18"></script>
+<script type="module" src="app.js?v=simrol19"></script>
 </body></html>

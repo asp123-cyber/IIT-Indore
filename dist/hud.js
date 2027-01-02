@@ -54,10 +54,10 @@ export function interfaceFor(g){
  <button id="gStart"><span></span>${icon('M4 12h16m-7-7 7 7-7 7')}</button>
  <button id="newGame">New match</button>
  </article>
- <button id="chooseTrack">${icon('M9 18V5l12-2v13M9 9l12-2M9 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0M21 16a3 3 0 1 1-6 0 3 3 0 1 1 6 0')}<span id="trackName"></span></button><input type="file" id="trackFile" hidden accept="audio/*">
+ <button id="chooseTrack" title="Local audio · 10 MiB · 10 min max">${icon('M9 18V5l12-2v13M9 9l12-2M9 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0M21 16a3 3 0 1 1-6 0 3 3 0 1 1 6 0')}<span id="trackName" aria-live="polite"></span></button><input type="file" id="trackFile" hidden accept=".mp3,.wav,.ogg,.m4a">
  <dialog id="gDialog"><button id="dismiss" aria-label="Close">×</button>
  <div id="bindings"><h2>Controls</h2>
- <p>WASD move · Shift sprint · Space jump · C / Ctrl crouch<br>Quick drag to look · Tap to fire · Hold then drag to fire while turning · Right drag to aim<br>E collect, use lift or repair · F enter / exit car<br>R reload · 2 automatic M4 · 1 / 3 pickups · 4 bat · V camera · M map · Esc pause<br>Drive with WASD · Shift boost · Space brake</p>
+ <p>WASD move · Shift sprint · Space jump over shrubs · C / Ctrl crouch<br>Quick drag to look · Tap to fire · Hold then drag to fire while turning · Right drag to aim<br>E collect, use lift or repair · F enter / exit car<br>R reload · 2 automatic M4 · 1 / 3 pickups · 4 bat · V camera · M map · Esc pause<br>Drive with WASD · Shift boost · Space brake</p>
  <p>On touch, steer with the stick and swipe to look. Hold Fire to shoot. Tap the weapon to switch, ↻ to reload and the radar to open the map.</p>
  <p>Collect the gold pickup near VSB. You have 15 seconds of protection. Stay inside the blue circle and defeat the remaining infected.</p></div>
  <div id="gameSettings"><h2>Settings</h2>
@@ -65,7 +65,7 @@ export function interfaceFor(g){
  <label>Look sensitivity<input id="sense" type="range" min="25" max="200" value="100"></label>
  <label>Music<input id="trackVol" type="range" value="40"></label>
  <label>Effects<input id="effectsVol" type="range" value="65"></label>
- <p>Choose music from your device for this session. Audio stays on your device.</p></div></dialog>
+ <p>Local audio only · MP3, WAV, OGG or M4A · 10 MiB and 10 minutes maximum.</p></div></dialog>
  </div>`
  document.body.append(hud)
  for(const id of ['weather','preset','skin']){

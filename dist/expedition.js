@@ -34,6 +34,7 @@ function walking(world,g){
  const probe={x:0,z:0,level:0}
  function step(x,z){
   const p=g.player,old=floor(p),n=p.level||0
+  if(!n&&!world.pathClear(x,z,g.jump||0,p))return
   if(blocked(g,x,z,floor))return
   // These profiles include the guards and the turns on the two flights.
   // The ground collision map alone would seal the upper landings.
@@ -101,7 +102,7 @@ function walking(world,g){
 
   function walk(y,level){
    probe.x=x;probe.z=z;probe.level=level
-   if(g.nav.clear(probe))stand(x,z,y,level)
+   if(g.nav.clear(probe,true))stand(x,z,y,level)
   }
  }
  const goal={x:0,z:0}

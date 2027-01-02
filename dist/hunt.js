@@ -39,7 +39,7 @@ export function safeZone(bounds,final){
 export function createHunt(world,random=Math.random,refresh=()=>{}){
  const pursuit=createPursuit(world,random)
  const {nav,spawn,bounds}=pursuit
- const g={world,nav,bounds,skin:0,quality:1,effects:.65,sound:()=>{},jumpDuration:.64}
+ const g={world,nav,bounds,skin:0,quality:1,effects:.65,sound:()=>{},jumpDuration:.76}
  const trip=expedition(world,g,refresh)
  let previousFinal
  function distribute(level){
@@ -237,7 +237,7 @@ export function createHunt(world,random=Math.random,refresh=()=>{}){
   }
  }
  function leap(){
-  if(g.riding||g.jump||g.stamina<14||g.crouch)return
+  if(g.riding||g.jumpTime||g.stamina<14||g.crouch)return
   g.jumpTime=.001;g.stamina-=14
  }
  function walk(dt,f,r,run,crouch){
@@ -261,7 +261,7 @@ export function createHunt(world,random=Math.random,refresh=()=>{}){
    g.jumpTime+=dt
    if(g.jumpTime>=g.jumpDuration)g.jumpTime=0
    const t=g.jumpTime/g.jumpDuration
-   g.jump=2.95*t*(1-t)
+   g.jump=3.8*t*(1-t)
   }else if((g.step+=d)>(g.running?1.85:1.55)){
    g.step=0;g.sound(g.running?'run':'step')
   }

@@ -87,6 +87,7 @@ h3{font-size:1.22rem;margin:26px 0 7px}
 #loading span{font:400 2.6rem var(--serif);letter-spacing:-.05em}#loading small{font-size:.94rem;color:#cee0db}#loading div{height:2px;width:180px;background:#ffffff26;margin:7px;overflow:hidden}
 #loading div:after{content:'';width:60%;height:2px;background:var(--gold);display:block;animation:wait 1s infinite alternate ease-in-out}
 @keyframes wait{from{transform:translateX(-60%)}to{transform:translateX(125%)}}
+#walkJump{position:absolute;right:var(--edge);top:48%;width:62px;touch-action:manipulation}.surviving #walkJump,#walkJump[hidden]{display:none}
 #touch{display:none}#restore{position:absolute;top:25px;right:var(--edge);opacity:.62}
 body.clean :is(header,nav,#shade,#caption,#mini,#transport,#lift,#lights,#qualities),body.clean:not(.steering) #touch{display:none!important}
 body.clean .osm{opacity:.68}

@@ -25,15 +25,16 @@ function crosses(o,w,d,x,z,X,Z){
 }
 
 function navigation(world){
- function clearAt(x,z,level){
+ function clearAt(x,z,level,walker=false){
   if(x<bounds.minX||x>bounds.maxX||z<bounds.minZ||z>bounds.maxZ||!world.clear(x,z,level))return false
   if(!level){
+   if(!walker&&!world.pathClear(x,z))return false
    const posts=world.nearPosts(x,z)
    if(posts)for(const [u,v,r] of posts)if((u-x)**2+(v-z)**2<(r+.25)**2)return false
   }
   return true
  }
- const clear=p=>clearAt(p.x,p.z,p.level||0)
+ const clear=(p,walker=false)=>clearAt(p.x,p.z,p.level||0,walker===true)
  function move(p,dx,dz){
   const n=ceil(hypot(dx,dz)/.16),level=p.level||0
   for(let i=0;i<n;i++){
@@ -86,7 +87,7 @@ function navigation(world){
  function disk(x,z,r){stamp(x,z,r,r,1,0,0,true)}
  disk(114.9,-112.8,44.56)
  disk(world.fountain[0],world.fountain[1],world.fountain[2]+.42)
- for(const [,x,y,z,h] of world.instances)if(h>3.5&&y-world.ground(x,z)<1)disk(x,z,min(.25,h*.019)+.25)
+ for(const {x,z,r} of world.vegetation)disk(x,z,r)
  for(const [x,y,z] of world.lights)if(y-world.ground(x,z)<5.2)disk(x,z,.355)
  // Empty border lets the flood fill and route searches stop without wrapping.
  cells.fill(0,0,W);cells.fill(0,-W)
