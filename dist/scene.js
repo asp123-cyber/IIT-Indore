@@ -18,7 +18,7 @@ import {places,anchors,firstCafe} from './places.js'
 const $=id=>document.getElementById(id)
 const {sin,cos,hypot,atan2,abs,max,min,PI}=Math
 export async function boot(){
- const buildId=document.querySelector('meta[name=simrol-build]')?.content||'simrol17'
+ const buildId=document.querySelector('meta[name=simrol-build]')?.content||'simrol18'
  const version=window.campusAssets?'':'?v='+buildId
  let [wasm,geo,dem]=await Promise.all([
   fetch('render.wasm'+version).then(t=>t.arrayBuffer()).then(t=>WebAssembly.instantiate(t,{})),
@@ -39,10 +39,7 @@ export async function boot(){
   const saved=query.get('quality')??localStorage.getItem('simrol-quality')
   if(saved!==null&&/^[0-3]$/.test(saved))quality=Number(saved)
  }catch{}
- // Probe on a separate canvas so unsupported drivers leave a clean 2D context.
- if(query.get('renderer')!=='wasm'){
-  const candidate=canvas.cloneNode()
-  try{
+ async function makeRenderer(candidate){
    const sheet=new Image()
    sheet.src=window.campusAssets?'data:image/jpeg;base64,'+window.campusAssets['surfaces.jpg']:'media/surfaces.jpg'
    let surfaces
@@ -60,7 +57,13 @@ export async function boot(){
      }catch{console.warn('Using standard pavement material')}
     }
    }catch{console.warn('Using generated surface maps')}
-   gpu=accelerate(candidate,api,world,inGame&&query.get('renderer')!=='webgl',surfaces)
+   return accelerate(candidate,api,world,inGame&&query.get('renderer')!=='webgl',surfaces)
+ }
+ // Probe on a separate canvas so unsupported drivers leave a clean 2D context.
+ if(query.get('renderer')!=='wasm'){
+  const candidate=canvas.cloneNode()
+  try{
+   gpu=await makeRenderer(candidate)
    canvas.replaceWith(candidate);canvas=candidate
   }catch(e){console.warn('Using software rendering',e.message)}
  }
@@ -556,7 +559,37 @@ export async function boot(){
  }
  const air=gpu||inGame?null:drift(canvas,api),reduced=matchMedia('(prefers-reduced-motion: reduce)')
  reduced.addEventListener('change',disturb)
- let recovering=false
+ let recovering=false,frameErrors=0
+ // A JS draw error is not a lost WebGL context. Keep the match and the
+ // renderer alive, retry transient failures, pause on a repeated fault.
+ function renderFailure(error){
+  if(!match){recover();return}
+  if(gpu.gl.isContextLost())return
+  const gl=gpu.gl
+  gl.depthRange(0,1);gl.depthMask(true);gl.disable(gl.BLEND)
+  gl.disable(gl.POLYGON_OFFSET_FILL);gl.bindVertexArray(null)
+  if(++frameErrors===1)console.error('Survival draw failed',error)
+  if(frameErrors>=3){
+   frameErrors=0
+   match.suspend('Rendering paused. Resume to retry this match.')
+  }
+ }
+ async function restoreMatch(){
+  if(!recovering)return
+  try{
+   const next=await makeRenderer(canvas)
+   const {createCast}=await import('./cast.js')
+   const cast=await createCast(next.gl,version)
+   gpu=next;world.cast=cast
+   match.redraw()
+   frameErrors=0;recovering=false
+   match.suspend('Graphics restored. Resume your match.')
+   disturb()
+  }catch(error){
+   console.error('WebGL restore failed',error)
+   match.suspend('Graphics unavailable. Reload to restart.',true)
+  }
+ }
  function recover(){
   if(recovering)return
   recovering=true
@@ -616,8 +649,9 @@ export async function boot(){
   if(gpu){
    try{
     const result=gpu.frame(eye,quality,light,reduced.matches?0:time,focus,moving,reflects,environment==='zombie')
+    frameErrors=0
     info={renderer:'WebGL2',quality,moving,...result}
-   }catch(e){console.warn('GPU frame failed',e);recover()}
+   }catch(e){renderFailure(e)}
    return
   }
   api.frame(w,h,eye.x,eye.y,eye.z,cos(eye.yaw),sin(eye.yaw),cos(eye.pitch),sin(eye.pitch),focus,time,reflects,+moving)
@@ -640,7 +674,7 @@ export async function boot(){
  const round=Math.round
  function tick(now){
   let dt=clamp((now-last)*.001,.001,inGame?.35:.115);last=now
-  if(!document.hidden&&!document.querySelector('dialog[open]')&&(!match||match.game.status==='playing'||wake)){
+  if(!recovering&&!document.hidden&&!document.querySelector('dialog[open]')&&(!match||match.game.status==='playing'||wake)){
    const oldY=cam.y,walking=mode==='walk'&&!transition&&!tour&&!orbit&&!reduced.matches
    action(now,dt);time=now*.001
    // Smooth only the rendered eye on steps. Keep floor tests, lift
@@ -744,9 +778,16 @@ export async function boot(){
  if(inGame)info={renderer:gpu?'WebGL2':'WASM',quality}
  else paint(false)
  if(gpu){
-  canvas.addEventListener('webglcontextlost',recover,{once:true})
+  if(match){
+   canvas.addEventListener('webglcontextlost',event=>{
+    event.preventDefault()
+    recovering=true
+    match.suspend('Restoring graphics. Your match is paused.',true)
+   })
+   canvas.addEventListener('webglcontextrestored',restoreMatch)
+  }else canvas.addEventListener('webglcontextlost',recover,{once:true})
   const err=gpu.gl.getError()
-  if(err){console.warn('WebGL error',err);recover()}
+  if(err){console.warn('WebGL startup error',err);if(!match)recover()}
  }
  detail=1;wake=0;lastRipple=performance.now()
  document.body.classList.toggle('stormFallback',!gpu&&environment==='zombie')

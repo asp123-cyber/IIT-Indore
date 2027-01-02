@@ -390,11 +390,13 @@ function fieldDraw(gl,shader,cast,params,bind){
  const R=add([0,0,0],r,f,h,cos(yaw),-sin(yaw),0)
  const F=add([0,0,0],r,f,h,sin(yaw)*cos(pitch),cos(yaw)*cos(pitch),sin(pitch))
  const H=add([0,0,0],r,f,h,-sin(yaw)*sin(pitch),-cos(yaw)*sin(pitch),cos(pitch))
+ // Flash and weapon must use the same projection, including portrait mode.
+ const ratio=params.slope[0]/params.slope[1]
+ const lensX=max(.64,ratio*.57),lensY=max(.57,.64/ratio)
  if(fp){
   gl.depthRange(params.reversed?.9:0,params.reversed?1:.1)
   gl.uniform1f(u.nearClip,.035)
-  const ratio=params.slope[0]/params.slope[1]
-  gl.uniform2f(u.slope,max(.64,ratio*.57),max(.57,.64/ratio))
+  gl.uniform2f(u.slope,lensX,lensY)
   draw('glove',origin,R,F,H)
   if(!pistol&&!bat)draw('support',add(origin,R,F,H,-.028,.338-reload*.14-pump*.125,.007),R,F,H)
  }
@@ -402,13 +404,13 @@ function fieldDraw(gl,shader,cast,params,bind){
  draw(kind,origin,R,F,H)
  if(fp){
   gl.depthRange(0,1)
-  if(kick){
+  if(kick&&!bat){
    // Project the actual barrel tip through the separate viewmodel lens.
    const d=pistol?.214:kind==='rapid'?.688:.746,y=pistol?.08:.103
    const muzzle=add(origin,R,F,H,0,d,y).map((v,i)=>v-params.eye[i])
    const dot=v=>v[0]*muzzle[0]+v[1]*muzzle[1]+v[2]*muzzle[2]
-   g.muzzleX=dot(r)/dot(f)/max(.64,ratio*.57)
-   g.muzzleY=-dot(h)/dot(f)/max(.57,.64/ratio)
+   g.muzzleX=dot(r)/dot(f)/lensX
+   g.muzzleY=-dot(h)/dot(f)/lensY
   }
  }
  return total

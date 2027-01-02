@@ -85,3 +85,7 @@ Run node tools/check-survival.mjs and node tools/check-expedition.mjs. The new c
 ## Checkpoint 11 — simrol17
 
 Explore reads the release from the page metadata. Keep the root redirect, metadata, import map and app URL in sync. Survival remembers campus style, weather, survivor and quality. Automatic renderer recovery no longer pins future refreshes to WASM. All WebGL presets use the same infected model with distance-based animation updates. WASM remains the compatibility renderer. Tap left for one shot, drag immediately to look, or hold 155 ms before dragging for automatic fire. Right drag aims. The survival suite covers the gestures and shared model selection.
+
+## Checkpoint 12 — simrol18
+
+Reproduced a ReferenceError on the first WebGL first-person muzzle flash. The weapon and flash now share the same lens parameters. A Survival draw exception no longer navigates to WASM. Repeated failures pause the match and real context loss pauses simulation while the renderer and rig resources are restored. npm run test:survival now includes tools/check-cast.mjs using the shipped rigs and weapon geometry with stubbed GL calls. This exercises 9,600 JS render frames including shots, attacks on targets, kills and reloads. Verify first-person firing on hardware too.

@@ -192,5 +192,10 @@ export function survival(world,cam,keys,stick,refresh,disturb,state){
   if(g.status!=='playing')panel()
  }
  panel();draw(0)
- return {game:g,advance,controls}
+ function suspend(message,locked=false){
+  pause()
+  $('gStart').disabled=$('newGame').disabled=locked
+  $('gCopy').textContent=message
+ }
+ return {game:g,advance,controls,suspend,redraw:()=>draw(0)}
 }
