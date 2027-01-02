@@ -28,6 +28,7 @@ export async function boot(){
  const [actorData,actors,game]=inGame?await Promise.all([
   fetch('actors.bin?v=simrol10').then(r=>r.arrayBuffer()),import('./actors.js'),import('./survival.js')
  ]):[]
+ let environment=(query.get('environment')||(inGame?'zombie':'normal'))==='zombie'?'zombie':'normal'
  const world=build(api,geo,new Int16Array(dem),actorData,actors?.actorRig)
  let match
  try{
@@ -38,7 +39,17 @@ export async function boot(){
  if(query.get('renderer')!=='wasm'){
   const candidate=canvas.cloneNode()
   try{
-   gpu=accelerate(candidate,api,world,inGame&&query.get('renderer')!=='webgl')
+   const sheet=new Image()
+   sheet.src=window.campusAssets?'data:image/jpeg;base64,'+window.campusAssets['surfaces.jpg']:'media/surfaces.jpg'
+   let surfaces
+   try{
+    await sheet.decode()
+    const atlas=document.createElement('canvas')
+    atlas.width=2048;atlas.height=512
+    surfaces=atlas.getContext('2d',{willReadFrequently:true})
+    surfaces.drawImage(sheet,0,0)
+   }catch{console.warn('Using generated surface maps')}
+   gpu=accelerate(candidate,api,world,inGame&&query.get('renderer')!=='webgl',surfaces)
    canvas.replaceWith(candidate);canvas=candidate
   }catch(e){console.warn('Using software rendering',e.message)}
  }
@@ -581,7 +592,7 @@ export async function boot(){
   if(match)reflects=false
   if(gpu){
    try{
-    const result=gpu.frame(eye,quality,light,reduced.matches?0:time,focus,moving,reflects)
+    const result=gpu.frame(eye,quality,light,reduced.matches?0:time,focus,moving,reflects,environment==='zombie')
     info={renderer:'WebGL2',quality,moving,...result}
    }catch(e){console.warn('GPU frame failed',e);recover()}
    return
@@ -635,6 +646,12 @@ export async function boot(){
  const state={rides,visitVenue,visitAcademic,campuses,get academicIndex(){return academicIndex},get academicFloor(){return academicFloor},inspectLibrary,get libraryView(){return libraryView},visitLibrary,get libraryLevel(){return libraryLevel},visitVSB,get vsbLevel(){return vsbLevel},visitSuite,get suiteLevel(){return suiteLevel},visitSport,get sport(){return sport},visitDining,get deck(){return deck},geo,cam,world,station,showFeature,get feature(){return feature},keys,stick,control,jump,disturb,manual,stop,travel,visitRoom,
   get area(){return area},
   toggleArea(){jump(idx,true,false,!area)},
+  get environment(){return environment},
+  setEnvironment(name){
+   environment=name==='zombie'?'zombie':'normal'
+   document.body.classList.toggle('stormFallback',!gpu&&environment==='zombie')
+   disturb()
+  },
   get info(){return info},get quality(){return quality},
   setQuality(q){
    if(!Number.isInteger(q)||q<0||q>3)return
@@ -696,6 +713,7 @@ export async function boot(){
   if(err){console.warn('WebGL error',err);recover()}
  }
  detail=1;wake=0;lastRipple=performance.now()
+ document.body.classList.toggle('stormFallback',!gpu&&environment==='zombie')
  window.simrol=state
  requestAnimationFrame(tick)
  return state

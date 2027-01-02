@@ -7,4 +7,12 @@
 *.woff2 binary
 *.zip binary
 *.m4a binary
+*.mp3 binary
+*.wav binary
+*.ogg binary
+*.flac binary
+*.fbx binary
+*.blend binary
+*.7z binary
+*.gltf -text
 IIT-Indore.html binary

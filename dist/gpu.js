@@ -1,3 +1,4 @@
+import {weatherMap,abandoned} from './environment.js'
 import {groves} from './groves.js'
 import {shaders} from './shaders.js'
 import {random} from './materials.js'
@@ -176,7 +177,7 @@ function noise(){
  return bytes
 }
 
-export function accelerate(canvas,api,world,hardwareOnly=false){
+export function accelerate(canvas,api,world,hardwareOnly=false,surfaces){
  const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,powerPreference:'high-performance'})
  if(!gl||gl.getParameter(gl.MAX_TEXTURE_SIZE)<4096)throw Error('WebGL2 unavailable')
  if(hardwareOnly){
@@ -199,7 +200,7 @@ export function accelerate(canvas,api,world,hardwareOnly=false){
   gl.linkProgram(program)
   programs[name]={program,stages}
  }
- const units={atlas:0,relief:1,panorama:2,waves:3,nearMap:4,farMap:5,reflected:6,bed:7,scene:8,zBuf:9,glow:10,pools:11}
+ const units={atlas:0,relief:1,panorama:2,waves:3,nearMap:4,farMap:5,reflected:6,bed:7,scene:8,zBuf:9,glow:10,pools:11,weather:12}
  for(const [name,{program,stages}] of Object.entries(programs)){
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))
     throw Error(name+' '+gl.getProgramInfoLog(program)+stages.map(s=>gl.getShaderInfoLog(s)).join('\n'))
@@ -249,7 +250,17 @@ export function accelerate(canvas,api,world,hardwareOnly=false){
  gl.generateMipmap(array)
  texture('relief',array,true,true)
  gl.texStorage3D(array,10,gl.RGBA8,512,512,6)
- ;[1,2,3,4,32,36].forEach((id,k)=>layer(k,normalRoughness(pixels(id),k)))
+ ;[1,2,3,4,32,36].forEach((id,k)=>{
+  const slot=[0,-1,1,2,-1,-1][k]
+  if(!surfaces||slot<0)return layer(k,normalRoughness(pixels(id),k))
+  const map=surfaces.getImageData(512*slot,0,512,512).data
+  const ao=surfaces.getImageData(1536,0,512,512).data
+  for(let i=0;i<map.length;i+=4){
+   // OpenGL normal maps have +Y up, this engine uses top-down UVs and subtracts slopes.
+   map[i]=255-map[i];map[i+3]=ao[i+slot]
+  }
+  layer(k,new Uint8Array(map.buffer))
+ })
  gl.generateMipmap(array)
 
  // Resize only when the selected resolution or preset changes.
@@ -336,6 +347,10 @@ export function accelerate(canvas,api,world,hardwareOnly=false){
   m.faces=m.vertices.length/(3*step)
   m.vertices=null
  }
+ texture('weather',tex,true,true)
+ gl.texImage2D(tex,0,gl.RGBA8,1024,1024,0,gl.RGBA,gl.UNSIGNED_BYTE,weatherMap())
+ gl.generateMipmap(tex)
+ let props
  const terrain=chunks(api,world),plants=groves(world,api)
  // Survival can have many small moving meshes. Use a direct lookup rather
  // than scanning the campus batches once per character on each frame.
@@ -371,7 +386,10 @@ export function accelerate(canvas,api,world,hardwareOnly=false){
  let pending=null,hiddenFrom=null
  const maxSize=gl.getParameter(gl.MAX_TEXTURE_SIZE)
  const effective=world.instances.reduce((n,[id])=>n+plants.models[id].faces,terrain.faces)
- function frame(cam,quality,light,seconds,focus,moving,reflect){
+ function frame(cam,quality,light,seconds,focus,moving,reflect,decay=false){
+  if(decay&&!props){props=abandoned(world);mesh(props,false)}
+  const surge=decay&&seconds?max(0,Math.sin(seconds*.283)-.9985)*430:0
+  const flash=surge*(.72+.28*Math.cos(seconds*34))
   const w=canvas.width,h=canvas.height,tx=w/(2*focus),ty=h/(2*focus),sun=suns[light]
   const view=camera(cam),q=quality
   // Elevate the near plane at altitude so the thin kerbs, pool and track
@@ -379,7 +397,7 @@ export function accelerate(canvas,api,world,hardwareOnly=false){
   const ground=world.ground(cam.x,cam.z),altitude=max(0,cam.y-ground-75)
   const nearClip=clip?.12:max(.16,min(35,altitude*.06))
   const mirrorY=reflect===2?cam.y-1.68:.3
-  const common={...view,mirrorY,nearClip,reversed:!!clip,light,sun,seconds,quality,slope:[tx,ty],mirror:false,viewport:[w,h],delta:[1/w,1/h]}
+  const common={...view,decay,flash,mirrorY,nearClip,reversed:!!clip,light,sun,seconds,quality,slope:[tx,ty],mirror:false,viewport:[w,h],delta:[1/w,1/h]}
   // Do not bake a moving vehicle into the two long-lived sun maps.
   const driver=world.cars.find(car=>car.speed)
   common.carCenter=driver?[driver.pose.x,driver.y+.16,driver.pose.z]:[0,-1000,0]
@@ -397,6 +415,16 @@ export function accelerate(canvas,api,world,hardwareOnly=false){
     if(pass==='main')counters.triangles+=item.count/3
    }
    if(multi&&list.length)multi.multiDrawArraysWEBGL(gl.TRIANGLES,first,0,counts,0,list.length)
+   if(decay){
+    gl.bindVertexArray(props.vao)
+    for(const b of props.groups){
+     const dx=b.x-cam.x,dz=b.z-cam.z
+     if(dx*dx+dz*dz>(shadow?cam.shadowRadius:65+level*25)**2)continue
+     if(!shadow&&dx*params.forwardDir[0]+dz*params.forwardDir[2] < -3&&cam.y<4)continue
+     gl.drawArrays(gl.TRIANGLES,b.first,b.count)
+     if(pass==='main')counters.triangles+=b.count/3
+    }
+   }
    const models=plants.visible(cam,level,tx,ty,pass)
    use(shadow?'canopy':'trees',params)
    for(const m of models){
@@ -423,11 +451,11 @@ export function accelerate(canvas,api,world,hardwareOnly=false){
    const radius=i?386+extra*100:76+extra*35,center=cache[i]
    const ahead=min(1250,altitude/max(.38,-view.forwardDir[1]))
    const x=cam.x+view.forwardDir[0]*ahead,z=cam.z+view.forwardDir[2]*ahead,y=world.ground(x,z)+6
-   if(!center||center.light!==light||center.size!==size||center.radius!==radius||hypot(center.x-x,center.z-z)>radius*.28){
+   if(!center||center.decay!==decay||center.light!==light||center.size!==size||center.radius!==radius||hypot(center.x-x,center.z-z)>radius*.28){
     const matrix=cascade([x,y,z],sun,radius,size)
     const t=target(i?'farMap':'nearMap',size,size,false,true)
     bind(t);gl.clear(gl.DEPTH_BUFFER_BIT)
-    cache[i]={matrix,x,z,light,size,radius}
+    cache[i]={matrix,x,z,light,size,radius,decay}
     const rig={...cam,x,y,z,shadowRadius:radius}
     draw(rig,'shadow',{...common,eye:[x,y,z],shadowVP:matrix},q)
    }
@@ -461,7 +489,7 @@ export function accelerate(canvas,api,world,hardwareOnly=false){
   if(reflect===true&&hiddenFrom&&hypot(cam.x-115,cam.z+113)>100&&
      hypot(cam.x-hiddenFrom.x,cam.y-hiddenFrom.y,cam.z-hiddenFrom.z)<4&&
      dot(view.forwardDir,hiddenFrom.direction)>.995&&tx===hiddenFrom.tx&&ty===hiddenFrom.ty)reflect=false
-  const key=[w,h,light,q,focus,mirrorY,...Object.values(cam)].join(',')
+  const key=[w,h,decay,light,q,focus,mirrorY,...Object.values(cam)].join(',')
   if(reflect&&(mirrorKey!==key||seconds-snapshot.reflectedAt>.12)){
    const rig={...cam,y:2*mirrorY-cam.y,pitch:-cam.pitch}
    // Keep the reflection target out of its own sampler during this pass.
@@ -495,9 +523,9 @@ export function accelerate(canvas,api,world,hardwareOnly=false){
    }
    gl.depthMask(true);gl.disable(gl.BLEND)
   }
-  if(light===2||hypot(cam.x-47,cam.z+33)<235){
+  if(decay||light===2||hypot(cam.x-47,cam.z+33)<235){
    gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.depthMask(false)
-   if(light===2){
+   if(decay||light===2){
     gl.bindVertexArray(lamps);use('lanterns',common);gl.drawArrays(gl.POINTS,0,world.lights.length)
    }
    if(hypot(cam.x-47,cam.z+33)<235){
@@ -518,7 +546,7 @@ export function accelerate(canvas,api,world,hardwareOnly=false){
   gl.disable(gl.DEPTH_TEST)
   const forward=dot(sun,view.forwardDir),distance=max(.001,forward)
   const solar=[.5+.5*dot(sun,view.rightDir)/(tx*distance),.5+.5*dot(sun,view.upDir)/(ty*distance)]
-  const shafts=light===2||!q||forward<.24?0:min(1,max(0,1.48-hypot(solar[0]-.5,solar[1]-.5)))
+  const shafts=decay||light===2||!q||forward<.24?0:min(1,max(0,1.48-hypot(solar[0]-.5,solar[1]-.5)))
   bind(glow);use('glow',{...common,solar,shafts});full()
   bind(null);use('post',common);full()
   snapshot={...counters,reflectedAt:snapshot.reflectedAt,width:w,height:h,mirror:!!reflect,reversed:!!clip,samples:ms?samples:1}

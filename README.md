@@ -210,7 +210,7 @@ For future updates, verify the entrance island, covered walkway, hostel heights 
 
 ## Campus Survival
 
-On the development branch, run `npm ci` and `npm start`. Open [Survival](http://127.0.0.1:8033/?mode=survival) or choose Survival in Explore. For the public source, select **Choose music** to play a local audio file for this session. It stays in your browser. Music starts on **Start game**. Escape pauses the match and audio. Explore keeps its existing soundtrack and settings.
+On the development branch, run `npm ci` and `npm start`. Open [Survival](http://127.0.0.1:8033/?mode=survival) or choose Survival in Explore. Survival includes Horizon (Extended). Select the track name to play a local audio file for this session. It stays in your browser. Music starts on **Start game**. Escape pauses the match and audio. Explore keeps its existing soundtrack and settings.
 
 Start at VSB and walk toward the gold marker. Press E to collect the pulse blaster. Drag to look, hold right mouse to aim and left mouse to fire. R recharges. Switch slots with 1–3. Sprint with Shift, jump with Space, crouch with C, open the map with M and switch cameras with V. F enters and exits vehicles. Use Space to brake, and E to repair with a kit or use a nearby lift. On touch screens, use the stick, swipe to look, tap the weapon to switch and tap the radar for the map.
 
