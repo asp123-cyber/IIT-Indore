@@ -17,11 +17,13 @@ export function blocked(g,x,z,floor){
 // Iterative projection lets a line of pursuers spread along a wall. Rebuild
 // local buckets each pass, since a correction can cross a cell boundary.
 export function contactSolver(nav){
- const buckets=new Map(),next=new Int16Array(100),active=[]
+ const buckets=new Map(),active=[]
+ let next=new Int32Array(128)
  return function solve(g){
   const p=g.player
   active.length=0
   for(const e of g.enemies)if(e.hp&&Math.abs(e.x-p.x)<32&&Math.abs(e.z-p.z)<32)active.push(e)
+  if(active.length>next.length)next=new Int32Array(active.length*2)
   for(let pass=0;pass<8;pass++){
    let overlap=false
    buckets.clear()

@@ -26,7 +26,7 @@ try{
   await p.waitForFunction(()=>simrol.match.game.first)
  }
  if(process.env.PRIVATE_BUILD)assert(await p.evaluate(()=>document.getElementById('gameTrack').currentTime>0))
- assert.equal(await p.evaluate(()=>simrol.match.game.enemies.length),100)
+ assert.equal(await p.evaluate(()=>simrol.match.game.enemies.length),1000)
  assert(await p.evaluate(()=>document.querySelector('#soundtrack').paused))
  console.log(await p.evaluate(async()=>{
   const a=document.getElementById('gameTrack'),t=performance.now()

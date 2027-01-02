@@ -20,7 +20,7 @@ export function actorRig(lib,buffer){
  for(const i of arms)arm[i]=1
 
  // Keep a fixed budget for the player, the ten closest detailed opponents
- // and every remaining opponent in a worst-case 100-enemy encounter.
+ // and a bounded set of lower detail rigs. Simulation has its own budget.
  function moving(id,draw,radius=2){
   const owner={key:'survival'+id,actor:true,speed:1,hidden:true,radius}
   const part=lib.record(owner,draw)
@@ -275,7 +275,7 @@ export function actorRig(lib,buffer){
   for(;count<marks.length;count++)hide(marks[count],refresh)
  }
 
- const candidates=Array.from({length:100},()=>({entity:null,distance:0}))
+ const candidates=[]
  const visible=[],free=[],pending=[]
  function enemies(g,cam,refresh){
   const q=g.quality??1,far=range[q],c=cos(cam.yaw),s=sin(cam.yaw)
@@ -288,7 +288,7 @@ export function actorRig(lib,buffer){
    // Widen the frustum for third-person shoulder offsets and tall enemies.
    const ahead=dx*c+dz*s
    if(d2>36&&(ahead< -2||abs(dx*s-dz*c)>ahead*slope+4))continue
-   const entry=candidates[visible.length]
+   const entry=candidates[visible.length]??={entity:null,distance:0}
    entry.entity=e;entry.distance=d2;visible.push(entry)
   }
   visible.sort(distanceOrder)
@@ -299,7 +299,8 @@ export function actorRig(lib,buffer){
    visible.splice(0,n)
   }
   // Retain slot ownership across distance-order swaps for smooth blends.
-  // If all 100 are visible, borrow the unused detailed slots even on Low.
+  // Never overrun the fixed scene buffer, even if every opponent converges.
+  visible.length=min(visible.length,crowd.length)
   let close=0
   while(close<visible.length&&close<detail[q]&&visible[close].distance<40**2)close++
   close=max(close,visible.length-90)

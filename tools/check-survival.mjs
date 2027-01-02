@@ -19,7 +19,9 @@ for(const id of [1,2,3,4,6,7,8,9,11,12,13,14,16,17,18,19]){
 for(let i=0;i<12;i++){
  const old=g.zone.final,last=g.enemies[3]
  g.restart(i%4)
- assert.equal(g.enemies.length,(i%4+1)*25)
+ assert.equal(g.enemies.length,[200,300,500,1000][i%4])
+ assert.equal(new Set(g.enemies.map(e=>e.x+','+e.z)).size,g.enemies.length)
+ assert(g.enemies.every(e=>distance(e,g.player)>=13))
  assert.equal(g.loot.length,35-i%4*5)
  assert(distance(old,g.zone.final)>1&&distance(last,g.enemies[3])>1)
  assert.equal(new Set(g.enemies.map(e=>e.type)).size,4)
@@ -109,3 +111,16 @@ api.actorLayer(first)
 const reference=paint()
 assert(after.every((v,i)=>v===reference[i]),'Cached scene matches a new render')
 console.log('WASM actor replay passed')
+
+// More than 100 candidates inside a single view used to overflow both the
+// contact links and the fixed animation slots. Stress the late-game layout.
+g.restart(3);g.status='playing'
+for(let i=0;i<g.enemies.length;i++){
+ const a=i%40-19.5,b=6+Math.floor(i/40)
+ Object.assign(g.enemies[i],offset(offset(g.player,g.player.yaw,b),g.player.yaw+Math.PI/2,a*.75))
+}
+g.advance(.016)
+world.actors.draw(g,eye,()=>{})
+assert.equal(g.left,1000)
+assert(g.enemies.every(e=>Number.isFinite(e.x+e.z)))
+console.log('1,000-member simulation and crowded render passed')

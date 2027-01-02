@@ -1,4 +1,4 @@
-import {difficulties,supplies,bearing,distance} from './hunt.js'
+import {difficulties,populations,supplies,bearing,distance} from './hunt.js'
 import {radar} from './radar.js'
 export const $=id=>document.getElementById(id)
 const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
@@ -58,7 +58,7 @@ export function interfaceFor(g){
  const buttons=[...$('difficulty').children]
  function pick(i){
   level=i;buttons.forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
-  $('population').textContent=25*(i+1)+' zombies'
+  $('population').textContent=populations[i]+' zombies'
  }
  buttons.forEach((b,i)=>b.onclick=()=>pick(i));pick(1)
  function panel(){

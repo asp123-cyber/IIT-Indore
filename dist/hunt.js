@@ -3,6 +3,7 @@ import {expedition} from './expedition.js'
 
 export {distance,bearing,offset}
 export const difficulties=['Easy','Normal','Hard','Nightmare']
+export const populations=[200,300,500,1000]
 export const supplies={
  pulse:{name:'Pulse blaster',capacity:16,damage:2,delay:.26,range:50},
  rapid:{name:'Rapid blaster',capacity:36,damage:1,delay:.095,range:40},
@@ -70,7 +71,7 @@ export function createHunt(world,random=Math.random,refresh=()=>{}){
   previousFinal=final
   g.zone=safeZone(bounds,final)
   g.loot=distribute(difficulty)
-  g.enemies=pursuit.populate(25*(difficulty+1),g.loot)
+  g.enemies=pursuit.populate(populations[difficulty],g.loot)
   g.left=g.enemies.length
  }
  function notify(message){g.message=message;g.messageTime=2.2}

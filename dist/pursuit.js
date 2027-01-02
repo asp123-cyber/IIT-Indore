@@ -296,14 +296,49 @@ export function createPursuit(world,random=Math.random){
   return {...spawn}
  }
  function populate(count,gear=[]){
-  // The first pair patrols near the hostel but outside melee distance.
-  const positions=points(count,[spawn],13,gear)
-  const nearby=shuffled(local)
-  for(let i=0;i<2;i++){
-   const p=nearby.find(p=>nav.reachable(p)&&!gear.some(q=>distance(p,q)<2)&&
-    !positions.some(q=>distance(p,q)<3)&&(i||nav.sight(p,spawn)))
-   if(p)positions[i]=p
+  nav.syncCars()
+  // Reserve breathing room at the start and keep spawn selection linear
+  // even when drawing a thousand distinct, reachable sites.
+  const positions=[],occupied=new Map()
+  function add(q){
+   const u=floor(q.x/4),v=floor(q.z/4),key=u+4096*v
+   if(distance(q,spawn)<13||occupied.has(key)||!nav.reachable(q))return false
+   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+    const other=occupied.get(key+i+j*4096)
+    if(other&&(q.x-other.x)**2+(q.z-other.z)**2<12.25)return false
+   }
+   if(gear.some(a=>(a.x-q.x)**2+(a.z-q.z)**2<4))return false
+   positions.push(q);occupied.set(key,q)
+   return true
   }
+  // A group in view makes the opening readable without overwhelming the player.
+  const localCount=min(count,5+ceil(count/80))
+  for(let i=0;i<160&&positions.length<localCount;i++){
+   const q=nav.snap(offset(spawn,spawn.yaw+(random()-.5)*1.67,14+random()*33))
+   if(nav.sight(spawn,q))add(q)
+  }
+  for(const q of shuffled(local)){
+   if(positions.length>=localCount+4||positions.length>=count)break
+   add(q)
+  }
+  const pools=groups.map(shuffled)
+  while(positions.length<count&&pools.some(a=>a.length)){
+   for(const pool of pools)if(pool.length&&positions.length<count)add(pool.pop())
+  }
+  // Fill the spaces along roads and around buildings using the same
+  // connected-component map as walk mode. No duplicate spawns on restart.
+  for(const radius of [8,15,24]){
+   if(positions.length>=count)break
+   for(const p of shuffled([...roads,...grounds,...indoors])){
+    if(positions.length>=count)break
+    add(nav.snap(offset(p,random()*PI*2,radius)))
+   }
+  }
+  if(positions.length<count){
+   for(let x=-162;x<730&&positions.length<count;x+=9)
+    for(let z=-540;z<660&&positions.length<count;z+=9)add(nav.snap({x,z}))
+  }
+  if(positions.length!==count)throw Error('Insufficient reachable spawn sites')
   const sequence=shuffled(mix)
   return positions.map((p,i)=>{
    const type=sequence[i%sequence.length]
@@ -322,7 +357,7 @@ export function createPursuit(world,random=Math.random){
    const d=anchor===p?17+random()*17:z.radius*(.4+random()*.48)
    const q=nav.snap(offset(anchor,e.id*2.4+i*2.4+random(),d))
    if(distance(q,z)>z.radius-1||!nav.reachable(q))continue
-   if(distance(q,p)<(final?15:32)||g.enemies.some(a=>a.hp&&a!==e&&distance(q,a)<2))continue
+   if(distance(q,p)<(final?15:32)||g.enemies.some(a=>a.hp&&a!==e&&(q.x-a.x)**2+(q.z-a.z)**2<4))continue
    Object.assign(e,q,{goal:null,waypoint:null,think:0,stuck:0,outside:0,memory:0,state:'idle'})
    return true
   }
@@ -422,6 +457,7 @@ export function createPursuit(world,random=Math.random){
   nav.begin()
   let alive=0
   for(const e of g.enemies)if(e.hp>0)alive++
+  let regroupBudget=4
   const survivors=ceil(g.enemies.length*.1)+1
   for(let i=0;i<g.enemies.length;i++){
    const e=g.enemies[i]
@@ -443,7 +479,10 @@ export function createPursuit(world,random=Math.random){
     g.defeat(e,'storm');alive--;continue
    }
    if((e.outside>10&&alive<=survivors||final&&d>40&&distance(g.player,g.zone)<g.zone.radius||e.stuck>5)&&
-      (d>32||!nav.sight(e,g.player,g.car))&&regroup(g,e,final))continue
+      (d>32||!nav.sight(e,g.player,g.car))&&regroupBudget>0){
+    regroupBudget--
+    if(regroup(g,e,final))continue
+   }
    step(g,e,d,min(.65,delta))
   }
   separate(g)
