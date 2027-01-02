@@ -155,7 +155,7 @@ export function createHunt(world,random=Math.random,refresh=()=>{}){
  function strike(e,damage){
   e.hp=max(0,e.hp-damage);e.hit=.34;g.hit=.16
   e.knock=bearing(g.player,e);e.impulse=min(.46,.115*damage)*(e.type==='heavy'?.48:1)
-  e.swing=0;e.wound=g.elapsed;g.sound('wound',e)
+  e.swing=0;e.mark={t:g.elapsed,x:e.x,y:trip.floor(e),z:e.z};g.sound('wound',e)
   if(!e.hp)defeat(e)
  }
  function fire(){

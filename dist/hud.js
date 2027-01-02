@@ -12,7 +12,7 @@ export function interfaceFor(g){
  <div class="meter"><div id="life"></div></div><div class="meter"><div id="energy"></div></div>
  <div id="kills"></div><div id="zone"></div></div>
  <div id="mission"></div>
- <div id="gActions"><button id="camMode">1P</button><button id="pauseGame" aria-label="Pause">Ⅱ</button></div>
+ <div id="gActions"><button id="camMode">1P</button><button id="pauseGame" aria-label="Pause"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M4 2h3v14H4zm7 0h3v14h-3z"/></svg></button></div>
  <button id="mapToggle" aria-label="Campus map"><canvas id="radar" width="600" height="600"></canvas><span>Blue · safe zone &nbsp; / &nbsp; White · next zone<br>Orange · infected &nbsp; / &nbsp; Mint · cars &nbsp; / &nbsp; Gold · loot<br>Tap to close</span></button>
  <div id="sight"></div><div id="hitMark">×</div>
  <div id="blaster"><svg viewBox="0 0 320 205"><path fill="#182a36" d="M110 25l50 6 160 143v31H147L78 73V40z"/><path fill="#57717c" d="M78 40l38-22 45 9-47 26z"/><path fill="#9cadb1" d="M114 53l47-26 141 109-81 60z"/><path fill="#1a3448" d="M95 38l18-11 37 9 75 64-38 17z"/><path fill="#59f5ed" d="M125 50l12-6 62 52-13 7zM84 60l21 7 50 65-23-8z"/><path fill="#f3ac4a" d="M210 183l77-58 13 9-78 62zM142 175l22 30h-16l-25-37z"/></svg></div>

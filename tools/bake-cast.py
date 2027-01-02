@@ -16,6 +16,32 @@ def fbx(path):
     bpy.ops.import_scene.fbx(filepath=str(path),use_image_search=False)
     return next(o for o in bpy.context.scene.objects if o.type=='ARMATURE' and o not in before)
 
+def aim(current,indices,low):
+    # Two-bone reach with the elbow pole directed down and slightly out.
+    # Keep the character's arm lengths even on shorter avatar rigs.
+    for side,sign in [('R',-1),('L',1)]:
+        prefix='Bip01 '+side+' '
+        u,f,h=[indices[prefix+x] for x in ('UpperArm','Forearm','Hand')]
+        shoulder,elbow,wrist=[current[j].translation.copy() for j in (u,f,h)]
+        target=Vector((-.175,-.345,1.255) if side=='R' else (-.075,-.476,1.27))
+        if low: target.z-=.58
+        main=target-shoulder
+        direction=main.normalized()
+        a,b=(elbow-shoulder).length,(wrist-elbow).length
+        d=min(a+b-.0005,main.length)
+        target=shoulder+direction*d
+        pole=Vector((sign*.55,.25,-1))
+        pole=(pole-direction*pole.dot(direction)).normalized()
+        mid=(a*a-b*b+d*d)/(2*d)
+        bend=shoulder+direction*mid+pole*math.sqrt(max(0,a*a-mid*mid))
+        for bone,start,end,p,q in [(u,shoulder,elbow,shoulder,bend),(f,elbow,wrist,bend,target)]:
+            turn=(end-start).rotation_difference(q-p).to_matrix().to_4x4()
+            current[bone]=Matrix.Translation(p)@turn@Matrix.Translation(-start)@current[bone]
+        turn=(wrist-elbow).rotation_difference(Vector((0,-1,0))).to_matrix().to_4x4()
+        grip=Matrix.Translation(target)@turn@Matrix.Translation(-wrist)
+        for k,j in indices.items():
+            if k.startswith(prefix+'Finger') or j==h:current[j]=grip@current[j]
+
 def bake(name,model,clips):
     zombie=name=='infected'
     if zombie:
@@ -93,6 +119,11 @@ def bake(name,model,clips):
             height=(np.einsum('vki,vi->vk',transforms[bi,2],base)*bw).sum(1)
             transforms[:,2,3]-=height.min()
             frames.append(transforms)
+            if not zombie and frame==first and label in ('idle','crouch'):
+                aim(current,indices,label=='crouch')
+                arms=np.array([m@inv for m,inv in zip(current,inverse)])[:,:3]
+                arms[:,2,3]-=height.min()
+                meta[label].append(arms.round(6).tolist())
     header=json.dumps(dict(bones=len(bones),vertices=len(verts),indices=len(tri),clips=meta,
         materials=[m.name for m in mesh.materials],joints=[b.name for b in bones])).encode()
     header+=b' '*(-len(header)%4)

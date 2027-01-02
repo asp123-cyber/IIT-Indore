@@ -67,6 +67,71 @@ void main(){
  c=mix(c,vec3(.74,.13,.08),hurt*.38);
  color=vec4(c,1.);
 }`
+// Small world-space quads depth-tested against the same ground as the feet.
+// Scatter is seeded by the impact and never changes with camera motion.
+const markVS=`#version 300 es
+precision highp float;
+uniform vec3 eye,forwardDir,rightDir,upDir,center;
+uniform vec2 slope,extent;
+uniform float nearClip;
+uniform bool reversed;
+out vec2 q;
+void main(){
+ q=vec2((gl_VertexID&1)==0?-1.:1.,gl_VertexID<2?-1.:1.);
+ vec3 d=center+vec3(q.x*extent.x,.054,q.y*extent.y)-eye;
+ float z=dot(forwardDir,d);
+ gl_Position=vec4(dot(d,rightDir)/slope.x,dot(d,upDir)/slope.y,reversed?nearClip:z*(1.+nearClip/3000.)-2.*nearClip,z);
+}`
+const markFS=`#version 300 es
+precision highp float;
+in vec2 q;
+uniform float strength,seed;
+out vec4 color;
+void main(){
+ float r=length(q);
+ if(seed<0.){
+  float a=1.-smoothstep(0.,1.,r);
+  color=vec4(.039,.027,.05,strength*a);
+ }else{
+  float angle=atan(q.y,q.x)+seed;
+  float edge=.22+.08*cos(angle*7.)+.052*sin(angle*13.);
+  float a=1.-smoothstep(edge,edge+.06,r);
+  for(int i=0;i<10;i++){
+   float t=seed+float(i)*2.4;
+   vec2 delta=q-vec2(sin(t),cos(t))*(.32+.49*fract(t*.73));
+   float s=.025+.08*fract(t*3.31);
+   a=max(a,1.-smoothstep(s-.02,s+.02,length(delta)));
+  }
+  color=vec4(.32,.055,.045,strength*a);
+ }
+}`
+function marks(gl,shader,params,g,actors){
+ const {u,p}=shader
+ gl.useProgram(p);gl.bindVertexArray(null)
+ gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false)
+ for(const id of ['eye','forwardDir','rightDir','upDir'])gl.uniform3fv(u[id],params[id])
+ gl.uniform2fv(u.slope,params.slope);gl.uniform1f(u.nearClip,params.nearClip)
+ gl.uniform1i(u.reversed,+params.reversed)
+ let count=0
+ function stamp(x,y,z,w,d,amount,seed){
+  gl.uniform3f(u.center,x,y,z);gl.uniform2f(u.extent,w,d)
+  gl.uniform1f(u.strength,amount);gl.uniform1f(u.seed,seed)
+  gl.drawArrays(gl.TRIANGLE_STRIP,0,4);count+=2
+ }
+ for(const e of actors){
+  const human=e===g.player,y=g.floor(e),size=e.type==='heavy'?.86:.67
+  const amount=human?1-g.jump*.78:e.hp?1:max(0,1-(e.fallen-.95)*2)
+  stamp(e.x,y,e.z,size,size,.52*min(1,amount),-1)
+ }
+ for(const e of g.enemies){
+  const hit=e.mark
+  if(!hit||g.elapsed-hit.t>11||(hit.x-params.eye[0])**2+(hit.z-params.eye[2])**2>34**2)continue
+  const dt=g.elapsed-hit.t,r=.34*min(1,dt*4)
+  if(r>.002)stamp(hit.x,hit.y,hit.z,r,r*.84,min(.77,(11-dt)*.36),e.id)
+ }
+ gl.depthMask(true);gl.disable(gl.BLEND)
+ return count
+}
 function program(gl,vs,fs){
  const p=gl.createProgram()
  for(const [kind,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
@@ -95,6 +160,8 @@ async function load(gl,name){
  const size=new DataView(data).getUint32(0,true)
  const m=JSON.parse(new TextDecoder().decode(new Uint8Array(data,4,size)))
  const offset=4+size,tail=data.byteLength-2*m.indices
+ m.arms=m.joints.map((name,i)=>/ (UpperArm|Forearm|Hand|Finger)/.test(name)?i:-1).filter(i=>i>=0)
+ for(const key of ['idle','crouch'])if(m.clips[key]?.[3])m[key]=Float32Array.from(m.clips[key][3].flat(2))
  m.skin=new Float32Array(data,offset+68*m.vertices,(tail-offset-68*m.vertices)/4)
  m.vao=gl.createVertexArray();gl.bindVertexArray(m.vao)
  for(const [target,values] of [[gl.ARRAY_BUFFER,new Float32Array(data,offset,m.vertices*17)],
@@ -151,12 +218,19 @@ function animate(m,e,g,isPlayer){
   const q=m.skin[lo+j]*(1-f)+m.skin[hi+j]*f
   a.pose[j]=a.from[j]+(q-a.from[j])*blend
  }
+ if(isPlayer&&g.weapon){
+  const low=g.crouch?1:0
+  for(const k of m.arms)for(let j=k*12;j<k*12+12;j++){
+   a.pose[j]=m.idle[j]*(1-low)+m.crouch[j]*low
+   if(j%12===7)a.pose[j]+=g.flash*.52
+  }
+ }
  a.last=t
  return a.pose
 }
 
 export async function createCast(gl){
- const shader=program(gl,vertex,fragment)
+ const shader=program(gl,vertex,fragment),ground=program(gl,markVS,markFS)
  const [infected,arjun,mira]=await Promise.all(['infected','arjun','mira'].map(n=>load(gl,n)))
  const {p,u}=shader
  const tex=gl.TEXTURE_2D,bones=gl.createTexture()
@@ -167,14 +241,15 @@ export async function createCast(gl){
  const cast={actors:[],begin(g){this.g=g;this.actors.length=0},draw}
  function draw(params){
   const {g,actors}=cast
-  if(!g||!actors.length)return 0
+  if(!g)return 0
+  const patches=marks(gl,ground,params,g,actors)
   gl.useProgram(p)
   for(const field of ['eye','forwardDir','rightDir','upDir','sun'])gl.uniform3fv(u[field],params[field])
   gl.uniform2fv(u.slope,params.slope)
   gl.uniform1f(u.nearClip,params.nearClip);gl.uniform1i(u.reversed,+params.reversed)
   gl.uniform1i(u.light,params.light)
   gl.uniform1i(u.bones,15);gl.uniform1i(u.diffuseMap,13);gl.uniform1i(u.surfaceMap,14)
-  let last=null,total=0
+  let last=null,total=patches
   for(const e of actors){
    const player=e===g.player,m=player?(g.skin?mira:arjun):infected
    const pose=animate(m,e,g,player)
@@ -184,8 +259,8 @@ export async function createCast(gl){
    gl.texSubImage2D(tex,0,0,0,3,m.bones,gl.RGBA,gl.FLOAT,pose)
    const a=e.angle??e.yaw,h=player?1:e.type==='heavy'?1.14:e.type==='runner'?.93:1
    gl.uniform2f(u.axis,cos(a),sin(a))
-   gl.uniform3f(u.origin,e.x,player?e.y:g.floor(e),e.z)
-   gl.uniform3f(u.size,e.type==='heavy'?1.32:h,h,h)
+   gl.uniform3f(u.origin,e.x,(player?e.y:g.floor(e))+.024,e.z)
+   gl.uniform3f(u.size,e.type==='heavy'?1.21:h,h,h)
    gl.uniform3fv(u.tint,tint[e.type]||[1,1,1])
    gl.uniform1i(u.undead,+!player)
    const pulse=player?g.damage:e.hit

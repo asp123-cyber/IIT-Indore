@@ -318,6 +318,8 @@ export function expedition(world,g,refresh=()=>{}){
    const r=e.type==='heavy'?.47:.36
    if(max(0,abs(u)-.97)**2+max(0,abs(v)-2.09)**2>r*r)continue
    if(abs(floor(e)-c.y)>.75)continue
+   e.mark={t:g.elapsed,x:e.x,y:floor(e),z:e.z}
+   e.swing=0;e.knock=atan2(z,x);e.impulse=min(1.3,speed*.18)
    e.struckUntil=g.elapsed+.52;e.hit=.62;e.angle=atan2(-z,-x)
    const amount=clamp(Math.ceil(speed*.72),1,8)
    if(e.hp<=amount)g.defeat(e)

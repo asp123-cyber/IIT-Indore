@@ -389,6 +389,7 @@ export function createPursuit(world,random=Math.random){
    if(near)turn(e,bearing(e,p),dt)
    e.think=0
    if(!e.swing&&near&&e.wait<=0){
+    g.sound('snarl',e)
     e.swing=.001;e.wait=duration+.52;e.swingCar=car;e.armSide=!e.armSide
    }
    if(e.swing>0){

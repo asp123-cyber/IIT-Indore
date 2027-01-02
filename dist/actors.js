@@ -86,6 +86,7 @@ export function actorRig(lib,buffer){
   const age=t-body.since
   let phase
   if(clip==='death')phase=(n-1)*min(1,e.fallen/seconds)
+  else if(clip==='attack')phase=(n-1)*(e.swing||0)
   else if(clip==='jump')phase=(n-1)*min(1,g.jumpTime/g.jumpDuration)
   else if(clip==='crouch')phase=(n-1)*min(1,age/.21)
   else if(clip==='walk'||clip==='run')phase=n*body.gait
@@ -176,8 +177,8 @@ export function actorRig(lib,buffer){
  }
  function equipment(g,refresh){
   if(g.weapon&&g.world.cast&&!g.first&&!g.riding){
-   const p=g.player,a=p.angle??p.yaw
-   item(held,g.weapon.kind,p.x+.62*cos(a)-.21*sin(a),p.y+(g.crouch?.95:1.41),p.z+.62*sin(a)+.21*cos(a),g.elapsed,a,refresh)
+   const p=g.player,a=p.angle??p.yaw,reach=.56-g.flash*.52
+   item(held,g.weapon.kind,p.x+reach*cos(a)-.175*sin(a),p.y+(g.crouch?.815:1.395),p.z+reach*sin(a)+.175*cos(a),g.elapsed,a,refresh)
   }else if(g.weapon&&!human.owner.hidden){
    // Anchor the handle to the actual right hand through every pose blend.
    let x=0,y=0,z=0
