@@ -22,7 +22,7 @@ export function audio(g,$){
   if(bus)bus.gain.setTargetAtTime(g.effects,ctx.currentTime,.012)
  }
  $('trackVol').oninput()
- const cues={bat:[130,37,.17],pickup:[350,1140,.2],
+ const cues={rapid:[172,49,.15],pulse:[214,63,.14],heavy:[122,32,.27],bat:[130,37,.17],pickup:[350,1140,.2],
   alert:[160,46,.46],hurt:[90,40,.25],step:[93,44,.09],run:[140,44,.12],shuffle:[72,32,.2],
   warning:[810,640,.46],heart:[77,41,.22],impact:[135,28,.27],repair:[82,340,.3],recharge:[160,800,.23],
   won:[190,920,.84],lost:[173,29,.92]}
@@ -74,9 +74,10 @@ export function audio(g,$){
  }
  g.sound=(name,p)=>{
   const weapon=['pulse','rapid','heavy','pump','recharge','magazine'].includes(name)
-  if(!ctx||!g.effects||active.size>=(weapon?18:12))return
+  // Ambient voices may be dropped. Never let crowd sounds silence a shot.
+  if(!ctx||!g.effects||(!weapon&&active.size>=12))return
   const t=ctx.currentTime,bank=samples[banks[name]]
-  if(bank&&t-(recent[name]??-1)<(name==='alert'?.33:.075))return
+  if(!weapon&&bank&&t-(recent[name]??-1)<(name==='alert'?.33:.075))return
   recent[name]=t
   if(layers[name])transient(name,t,!!bank?.length)
   const gain=ctx.createGain()
@@ -86,6 +87,7 @@ export function audio(g,$){
    o=ctx.createBufferSource();o.buffer=bank[i%bank.length]
    o.playbackRate.value=(name==='run'?1.24:p?.type==='heavy'?.78:1)+.035*Math.sin(i*4.7)
    d=o.buffer.duration/o.playbackRate.value
+   if(name==='rapid')d=Math.min(d,.32)
   }else{
    if(!cues[name])return
    const [a,b,length]=cues[name];d=length
@@ -93,20 +95,32 @@ export function audio(g,$){
    o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(b,t+d)
   }
   active.add(o);o.onended=()=>active.delete(o)
-  let volume=(weapon ? .84 : bank?.length ? .48 : .18)
-  o.connect(gain)
+  let volume=weapon?(name==='rapid'?.44:.66):bank?.length?.48:.18
+  if(name==='rapid'){
+   const hp=ctx.createBiquadFilter()
+   hp.type='highpass';hp.frequency.value=68
+   o.connect(hp).connect(gain)
+  }else o.connect(gain)
   if(weapon&&layers[name])gain.connect(echo)
   if(p&&ctx.createStereoPanner){
    const q=g.player,x=p.x-q.x,z=p.z-q.z,r=Math.hypot(x,z)||1,pan=ctx.createStereoPanner()
    pan.pan.value=(z*Math.cos(q.yaw)-x*Math.sin(q.yaw))/r
    volume/=1+r*.14;gain.connect(pan).connect(bus)
   }else gain.connect(bus)
-  gain.gain.setValueAtTime(volume,t);if(!bank?.length)gain.gain.exponentialRampToValueAtTime(.0001,t+d)
+  gain.gain.setValueAtTime(volume,t)
+  if(bank?.length&&name==='rapid'){
+   gain.gain.setValueAtTime(volume,t+Math.min(.083,d*.5))
+   gain.gain.exponentialRampToValueAtTime(.0001,t+d)
+  }else if(!bank?.length)gain.gain.exponentialRampToValueAtTime(.0001,t+d)
   o.start();o.stop(t+d)
  }
+ function unlock(){
+  if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{})
+ }
  return {
+  unlock,
   play(reset){
-   if(window.AudioContext){if(!ctx){ctx=new AudioContext();mixer();preload()}bus.gain.setValueAtTime(g.effects,ctx.currentTime);ctx.resume()}
+   if(window.AudioContext){if(!ctx){ctx=new AudioContext();mixer();preload()}bus.gain.setValueAtTime(g.effects,ctx.currentTime);unlock()}
    if(!track.src)return
    if(reset)track.currentTime=0
    track.play().catch(e=>{if(e.name!=='AbortError')$('trackName').textContent='Playback failed · choose music'})

@@ -199,6 +199,64 @@ async function load(gl,name){
 
 const {hypot,sin,cos,min,max,PI}=Math
 const tint={walker:[1,.95,.87],runner:[1.12,.72,.57],heavy:[.83,1,.76],shadow:[.44,.59,.71]}
+// Bake contact-driven motion once, in the imported rig's local metres.
+// The original sprint contains two lunges and clamps the lowest foot to
+// the floor on every sample. Use a neutral passing pose and rigid joint
+// rotations so thighs, shins and forearms retain their lengths.
+export function bakeStride(m){
+ const n=m.bones*12,base=(m.clips.walk[0]+7)*n
+ const rest=m.skin.slice(base,base+n)
+ const joint=name=>m.joints.indexOf(name)
+ const sides=['L','R'].map((s,i)=>({
+  offset:i*.5,thigh:joint('thigh.'+s),shin:joint('shin.'+s),
+  foot:joint('lk_foot.'+s),heel:joint('heel.'+s),
+  arm:joint('upper_arm.'+s),elbow:joint('forearm.'+s),end:joint('finger_ring.01.'+s)
+ }))
+ const count=40,first=m.skin.length/n
+ const bank=new Float32Array(m.skin.length+count*n*2)
+ bank.set(m.skin);m.skin=bank
+ for(const run of [false,true]){
+  const start=first+(run?count:0),length=run?2.42:1.18,plant=run?.34:.56
+  m.clips[run?'run':'walk']=[start,count,run?.64:.8]
+  for(let i=0;i<count;i++){
+   const phase=i/count,pose=bank.subarray((start+i)*n,(start+i+1)*n)
+   pose.set(rest)
+   // Rotate a chain around a pivot, then place the pivot at its new location.
+   function rotate(lo,hi,y,z,angle,ty=y,tz=z){
+    const c=cos(angle),s=sin(angle)
+    for(let k=lo*12;k<=hi*12;k+=12)for(let j=k+4;j<k+8;j++){
+     const pos=j===k+7,Y=pose[j]-(pos?y:0),Z=pose[j+4]-(pos?z:0)
+     pose[j]=c*Y-s*Z+(pos?ty:0);pose[j+4]=s*Y+c*Z+(pos?tz:0)
+    }
+   }
+   const beat=4*PI*(phase-plant/2)
+   const bob=(run?-.095:-.045)-(run?.047:.021)*cos(beat)
+   const lean=(run?.24:.115)+.033*sin(beat)
+   rotate(0,28,0,.94,lean,0,.94+bob)
+   for(const leg of sides){
+    const f=(phase+leg.offset)%1,q=max(0,(f-plant)/(1-plant))
+    // Linear stance cancels forward travel. The return follows a smooth
+    // curve with a brief flight interval during running.
+    const y=length*(f-plant/2-q*q*(3-2*q))
+    const lift=run?.29*sin(PI*q)**1.35:.135*sin(PI*q)**2
+    const hip=.94+bob,ankle=.1+lift
+    const bend=Math.acos(min(1,hypot(y,hip-ankle)/.85))
+    const thigh=Math.atan2(y,hip-ankle)-bend
+    const ky=.425*sin(thigh),kz=hip-.425*cos(thigh)
+    rotate(leg.thigh,leg.thigh,0,.94,thigh+.1,0,hip)
+    rotate(leg.shin,leg.shin,-.04,.52,thigh+2*bend-.13,ky,kz)
+    rotate(leg.foot,leg.heel,.013,.1,.21*sin(2*PI*q),y,ankle-(leg.offset?0:.019))
+    const swing=sin(2*PI*(f-plant/2)),bias=leg.offset?.08:-.08
+    const arm=-(run?.52:.31)*swing-(run?.32:.2)+bias
+    const sy=-.56*sin(lean),sz=hip+.56*cos(lean)
+    rotate(leg.arm,leg.end,sy,sz,arm)
+    const ey=sy+.35*sin(arm+lean),ez=sz-.35*cos(arm+lean)
+    rotate(leg.elbow,leg.end,ey,ez,run?-.98+bias:-.45+bias)
+   }
+  }
+ }
+}
+
 const poses=new WeakMap()
 function animate(m,e,g,isPlayer){
  const t=g.elapsed
@@ -208,17 +266,18 @@ function animate(m,e,g,isPlayer){
   a={mesh:m,x:e.x,z:e.z,phase:(e.phase||0)%1,last:t,pose,from:pose.slice()}
   poses.set(e,a)
  }
- const running=isPlayer?g.running:['runner','shadow'].includes(e.type)
+ const running=isPlayer?g.running:(e.type==='runner'||e.type==='shadow')&&e.state!=='wandering'
  const moving=isPlayer?g.moving:e.moving
  const clip=isPlayer?(g.crouch?'crouch':moving?running?'run':'walk':'idle'):
   !e.hp?e.id%2?'fall':'collapse':e.hit>0?e.id%2?'wound':'flinch':
-   e.swing?e.armSide?'left':'right':moving?running?'run':e.id%2?'walk':'stagger':'idle'
+   e.swing?e.armSide?'left':'right':moving?running?'run':'walk':'idle'
  const [start,count,duration]=m.clips[clip]
  const d=hypot(e.x-a.x,e.z-a.z)
- a.phase=(a.phase+d/(running?2.9:isPlayer?1.35:1.05))%1
+ const scale=e.type==='heavy'?1.14:e.type==='runner'?.93:1
+ if(moving&&d<2)a.phase=(a.phase+d/(isPlayer?(running?2.9:1.35):scale*(running?2.42:1.18)))%1
  a.x=e.x;a.z=e.z
  if(clip!==a.clip){
-  a.changed=a.clip?t:t-1;a.from.set(a.pose);a.clip=clip
+  a.changed=a.clip&&t-a.last<.25?t:t-1;a.from.set(a.pose);a.clip=clip
  }
  let frame=count*((t/duration+(isPlayer?0:e.id*.217))%1)
  if(!isPlayer&&!e.hp)frame=(count-1)*min(1,e.fallen/1.05)
@@ -227,7 +286,8 @@ function animate(m,e,g,isPlayer){
  else if(moving&&clip!=='crouch')frame=a.phase*count
  const i=Math.floor(frame),f=frame-i,n=a.pose.length
  const lo=(start+i)*n,hi=(start+(i+1)%count)*n
- const blend=min(1,(t-a.changed)/(e.hit>0?.068:.14))
+ const mixTime=min(1,(t-a.changed)/(e.hit>0?.068:.16))
+ const blend=mixTime*mixTime*(3-2*mixTime)
  for(let j=0;j<n;j++){
   const q=m.skin[lo+j]*(1-f)+m.skin[hi+j]*f
   a.pose[j]=a.from[j]+(q-a.from[j])*blend
@@ -337,6 +397,7 @@ function fieldDraw(gl,shader,cast,params,bind){
 export async function createCast(gl){
  const shader=program(gl,vertex,fragment),ground=program(gl,markVS,markFS)
  const [infected,arjun,mira]=await Promise.all(['infected','arjun','mira'].map(n=>load(gl,n)))
+ bakeStride(infected)
  const {p,u}=shader
  const tex=gl.TEXTURE_2D,bones=gl.createTexture()
  function bind(slot,texture){gl.activeTexture(gl.TEXTURE0+slot);gl.bindTexture(tex,texture)}
@@ -368,7 +429,7 @@ export async function createCast(gl){
    gl.texSubImage2D(tex,0,0,0,3,m.bones,gl.RGBA,gl.FLOAT,pose)
    const a=e.angle??e.yaw,h=player?1:e.type==='heavy'?1.14:e.type==='runner'?.93:1
    gl.uniform2f(u.axis,cos(a),sin(a))
-   gl.uniform3f(u.origin,e.x,(player?e.y:g.floor(e))+.024,e.z)
+   gl.uniform3f(u.origin,e.x,(player?e.y+.024:g.floor(e)+.009),e.z)
    gl.uniform3f(u.size,e.type==='heavy'?1.21:h,h,h)
    gl.uniform3fv(u.tint,player?[.63,.57,.48]:tint[e.type])
    gl.uniform1i(u.undead,+!player)

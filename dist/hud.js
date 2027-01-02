@@ -20,6 +20,22 @@ export function interfaceFor(g){
  <path d="M70 350L68 220Q66 180 57 35Q56 17 80 17Q104 17 103 35L92 220L90 350Z" fill="url(#ash)"/>
  <path d="M59 55H101M60 67H100" stroke="#67271d" stroke-width="5"/>
  <path d="M68 263H92V340H68Z" fill="#25232a"/></svg></div>
+ <div id="rifleView" style="left:50%;bottom:-1%;width:min(50vw,71vh);transform-origin:25% 22%">
+ <svg viewBox="0 0 400 240" style="stroke:none">
+ <defs><linearGradient id="receiver" x1="0" y1="0" x2=".45" y2="1"><stop stop-color="#92999a"/><stop offset=".22" stop-color="#45515c"/><stop offset=".5" stop-color="#232b33"/><stop offset="1" stop-color="#13171c"/></linearGradient></defs>
+ <path fill="#131619" d="M47 32L59 29 149 75 123 107 44 42Z"/>
+ <path fill="#202429" d="M84 54L82 20H74V49H67V12H86L97 58Z"/>
+ <path fill="url(#receiver)" d="M67 65L86 44 103 44 236 109 174 153Z"/>
+ <path d="M81 59L206 128" style="stroke:#101314;stroke-width:15;stroke-dasharray:5 4"/>
+ <path fill="#25272b" d="M0 240L58 165 84 98 79 72 101 69 126 93 152 92 171 135 144 183 122 240Z"/>
+ <path fill="#514b40" d="M0 240L48 170 128 205 123 240Z"/>
+ <path fill="url(#receiver)" d="M146 126L186 87 219 87 400 166V240H233L149 172Z"/>
+ <path fill="#14181d" d="M152 124L177 116 316 198 293 222Z"/>
+ <path style="stroke:#13171d;stroke-width:21;stroke-dasharray:8 4" d="M180 100L327 173"/>
+ <path fill="url(#receiver)" fill-rule="evenodd" d="M198 112V64Q198 43 220 37L251 33Q275 33 281 53L289 121 247 149Z M229 112L223 65Q223 53 234 50L253 48Q263 48 265 63L270 102Z"/>
+ <path fill="#11181e" d="M270 166L342 137 400 159V240H309Z"/>
+ <circle cx="248" cy="79" r="2.5" fill="#ff6340"/>
+ </svg></div>
  <div id="blaster"><svg viewBox="0 0 320 205"><path fill="#182a36" d="M110 25l50 6 160 143v31H147L78 73V40z"/><path fill="#57717c" d="M78 40l38-22 45 9-47 26z"/><path fill="#9cadb1" d="M114 53l47-26 141 109-81 60z"/><path fill="#1a3448" d="M95 38l18-11 37 9 75 64-38 17z"/><path fill="#59f5ed" d="M125 50l12-6 62 52-13 7zM84 60l21 7 50 65-23-8z"/><path fill="#f3ac4a" d="M210 183l77-58 13 9-78 62zM142 175l22 30h-16l-25-37z"/></svg></div>
  <div id="equipment"><button id="swap"></button><button id="reload">↻</button></div>
  <div id="context"><button id="collect"></button><button id="vehicle"></button><div id="stops"></div></div>
@@ -41,7 +57,7 @@ export function interfaceFor(g){
  <button id="chooseTrack">${icon('M9 18V5l12-2v13M9 9l12-2M9 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0M21 16a3 3 0 1 1-6 0 3 3 0 1 1 6 0')}<span id="trackName"></span></button><input type="file" id="trackFile" hidden accept="audio/*">
  <dialog id="gDialog"><button id="dismiss" aria-label="Close">×</button>
  <div id="bindings"><h2>Controls</h2>
- <p>WASD move · Shift sprint · Space jump · C / Ctrl crouch<br>Drag to look · Left click fire · Right click aim<br>E collect, use lift or repair · F enter / exit car<br>R reload · 1–3 guns · 4 bat · V camera · M map · Esc pause<br>Drive with WASD · Shift boost · Space brake</p>
+ <p>WASD move · Shift sprint · Space jump · C / Ctrl crouch<br>Drag to look · Left click fire · Right click aim<br>E collect, use lift or repair · F enter / exit car<br>R reload · 2 automatic M4 · 1 / 3 pickups · 4 bat · V camera · M map · Esc pause<br>Drive with WASD · Shift boost · Space brake</p>
  <p>On touch, steer with the stick and swipe to look. Hold Fire to shoot. Tap the weapon to switch, ↻ to reload and the radar to open the map.</p>
  <p>Collect the gold pickup near VSB. You have 15 seconds of protection. Stay inside the blue circle and defeat the remaining infected.</p></div>
  <div id="gameSettings"><h2>Settings</h2>
@@ -73,7 +89,7 @@ export function interfaceFor(g){
   if(play)return
   $('gTitle').innerHTML=ready?'Campus<br><em>Survival</em>':pause?'Paused':s==='won'?'Campus<br><em>clear</em>':'Overrun'
   const a=g.stats
-  $('gCopy').textContent=ready?'Start with a bat. Find the pistol. Stay inside the zone.':
+  $('gCopy').textContent=ready?'M4 equipped. Hold fire for full auto. Stay inside the zone.':
    difficulties[g.difficulty]+'  ·  '+clock(g.elapsed)+' survived\n'+a.kills+' defeated  ·  '+Math.round(a.distance)+' m travelled\n'+a.items+' items collected  ·  '+a.vehicles+' vehicles used'
   $('setupGame').hidden=!ready;$('newGame').hidden=ready
   $('gStart').firstElementChild.textContent=ready?'Start game':pause?'Resume':'Play again'
@@ -88,7 +104,7 @@ export function interfaceFor(g){
   $('kills').textContent=g.left+' left · '+g.stats.kills+' defeated'
   $('zone').textContent=(z.phase===6?'Final zone':(z.phase?'Closing · ':'Safe · ')+clock(Math.ceil(z.remaining)))
   let nearest,threat,best=Infinity
-  const bat=w?.kind==='bat',find=!g.slots[0]&&!c
+  const bat=w?.kind==='bat',find=bat&&!g.slots[0]&&!c
   for(const a of g.enemies)if(a.hp){
    const d=distance(p,a)
    if(d<best){best=d;nearest=a}
@@ -100,7 +116,13 @@ export function interfaceFor(g){
   const direction=target?'  '+arrow+'  '+Math.ceil(distance(p,target)-(unsafe?z.radius:0))+' m':''
   $('mission').textContent=unsafe?'Return to safety'+direction:g.messageTime?g.message:g.elapsed<15&&w&&!find?'Protected · '+Math.ceil(15-g.elapsed)+' s':(find?'Find pistol':'Infected')+direction
   $('hurt').style.opacity=unsafe?.8:g.damage*2
-  $('blaster').hidden=!g.first||bat||!w||g.riding||!!g.world.cast?.field
+  const fallback=g.first&&!bat&&w&&!g.riding&&!g.world.cast?.field
+  $('blaster').hidden=!fallback||w.kind==='rapid'
+  $('rifleView').hidden=!fallback||w.kind!=='rapid'
+  if(!$('rifleView').hidden){
+   const drop=g.reload?Math.sin(Math.PI*g.reload/g.reloadLength):0
+   $('rifleView').style.transform='translateY('+(drop*42-g.flash*46)+'%) rotate('+(drop*19+g.flash*19)+'deg)'
+  }
   $('batView').hidden=!bat||!g.first||g.riding||!!g.world.cast?.field
   if(!$('batView').hidden)$('batView').style.transform='rotate('+(-12-51*Math.sin(Math.PI*g.swing/.62))+'deg)'
   hud.classList.toggle('shot',!!g.flash)

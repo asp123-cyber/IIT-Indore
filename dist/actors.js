@@ -72,7 +72,7 @@ export function actorRig(lib,buffer){
   const scale=heavy?1.19:shadow?1.09:runner?.95:1
   const width=heavy?1.47:shadow?.84:scale
   const alive=player||e.hp>0
-  const moving=player?g.moving:e.moving,running=player?g.running:runner||shadow
+  const moving=player?g.moving:e.moving,running=player?g.running:(runner||shadow)&&e.state!=='wandering'
   const clip=!alive?'death':player&&g.jump>0?'jump':player&&g.crouch?'crouch':
    e.state==='attacking'?'attack':moving?running?'run':'walk':'idle'
   const [base,n,seconds]=clips[clip]
@@ -82,7 +82,7 @@ export function actorRig(lib,buffer){
    body.gait=fresh?(e.phase||0)%1:body.gait
    body.blend=fresh?1:0
   }
-  body.gait=(body.gait+travelled/(scale*(running?2.5:1.17)))%1
+  if(moving&&travelled<2)body.gait=(body.gait+travelled/(scale*(running?2.42:1.18)))%1
   const age=t-body.since
   let phase
   if(clip==='death')phase=(n-1)*min(1,e.fallen/seconds)
@@ -94,7 +94,9 @@ export function actorRig(lib,buffer){
   const i=Math.floor(phase),f=phase-i,a=base/2+i*vertices*3,b=base/2+(i+1)%n*vertices*3
   const blend=body.blend=min(1,body.blend+dt*7)
   const angle=e.angle??e.yaw,c=cos(angle),s=sin(angle)
-  const x=e.x,z=e.z,y=player?e.y:g.floor(e)
+  // The low-detail source was also exported with every frame on the ground.
+  const flight=clip==='run'&&!player?.061*max(0,-cos(4*PI*(body.gait-.17)))**2:0
+  const x=e.x,z=e.z,y=player?e.y:g.floor(e)+flight*scale
   const recoil=alive&&!player&&e.hit>0?min(1,e.hit*5):0
   const armed=player&&g.weapon&&clip!=='jump'
   const raise=armed?min(1,(g.flash||0)*7):0
@@ -303,7 +305,7 @@ export function actorRig(lib,buffer){
   }
   visible.sort(distanceOrder)
   if(g.world.cast){
-   const limit=[5,10,16,24][q],range=[19,29,41,55][q]
+   const limit=[8,16,24,32][q],range=[24,36,48,60][q]
    let n=0
    while(n<limit&&n<visible.length&&visible[n].distance<range*range)g.world.cast.actors.push(visible[n++].entity)
    visible.splice(0,n)

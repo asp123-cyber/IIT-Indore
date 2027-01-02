@@ -6,7 +6,7 @@ export const difficulties=['Easy','Normal','Hard','Nightmare']
 export const populations=[200,300,500,1000]
 export const supplies={
  pulse:{name:'M9 pistol',capacity:16,damage:2,delay:.26,range:50},
- rapid:{name:'M4 carbine',capacity:36,damage:2,delay:.105,range:65},
+ rapid:{name:'M4 · AUTO',capacity:36,damage:2,delay:.105,range:65},
  heavy:{name:'M500 shotgun',capacity:6,damage:6,delay:.86,range:31},
  health:{name:'Health kit'},cell:{name:'Ammo box'},shield:{name:'Shield'},
  boost:{name:'Stamina boost'},repair:{name:'Repair kit'}
@@ -75,6 +75,11 @@ export function createHunt(world,random=Math.random,refresh=()=>{}){
   g.left=g.enemies.length
  }
  function notify(message){g.message=message;g.messageTime=2.2}
+ function equipRifle(){
+  const def=supplies.rapid
+  g.slots[1]={...def,kind:'rapid',energy:def.capacity}
+  select(1)
+ }
  function select(i){
   if(!g.slots[i]||g.riding)return
   if(i!==g.slot){g.swing=g.kick=g.flash=0}
@@ -288,7 +293,7 @@ export function createHunt(world,random=Math.random,refresh=()=>{}){
   if(g.hp<=0){g.hp=0;g.status='lost'}
   else if(!left&&!falling)g.status='won'
  }
- Object.assign(g,{trip,floor:trip.floor,restart,advance,fire,target,defeat,select,interact,recharge,leap,notify,damagePlayer})
+ Object.assign(g,{trip,floor:trip.floor,restart,equipRifle,advance,fire,target,defeat,select,interact,recharge,leap,notify,damagePlayer})
  restart()
  return g
 }

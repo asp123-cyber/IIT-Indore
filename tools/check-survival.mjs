@@ -148,3 +148,50 @@ g.fire();assert(g.critical);assert.equal(victim.hp,2);assert(g.kick>0)
 const kick=g.kick;g.advance(.04);assert(g.kick<kick)
 g.select(3);assert.equal(g.kick,0)
 console.log('Bat impact, dodge, swap, precision hit and recoil passed')
+
+// Rifle is always on key 2. The sidearm pickup must not replace its magazine.
+g.restart(2);g.equipRifle();g.status='playing'
+const cues=[]
+g.sound=name=>cues.push(name)
+assert.equal(g.slot,1)
+for(let i=0;i<60;i++)g.advance(1/60,0,0,false,true)
+const shots=cues.filter(name=>name==='rapid').length
+assert(shots>=8&&shots<=10)
+assert.equal(g.weapon.energy,36-shots)
+Object.assign(g.loot[0],{x:g.player.x,z:g.player.z})
+g.interact();assert.equal(g.weapon.kind,'pulse')
+g.select(1);assert.equal(g.weapon.energy,36-shots)
+g.recharge()
+for(let i=0;i<24;i++)g.advance(.05)
+assert.equal(g.weapon.energy,36)
+console.log('M4 burst, shot cues, sidearm and reload passed')
+
+// Test the actual skinned vertices, including both flight and contact.
+const {bakeStride}=await import('../dist/cast.js')
+const bytes=file('media/cast/infected.bin'),startOfMesh=4+bytes.readUInt32LE(0)
+const model=JSON.parse(bytes.subarray(4,startOfMesh))
+const xyz=new Float32Array(bytes.buffer,bytes.byteOffset+startOfMesh,model.vertices*17)
+const data=bytes.subarray(startOfMesh+xyz.byteLength,bytes.length-model.indices*2)
+model.skin=new Float32Array(data.buffer,data.byteOffset,data.length/4)
+bakeStride(model)
+for(const clip of ['walk','run']){
+ const [first,count]=model.clips[clip]
+ let airborne=0,contact=0
+ for(let frame=first;frame<first+count;frame++){
+  let low=Infinity,high=-Infinity
+  for(let v=0;v<xyz.length;v+=17){
+   let z=0
+   for(let j=0;j<4;j++){
+    const k=(frame*model.bones+xyz[v+9+j])*12+8,b=model.skin
+    z+=xyz[v+13+j]*(xyz[v]*b[k]+xyz[v+1]*b[k+1]+xyz[v+2]*b[k+2]+b[k+3])
+   }
+   low=Math.min(low,z);high=Math.max(high,z)
+  }
+  assert(low>-.01&&high>1.4&&high<2)
+  if(low>.03)airborne++
+  if(low<.01)contact++
+ }
+ assert(contact>count/2)
+ assert(clip==='walk'?airborne===0:airborne>=4)
+}
+console.log('Infected foot contact and running flight passed')

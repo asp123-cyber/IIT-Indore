@@ -71,3 +71,7 @@ WebGL2 uses field.bin for held weapons, first person gloves, pickups and an anim
 New matches equip the existing field bat. Use 4 or tap the weapon name to switch back. The bat uses stamina and resolves contact after 240 ms. Weapons use slots 1–3 in pickup order. Right mouse tightens aim. Gold hit marks indicate precision hits, red marks indicate other kills. A short amber arc warns of an incoming swipe and red indicates damage direction.
 
 The WebGL field pass projects the barrel tip for the flash and keeps the sight line above each weapon. The sound mixer adds transient layers, a filtered early reflection, pump timing and shared peak compression. Existing samples and music stay in place. Test with npm run test:survival and node tools/check-expedition.mjs. Check first-person alignment on desktop and phone, audio balance and sustained FPS in a live browser before release. Keep main unchanged.
+
+## Checkpoint 9 — simrol15
+
+Start with the automatic M4 on 2. Hold fire, R reloads, 4 equips the bat. First sidearm pickup goes to slot 1. Gun audio now has priority over crowd effects, a shorter rifle tail and a synthesized fallback while decoding. The WebGL rig bakes 40-frame walk and run cycles with planted stance, articulated knees, alternating arm swing and airborne running frames. The pooled renderer also allows clearance on running steps. The survival suite tests the actual infected skin, trigger, audio cue count and reload.

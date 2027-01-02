@@ -19,7 +19,7 @@ export function survival(world,cam,keys,stick,refresh,disturb,state){
  $('gStart').onclick=()=>{
   const reset=g.status!=='paused'
   if(reset){
-   g.restart(ui.level);g.select(3);first=false;back=3;g.skin=$('skin').selectedIndex
+   g.restart(ui.level);g.equipRifle();first=false;back=3;g.skin=$('skin').selectedIndex
    const light=$('weather').selectedIndex
    document.body.dataset.weather=light
    state.lighting([0,1,2,2,0][light])
@@ -50,7 +50,7 @@ export function survival(world,cam,keys,stick,refresh,disturb,state){
   b.onlostpointercapture=()=>set(false)
   b.oncontextmenu=e=>e.preventDefault()
  }
- press('shoot',v=>{fire=v;if(v)g.fire()})
+ press('shoot',v=>{fire=v;if(v){sound.unlock();g.fire()}})
  press('leap',v=>{brake=v;if(v)g.leap()})
  press('sprint',v=>run=v)
  function look(dx,dy){
@@ -62,7 +62,7 @@ export function survival(world,cam,keys,stick,refresh,disturb,state){
   canvas.oncontextmenu=e=>e.preventDefault()
   canvas.onpointerdown=e=>{
    if(g.status!=='playing')return
-   canvas.setPointerCapture(e.pointerId);drag=e
+   sound.unlock();canvas.setPointerCapture(e.pointerId);drag=e
    if(e.pointerType==='mouse'&&e.button===0){fire=true;g.fire()}
    if(e.button===2)g.aim=true
   }
