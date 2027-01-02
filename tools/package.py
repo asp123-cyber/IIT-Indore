@@ -20,6 +20,7 @@ source=re.sub(r'<link rel="stylesheet" href="style.css[^"]*">',lambda _: '<style
 source=re.sub('<link rel="preload".*?>','',source)
 references=(d/'references.html').read_text(encoding='utf-8').replace('href="campus.json" download','href="data:application/json;base64,'+encode(d/'campus.json')+'" download="campus.json"')
 references=references.replace('<head>','<head><base target="_blank">').replace('url(media/dm-sans.woff2)','local(Arial)').replace('url(media/source-serif-4.woff2)','local(Georgia)')
+references=references.replace('href="media/cast/Microsoft-Rocketbox-MIT.txt"','href="data:text/plain;base64,'+encode(d/'media/cast/Microsoft-Rocketbox-MIT.txt')+'" download="Microsoft-Rocketbox-MIT.txt"')
 source=re.sub(r'<a href="references.html".*?</a><a href="[^"]+"[^>]*>Download source</a>','<button id="refsOpen" style="color:var(--gold)">Reference inventory</button>',source)
 source=source.replace('<div id="loading">','<dialog id="refs" style="width:min(950px,96vw);height:88vh;overflow:hidden"><button class="circle close" onclick="this.parentElement.close()" aria-label="Close references">×</button><iframe title="Sources" style="border:none;width:100%;height:100%" srcdoc="'+html.escape(references,quote=True)+'"></iframe></dialog><div id="loading">')
 data={p.name:encode(p) for p in [d/'render.wasm',d/'campus.json',d/'terrain.bin',d/'actors.bin',*([d/'media'/'horizon.mp3'] if not opts.survival_music else []),*(d/'media').glob('*.jpg'),*(d/'media'/'cast').glob('*.*')]}

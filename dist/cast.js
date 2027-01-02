@@ -36,13 +36,13 @@ precision highp float;
 in vec3 N,P,tex;
 uniform sampler2D diffuseMap,surfaceMap;
 uniform vec3 sun,eye,tint;
-uniform bool undead;
+uniform bool undead,prop;
 uniform int light;
 uniform float hurt,fade,flash;
 out vec4 color;
 void main(){
  vec2 uv=fract(tex.xy);
- if(!undead)uv=tex.z<.5?uv*vec2(2./3.,1.):uv*vec2(1./3.,.5)+vec2(2./3.,tex.z>1.5?.5:0.);
+ if(!undead&&!prop)uv=tex.z<.5?uv*vec2(2./3.,1.):uv*vec2(1./3.,.5)+vec2(2./3.,tex.z>1.5?.5:0.);
  vec4 cloth=texture(diffuseMap,uv);
  if(cloth.a<.44||fade>fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))))discard;
  vec3 n=normalize(N),look=normalize(eye-P);
@@ -162,14 +162,18 @@ async function load(gl,name){
  const offset=4+size,tail=data.byteLength-2*m.indices
  m.arms=m.joints.map((name,i)=>/ (UpperArm|Forearm|Hand|Finger)/.test(name)?i:-1).filter(i=>i>=0)
  for(const key of ['idle','crouch'])if(m.clips[key]?.[3])m[key]=Float32Array.from(m.clips[key][3].flat(2))
- m.skin=new Float32Array(data,offset+68*m.vertices,(tail-offset-68*m.vertices)/4)
+ const stride=m.ranges?16:68
+ m.skin=new Float32Array(data,offset+stride*m.vertices,(tail-offset-stride*m.vertices)/4)
  m.vao=gl.createVertexArray();gl.bindVertexArray(m.vao)
- for(const [target,values] of [[gl.ARRAY_BUFFER,new Float32Array(data,offset,m.vertices*17)],
+ for(const [target,values] of [[gl.ARRAY_BUFFER,new Uint8Array(data,offset,m.vertices*stride)],
     [gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(data,tail)]]){
   gl.bindBuffer(target,gl.createBuffer());gl.bufferData(target,values,gl.STATIC_DRAW)
  }
  for(const [i,n,start] of [[0,3,0],[1,3,3],[2,3,6],[3,4,9],[4,4,13]]){
-  gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,68,start*4)
+  if(m.ranges&&i>2)break
+  gl.enableVertexAttribArray(i)
+  if(m.ranges)gl.vertexAttribPointer(i,i===2?2:n,gl.SHORT,true,stride,start*2)
+  else gl.vertexAttribPointer(i,n,gl.FLOAT,false,stride,start*4)
  }
  gl.bindVertexArray(null)
  function upload(img){
@@ -238,7 +242,8 @@ export async function createCast(gl){
  bind(15,bones)
  gl.texStorage2D(tex,1,gl.RGBA32F,3,Math.max(infected.bones,arjun.bones,mira.bones))
  gl.texParameteri(tex,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(tex,gl.TEXTURE_MAG_FILTER,gl.NEAREST)
- const cast={actors:[],begin(g){this.g=g;this.actors.length=0},draw}
+ const cast={actors:[],items:[],begin(g){this.g=g;this.actors.length=this.items.length=0},draw}
+ load(gl,'supplies').then(model=>cast.supplies=model).catch(()=>console.warn('Using standard supply boxes'))
  function draw(params){
   const {g,actors}=cast
   if(!g)return 0
@@ -249,6 +254,7 @@ export async function createCast(gl){
   gl.uniform1f(u.nearClip,params.nearClip);gl.uniform1i(u.reversed,+params.reversed)
   gl.uniform1i(u.light,params.light)
   gl.uniform1i(u.bones,15);gl.uniform1i(u.diffuseMap,13);gl.uniform1i(u.surfaceMap,14)
+  gl.uniform1i(u.prop,0)
   let last=null,total=patches
   for(const e of actors){
    const player=e===g.player,m=player?(g.skin?mira:arjun):infected
@@ -271,6 +277,22 @@ export async function createCast(gl){
    gl.uniform1f(u.fade,player||e.hp?0:min(1,max(0,(e.fallen-1.05)*2.9)))
    gl.drawElements(gl.TRIANGLES,m.indices,gl.UNSIGNED_SHORT,0)
    total+=m.indices/3
+  }
+  if(cast.items.length){
+   const m=cast.supplies
+   gl.bindVertexArray(m.vao);bind(13,m.base);bind(14,m.detail);bind(15,bones)
+   gl.vertexAttrib4f(3,0,0,0,0);gl.vertexAttrib4f(4,1,0,0,0)
+   gl.texSubImage2D(tex,0,0,0,3,1,gl.RGBA,gl.FLOAT,m.skin)
+   gl.uniform1i(u.undead,0);gl.uniform1i(u.prop,1)
+   gl.uniform3f(u.size,1,1,1);gl.uniform3f(u.tint,1,1,1)
+   for(const key of ['recoil','duck','hurt','flash','fade'])gl.uniform1f(u[key],0)
+   const a=g.elapsed*1.4
+   gl.uniform2f(u.axis,cos(a),sin(a))
+   for(const item of cast.items){
+    gl.uniform3f(u.origin,item.x,g.floor(item)+.78+.04*sin(g.elapsed*3),item.z)
+    const [start,n]=m.ranges[item.kind]
+    gl.drawElements(gl.TRIANGLES,n,gl.UNSIGNED_SHORT,start*2);total+=n/3
+   }
   }
   gl.bindVertexArray(null)
   return total

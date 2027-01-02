@@ -19,7 +19,7 @@ const $=id=>document.getElementById(id)
 const {sin,cos,hypot,atan2,abs,max,min,PI}=Math
 export async function boot(){
  let [wasm,geo,dem]=await Promise.all([
-  fetch('render.wasm?v=simrol6').then(t=>t.arrayBuffer()).then(t=>WebAssembly.instantiate(t,{})),
+  fetch('render.wasm?v=simrol12').then(t=>t.arrayBuffer()).then(t=>WebAssembly.instantiate(t,{})),
   fetch('campus.json').then(t=>t.json()),fetch('terrain.bin').then(t=>t.arrayBuffer())])
  let api=wasm.instance.exports,canvas=$('view'),g,gpu,info={},quality=2,scaleGPU=1,frames=[],then=0
  await textures(api)
@@ -48,6 +48,13 @@ export async function boot(){
     atlas.width=2048;atlas.height=512
     surfaces=atlas.getContext('2d',{willReadFrequently:true})
     surfaces.drawImage(sheet,0,0)
+    if(inGame){
+     try{
+      const r=await (window.inlineAsset?window.inlineAsset('ground.webp'):window.fetch('media/cast/ground.webp'))
+      const detail=await createImageBitmap(await r.blob())
+      surfaces.micro=detail
+     }catch{console.warn('Using standard pavement material')}
+    }
    }catch{console.warn('Using generated surface maps')}
    gpu=accelerate(candidate,api,world,inGame&&query.get('renderer')!=='webgl',surfaces)
    canvas.replaceWith(candidate);canvas=candidate
@@ -548,7 +555,9 @@ export async function boot(){
   url.searchParams.set('mode',inGame?'survival':area?'area':inRoom(residenceAt(idx),cam)?'room':mode);url.searchParams.set('light',light)
   location.replace(url)
  }
- let samples=[],movingLimit=732,lastRipple=0,buffer,stillMotion=false,focal=1,idleInterval=100
+ const actorStart=inGame?world.movers.find(m=>m.owner.actor).begin/20:0
+ if(!gpu&&inGame)api.actorLayer(actorStart)
+ let samples=[],movingLimit=inGame?560:732,lastRipple=0,buffer,stillMotion=false,focal=1,idleInterval=100
  let easeY=0,fastWindows=0
  // Change allocation only after sustained pressure. Do not repeatedly
  // reallocate all render targets around a single dropped frame.
@@ -580,7 +589,10 @@ export async function boot(){
   // not move the horizon when switching resolution.
   const focus=focal=h*(innerWidth<innerHeight?max(innerWidth/innerHeight,.76):1)*.5/Math.tan(fov*PI/360)
   const visitor=match?.game.player||cam
-  if(world.slideDoors(visitor.x,visitor.z))gpu?.refreshDoors()
+  if(world.slideDoors(visitor.x,visitor.z)){
+   if(gpu)gpu.refreshDoors()
+   else if(inGame)api.actorLayer(actorStart)
+  }
   const eye=easeY?{...cam,y:cam.y+easeY}:cam
   const d=hypot(cam.x-115,cam.z+113,cam.y)
   const ahead=cos(cam.yaw)*(115-cam.x)+sin(cam.yaw)*(-113-cam.z)
@@ -605,10 +617,10 @@ export async function boot(){
   let cost=performance.now()-t
   if(moving){
    samples.push(cost)
-   if(samples.length>=12){
-    const ms=samples.sort((a,b)=>a-b)[6]
+   if(samples.length>=(inGame?6:12)){
+    const ms=samples.sort((a,b)=>a-b)[samples.length/2]
     if(ms>54)movingLimit=max(480,movingLimit-96)
-    if(ms<26)movingLimit=min(1280,movingLimit+96)
+    if(ms<26&&(!inGame||match.game.moving||match.game.riding))movingLimit=min(1280,movingLimit+96)
     samples=[]
    }
   }

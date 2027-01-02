@@ -249,7 +249,7 @@ export function accelerate(canvas,api,world,hardwareOnly=false,surfaces){
  for(let k=1;k<=59;k++)if(k!==57&&k!==54&&k!==31&&(k<42||k>=46))layer(k,pixels(k))
  gl.generateMipmap(array)
  texture('relief',array,true,true)
- gl.texStorage3D(array,10,gl.RGBA8,512,512,6)
+ gl.texStorage3D(array,10,gl.RGBA8,512,512,surfaces?.micro?8:6)
  ;[1,2,3,4,32,36].forEach((id,k)=>{
   const slot=[0,-1,1,2,-1,-1][k]
   if(!surfaces||slot<0)return layer(k,normalRoughness(pixels(id),k))
@@ -262,6 +262,13 @@ export function accelerate(canvas,api,world,hardwareOnly=false,surfaces){
   layer(k,new Uint8Array(map.buffer))
  })
  gl.generateMipmap(array)
+
+ const micro=!!surfaces?.micro
+ if(micro){
+  surfaces.drawImage(surfaces.micro,0,0);surfaces.micro.close()
+  for(let i=0;i<2;i++)layer(6+i,new Uint8Array(surfaces.getImageData(512*i,0,512,512).data.buffer))
+  gl.generateMipmap(array)
+ }
 
  // Resize only when the selected resolution or preset changes.
  const targets={}
@@ -397,7 +404,7 @@ export function accelerate(canvas,api,world,hardwareOnly=false,surfaces){
   const ground=world.ground(cam.x,cam.z),altitude=max(0,cam.y-ground-75)
   const nearClip=clip?.12:max(.16,min(35,altitude*.06))
   const mirrorY=reflect===2?cam.y-1.68:.3
-  const common={...view,decay,flash,mirrorY,nearClip,reversed:!!clip,light,sun,seconds,quality,slope:[tx,ty],mirror:false,viewport:[w,h],delta:[1/w,1/h]}
+  const common={...view,micro,decay,flash,mirrorY,nearClip,reversed:!!clip,light,sun,seconds,quality,slope:[tx,ty],mirror:false,viewport:[w,h],delta:[1/w,1/h]}
   // Do not bake a moving vehicle into the two long-lived sun maps.
   const driver=world.cars.find(car=>car.speed)
   common.carCenter=driver?[driver.pose.x,driver.y+.16,driver.pose.z]:[0,-1000,0]

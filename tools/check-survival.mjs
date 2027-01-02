@@ -85,3 +85,27 @@ for(const x of g.enemies.slice(0,5)){
  for(const y of g.enemies.slice(0,5))if(x!==y)assert(distance(x,y)>.65)
 }
 console.log('Dodge, contact timing and crowd separation passed')
+
+// With a stationary camera, clearing and redrawing a new pose must match a
+// fresh terrain render byte for byte, including silhouettes against the sky.
+g.restart(3);g.status='playing'
+const hero2=g.player
+const eye={...offset(hero2,hero2.yaw,-3),yaw:hero2.yaw,y:g.floor(hero2)+2.1,pitch:-.16}
+api.bake(world.count,eye.x,eye.z,0)
+const first=world.movers.find(m=>m.owner.actor).begin/20
+api.actorLayer(first)
+const paint=()=>{
+ api.frame(360,216,eye.x,eye.y,eye.z,Math.cos(eye.yaw),Math.sin(eye.yaw),Math.cos(eye.pitch),Math.sin(eye.pitch),150,0,0,1)
+ return new Uint32Array(api.memory.buffer,api.address(-3),360*216).slice()
+}
+const pose=()=>world.actors.draw(g,eye,o=>api.moved(o.parts[0].begin/20,o.parts[0].end/20))
+pose()
+const before=paint()
+g.advance(.05,0,1,true)
+pose()
+const after=paint()
+assert(after.some((v,i)=>v!==before[i]),'Moving character must change the frame')
+api.actorLayer(first)
+const reference=paint()
+assert(after.every((v,i)=>v===reference[i]),'Cached scene matches a new render')
+console.log('WASM actor replay passed')

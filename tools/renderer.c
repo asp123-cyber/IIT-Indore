@@ -25,6 +25,10 @@ static float nearX,nearZ;
 static U buffer[W*H], reflection[960*625], sky[4096*1024];
 static U tex[60][350000];
 static int n,w,h,ww,hh,tod,fast,livingPass;
+// The actor pool occupies the last range in the Survival triangle stream.
+// At a fixed viewpoint reuse opaque colour/depth, never animated geometry.
+static int actorsFrom,baseValid,basePanes;
+API void actorLayer(int first){actorsFrom=first;baseValid=0;}
 static U cached[W*H],graded[W*H];
 static float zcache[W*H];
 static B lawn[W*H],nearby[MAXTRI];
@@ -353,7 +357,7 @@ static void groupRange(int start,int end){
   groups[i/GROUP]=(Cluster){(X+U)*.5f,(Y+V)*.5f,(Z+W0)*.5f,radius,sqr(__builtin_sqrtf(far)+radius),reflects};
  }
 }
-API void moved(int first,int end){if(grouped&&first>=0&&end<=n)groupRange(first,end);}
+API void moved(int first,int end){if(first<actorsFrom)baseValid=0;if(grouped&&first>=0&&end<=n)groupRange(first,end);}
 static void groupMesh(void){groupRange(0,n);grouped=1;}
 static void shadowFace(Triangle *tr,float ox,float oz,float scale){
  Proj a[3];
@@ -372,6 +376,7 @@ INLINE void placeVertex(Point *a,Plant p,float bend){
 }
 // Two concentric directional cascades. The close one uses the actual boughs and leaf sprays.
 API void contact(float x,float z){
+ baseValid=0;
  nearX=(__builtin_floorf(x*DENSITY)-FINE/2)/DENSITY;
  nearZ=(__builtin_floorf(z*DENSITY)-FINE/2)/DENSITY;
  shadowTarget=nearShade;w=h=FINE;
@@ -522,13 +527,13 @@ static void meadow(void){
 
 // Blend clear panes after opaque surfaces and foliage, including on idle frames.
 static int panes[8192],paneCount;
-static void draw(int count){
- if(!mir&&!rippling)paneCount=0;
+static void draw(int first,int count){
+ if(!first&&!mir&&!rippling)paneCount=0;
  float tanx=midX/focus,tany=midY/focus;
- if(!rippling)for(int i=0;i<w*h;i++){depth[i]=0;lawn[i]=0;}
+ if(!first&&!rippling)for(int i=0;i<w*h;i++){depth[i]=0;lawn[i]=0;}
  float marginX=__builtin_sqrtf(1+tanx*tanx),marginY=__builtin_sqrtf(1+tany*tany);
  // The tyre track pool follows the lake in the shared triangle stream.
- for(int i=rippling?firstWater:0;i<(rippling?endWater:count);i++){
+ for(int i=rippling?firstWater:first;i<(rippling?endWater:count);i++){
   if(!rippling&&i%GROUP==0){
    Cluster g=groups[i/GROUP];
    float x=g.x-cx,z=g.z-cz,y=(mir?2*mirrorY-g.y:g.y)-cy;
@@ -557,7 +562,7 @@ static void draw(int count){
   if(mir&&fast&&dd>355*355)continue;
   project(tr,tanx,tany);
  }
- if(rippling)return;
+ if(rippling||first)return;
  for(int y=0;y<h;y++)for(int x=0;x<w;x++){
   int i=y*w+x;
   if(depth[i]==0)buffer[i]=skyPixel((x-midX)/focus,(midY-y)/focus);
@@ -628,17 +633,29 @@ static void living(void){
 }
 
 API void frame(int width,int height,float x,float y,float z,float co,float si,float cp,float sp,float f,float t,int refl,int moving){
- fast=moving;
+ int layered=actorsFrom>0&&actorsFrom<n&&!refl&&moving;
+ int reuse=layered&&baseValid&&w==width&&h==height&&cx==x&&cy==y&&cz==z&&ca==co&&sa==si&&cb==cp&&sb==sp&&focus==f;
+ baseValid=0;fast=moving;
  cx=x;cy=y;cz=z;ca=co;sa=si;cb=cp;sb=sp;tm=t;
  hazeScale=1/(1+max(cy-32,0)*.0045f);rippling=0;
  reflecting=refl;mirrorY=refl==2?cy-1.68f:.3f;
  if(refl){
   int divisor=fast?3:2;mir=1;ww=w=clamp(width/divisor,1,960);hh=h=clamp(height/divisor,1,625);focus=f/divisor;midX=w*.5f;midY=h*.5f;
-  draw(n);
+  draw(0,n);
   for(int i=0;i<w*h;i++)reflection[i]=buffer[i];
  }
  mir=0;w=width;h=height;midX=w*.5f;midY=h*.5f;focus=f;
- selectPlants();draw(n);
+ if(layered){
+  if(!reuse){
+   selectPlants();draw(0,actorsFrom);basePanes=paneCount;
+   for(int i=0;i<w*h;i++){cached[i]=buffer[i];zcache[i]=depth[i];}
+  }else{
+   paneCount=basePanes;
+   for(int i=0;i<w*h;i++){buffer[i]=cached[i];depth[i]=zcache[i];}
+   if(firstWater<actorsFrom){rippling=1;draw(0,n);rippling=0;}
+  }
+  baseValid=1;livingPass=1;draw(actorsFrom,n);livingPass=0;
+ }else{selectPlants();draw(0,n);}
  if(!fast)for(int i=0;i<w*h;i++){cached[i]=buffer[i];zcache[i]=depth[i];}
  living();
 }
@@ -647,6 +664,6 @@ API void ripple(float t){
  if(fast)return;
  tm=t;
  for(int i=0;i<w*h;i++){buffer[i]=cached[i];depth[i]=zcache[i];}
- if(reflecting){rippling=1;draw(n);rippling=0;}
+ if(reflecting){rippling=1;draw(0,n);rippling=0;}
  living();
 }

@@ -5,14 +5,55 @@ Continue on branch `feature/survival-2.0`. Keep Explore working. Do not publish 
 ## Checkpoint 1 — melee contact
 Built on e6e71e8, the full-campus version. The player now collides with enemies on foot. A local iterative solver separates crowds. Swipes have a windup and a single contact frame, and can be dodged or interrupted. Blaster hits cause wall-constrained recoil. Run `npm run test:survival` and `node tools/check-expedition.mjs` to reproduce checks for separation, dodging, vehicle impacts and more.
 
-Next, integrate the newer main assets and campus rendering updates. The 2.0 pack contains Rocketbox FBX rigs and a Rosswet zombie with embedded actions. Use a separate WebGL draw pass to stay within the fixed terrain buffer. Keep the existing actor pool as fallback.
 
 ## Checkpoint 2 — textured WebGL actors
 Merged main through 259ff19, including the supplied asset2.0 pack and campus rendering changes. The new dist/cast.js uses skinned models, compressed maps and per-actor motion blending. dist/actors.js hands the closest enemies and survivor to this pass. Distant characters and WASM keep the pooled fallback. A local Chromium WebGL2 capture verified the player and four enemies together. To regenerate models, use the commands at the top of tools/bake-cast.py and tools/cast-materials.py. The license text and credit links are in dist/media/cast and dist/references.html.
 
-Next, align the equipped pose, add contact shadows, refine recoil, contact marks and audio, and test both renderers after integration.
 
 ## Checkpoint 3 — grip, reactions and sound
 Both player skins have baked two-arm aiming poses. WebGL uses depth-tested contact shadows, short-lived impact decals, hurt and fall clips. Car marks use the shared renderer. tools/cast-sfx.py prepares fourteen CC0 cues from asset2.0 with FFmpeg. Web Audio loads them only in a match, with the oscillator fallback on unsupported browsers. Normal Explore, Survival, vehicle and mobile/desktop WASM smoke tests passed. Test with hardware acceleration before release. On the cloud software renderer the ten-frame browser samples were about 4–6 FPS, which is not a hardware performance measurement.
 
-Next, validate the high-detail WebGL path after final changes. Avoid duplicating the archive bundles.
+## Checkpoint 4 — supplies, materials and rendering
+
+This is the current handoff. The base on main is 259ff19. Continue from the tip of `feature/survival-2.0`. The root release and live Pages site remain unchanged.
+
+- The WebGL2 pass now draws three Poly Haven supply models with shared textures. The ground shader adds ambientCG surface detail. Runtime assets live in `dist/media/cast`. The original archives stay out of the playable download.
+- The WASM renderer caches terrain color and depth for an unchanged camera and redraws actors over it. A moving camera still needs a full render. The scene has little spare capacity in the fixed 1.7 million triangle stream. Keep detailed models in the separate GPU pass.
+- Body separation and timed hits cover normal encounters. Hands and limbs can still overlap at close range. Distant enemies and software rendering keep the simpler character models.
+
+### Reproduce
+
+Run these commands from the repository root after fetching the feature branch.
+
+```sh
+git switch feature/survival-2.0
+npm ci
+npm test
+npm run test:survival
+node tools/check-expedition.mjs
+npm start
+```
+
+Open http://127.0.0.1:8033/?mode=survival or open the root to test Explore. With the server running, use a second terminal for Chromium checks and portable export.
+
+```sh
+CHROME_BIN=/usr/bin/chromium node tools/test-game.mjs
+CHROME_BIN=/usr/bin/chromium node tools/test-game.mjs --mobile
+python tools/package.py --standalone ../Survival-2.0.html
+```
+
+The compiled files are committed. Only regenerate them when changing assets or renderer code. For asset conversion use the supplied archives in `asset2.0/Assets`, Blender 4.3, FFmpeg and Python with NumPy, SciPy and Pillow. Use Zig 0.13.0 via the Python ziglang package for WASM.
+
+```sh
+blender -b -t 4 --disable-autoexec -P tools/bake-cast.py
+python tools/cast-materials.py
+python tools/cast-sfx.py
+python tools/pack-supplies.py
+bash tools/build.sh
+```
+
+### Checks and next steps
+
+Campus, Survival and expedition checks passed, including crowd separation, interrupted attacks, dodging, WASM replay, car impacts and repairs. A staged Chromium WebGL2 test with 100 logical enemies covered both survivor choices, nearby enemies and the three supplies without GL errors. The single HTML export loaded over local HTTP, switched from Explore to Survival and ran a 100-enemy round with network access disabled after load. Movement and pause worked. Direct file opening needs verification on a physical device.
+
+In the last 24-frame software samples, the portable build reached about 36 FPS stationary and 7 FPS moving. Earlier short fixed-view samples reached 46 FPS desktop and 58 FPS with mobile emulation. These are cloud software measurements. Profile sustained movement on real desktop and phone GPUs before release. Prioritize visibility culling during WASM camera movement, check crowded stair and doorway interactions, and rerun the three suites after changes. Keep saving small commits to this feature branch.

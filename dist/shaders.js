@@ -147,6 +147,7 @@ void main(){
 }`
 const surface=input+atmosphere+shadow+`
 uniform sampler2DArray relief;
+uniform bool micro;
 uniform sampler2D pools,reflected,weather,waves;
 // Cosine-convolved second order SH, Poly Haven Kloofendal 48d Pure Sky
 // (CC0). The solar disk is clipped before projection to avoid double lighting.
@@ -327,6 +328,12 @@ void main(){
   vec4 m=texture(relief,vec3(st,float(layer)));
   cavity=mix(1.,m.a,.72*(1.-smoothstep(40.,155.,distanceToEye)));
   float fade=1.-smoothstep(92.,185.,distanceToEye);
+  if(micro&&quality>0&&(k==3||k==4)&&distanceToEye<32.){
+   vec3 grain=texture(relief,vec3(st*4.,k==3?6.:7.)).rgb;
+   float weight=1.-smoothstep(9.,32.,distanceToEye);
+   m.rg+=vec2(.5-grain.r,grain.g-.5)*weight*.7;
+   m.b=mix(m.b,grain.b,weight*.28);
+  }
   n=materialNormal(n,(m.rg-.5)*fade,st);
   rough=mix(rough,m.b,fade);
  }

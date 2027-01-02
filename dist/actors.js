@@ -159,7 +159,7 @@ export function actorRig(lib,buffer){
  const guns=Array.from({length:8},(_,i)=>model('Gun'+i,true))
  const crates=Array.from({length:11},(_,i)=>model('Kit'+i,false))
  const held=model('Held',true,true)
- function item(body,kind,x,y,z,t,angle,refresh){
+ function item(body,kind,x,y,z,t,angle,refresh,ringOnly=false){
   if(kind!==body.kind){
    body.kind=kind
    for(const i of body.painted)body.part.tint(i,accents[kind])
@@ -171,7 +171,7 @@ export function actorRig(lib,buffer){
   for(let i=0;i<source.length;i+=20)for(let j=i;j<i+15;j+=5){
    const ring=source[j+1]<-.55
    const u=source[j]*(ring?1:length),v=source[j+2]*(ring?1:thick)
-   write(j,x+c*u-s*v,ring?y+.035:height+source[j+1]*thick,z+s*u+c*v)
+   write(j,x+c*u-s*v,ring?y+.058:ringOnly?-100:height+source[j+1]*thick,z+s*u+c*v)
   }
   show(body,x,height,z,t,refresh)
  }
@@ -191,9 +191,13 @@ export function actorRig(lib,buffer){
    if(loot.taken||(loot.x-g.player.x)**2+(loot.z-g.player.z)**2>35**2)continue
    const weapon=loot.kind==='pulse'||loot.kind==='rapid'||loot.kind==='heavy'
    const body=weapon?guns[gun++]:crates[crate++]
-   if(!body||body.entity===loot&&g.elapsed-body.last<.04)continue
+   if(!body)continue
+   const custom=!!g.world.cast?.supplies?.ranges[loot.kind]
+   if(custom)g.world.cast.items.push(loot)
+   if(body.entity===loot&&body.custom===custom&&g.elapsed-body.last<.04)continue
+   body.custom=custom
    body.entity=loot
-   item(body,loot.kind,loot.x,g.floor(loot),loot.z,g.elapsed,g.elapsed*1.4,refresh)
+   item(body,loot.kind,loot.x,g.floor(loot),loot.z,g.elapsed,g.elapsed*1.4,refresh,custom)
   }
   for(;gun<guns.length;gun++)hide(guns[gun],refresh)
   for(;crate<crates.length;crate++)hide(crates[crate],refresh)
