@@ -61,3 +61,7 @@ In the last 24-frame software samples, the portable build reached about 36 FPS s
 ## Checkpoints 5–6 — larger matches and field assets
 
 b776eba sets 200/300/500/1000 enemies. The survival suite passed, including the crowded 1,000-enemy case. A fixed budget limits visible rigs. New field models, backpack and gloves are packed by `python tools/pack-field-kit.py` from the original Asset 2.0 files. The game now uses sampled pistol, rifle and shotgun sounds via tools/cast-sfx.py. Read dist/references.html for the separate licenses. At checkpoint 6 the field atlas is prepared for integration, not yet drawn. Next connect it to cast.js and tune the orange poster-style sunset in gameplay.
+
+## Checkpoint 7 — in-game sunset and field kit
+
+WebGL2 uses field.bin for held weapons, first person gloves, pickups and an animated backpack. The default Golden hour Survival shader now has a large sunset disk and illuminated dust. The hero starts facing out from the VSB entrance. The three ranged slots are M9 pistol, M4 carbine and M500 shotgun. V toggles camera. This work is in dist, served with port 3000 and /?mode=survival. Keep the public main site unchanged. Remaining at this checkpoint are fallback improvements, further visual tuning and a playable bat.

@@ -8,6 +8,7 @@ const cross=([x,y,z],[a,b,c])=>[y*c-z*b,z*a-x*c,x*b-y*a]
 const dot=([x,y,z],[a,b,c])=>x*a+y*b+z*c
 const unit=v=>{const l=hypot(...v);return v.map(a=>a/l)}
 const suns=[[-.65,.86,.54],[-.933,.184,.363],[-.93,.114,.36]].map(unit)
+const sunset=unit([-.892,.335,.452])
 function camera(cam){
  const c=cos(cam.yaw),s=sin(cam.yaw),a=cos(cam.pitch),b=sin(cam.pitch)
  return {eye:[cam.x,cam.y,cam.z],forwardDir:[a*c,b,a*s],rightDir:[-s,0,c],upDir:[-b*c,a,-b*s]}
@@ -397,7 +398,7 @@ export function accelerate(canvas,api,world,hardwareOnly=false,surfaces){
   if(decay&&!props){props=abandoned(world);mesh(props,false)}
   const surge=decay&&seconds?max(0,Math.sin(seconds*.283)-.9985)*430:0
   const flash=surge*(.72+.28*Math.cos(seconds*34))
-  const w=canvas.width,h=canvas.height,tx=w/(2*focus),ty=h/(2*focus),sun=suns[light]
+  const w=canvas.width,h=canvas.height,tx=w/(2*focus),ty=h/(2*focus),sun=decay&&light===1?sunset:suns[light]
   const view=camera(cam),q=quality
   // Elevate the near plane at altitude so the thin kerbs, pool and track
   // stay separated from the terrain in a 24-bit depth buffer.
@@ -554,7 +555,7 @@ export function accelerate(canvas,api,world,hardwareOnly=false,surfaces){
   gl.disable(gl.DEPTH_TEST)
   const forward=dot(sun,view.forwardDir),distance=max(.001,forward)
   const solar=[.5+.5*dot(sun,view.rightDir)/(tx*distance),.5+.5*dot(sun,view.upDir)/(ty*distance)]
-  const shafts=decay||light===2||!q||forward<.24?0:min(1,max(0,1.48-hypot(solar[0]-.5,solar[1]-.5)))
+  const shafts=decay&&light!==1||light===2||!q||forward<.24?0:min(1,max(0,1.48-hypot(solar[0]-.5,solar[1]-.5)))
   bind(glow);use('glow',{...common,solar,shafts});full()
   bind(null);use('post',common);full()
   snapshot={...counters,reflectedAt:snapshot.reflectedAt,width:w,height:h,mirror:!!reflect,reversed:!!clip,samples:ms?samples:1}

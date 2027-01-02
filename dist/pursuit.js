@@ -12,7 +12,7 @@ export const offset=(p,a,d)=>({x:p.x+cos(a)*d,z:p.z+sin(a)*d})
 const position=(site,u,v)=>{const [x,z]=site.at(u,v);return {x,z}}
 // Same travel envelope as Walk in scene.js, including all three gates.
 const bounds={minX:-865,maxX:1620,minZ:-857,maxZ:1190}
-const spawn={...position(vsb.site,0,20),yaw:vsb.site.a-PI/2}
+const spawn={...position(vsb.site,0,20),yaw:2.42}
 
 // Segment vs rotated rectangle. Even thin, diagonal partitions must interrupt
 // attacks, including at point-blank range. An epsilon handles axis-aligned rays.

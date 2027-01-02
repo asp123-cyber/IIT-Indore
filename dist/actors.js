@@ -176,7 +176,8 @@ export function actorRig(lib,buffer){
   show(body,x,height,z,t,refresh)
  }
  function equipment(g,refresh){
-  if(g.weapon&&g.world.cast&&!g.first&&!g.riding){
+  if(g.world.cast?.field)hide(held,refresh)
+  else if(g.weapon&&g.world.cast&&!g.first&&!g.riding){
    const p=g.player,a=p.angle??p.yaw,reach=.56-g.flash*.52
    item(held,g.weapon.kind,p.x+reach*cos(a)-.175*sin(a),p.y+(g.crouch?.815:1.395),p.z+reach*sin(a)+.175*cos(a),g.elapsed,a,refresh)
   }else if(g.weapon&&!human.owner.hidden){
@@ -192,8 +193,10 @@ export function actorRig(lib,buffer){
    const weapon=loot.kind==='pulse'||loot.kind==='rapid'||loot.kind==='heavy'
    const body=weapon?guns[gun++]:crates[crate++]
    if(!body)continue
-   const custom=!!g.world.cast?.supplies?.ranges[loot.kind]
-   if(custom)g.world.cast.items.push(loot)
+   const kit=!!g.world.cast?.field?.ranges[loot.kind]
+   const custom=kit||!!g.world.cast?.supplies?.ranges[loot.kind]
+   if(kit)g.world.cast.gear.push(loot)
+   else if(custom)g.world.cast.items.push(loot)
    if(body.entity===loot&&body.custom===custom&&g.elapsed-body.last<.04)continue
    body.custom=custom
    body.entity=loot

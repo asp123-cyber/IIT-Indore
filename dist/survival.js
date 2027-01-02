@@ -103,13 +103,13 @@ export function survival(world,cam,keys,stick,refresh,disturb,state){
   const p=g.player
   if(g.riding)g.trip.camera(cam)
   else{
-   const goal=first||g.aim?0:3.35
+   const goal=first||g.aim?0:2.36
    back+=(goal-back)*(1-Math.exp(-15*dt))
-   const eye=d=>({...offset(offset(p,p.yaw,-d),p.yaw+Math.PI/2,d*.15),level:p.level})
+   const eye=d=>({...offset(offset(p,p.yaw,-d),p.yaw+Math.PI/2,d*.255),level:p.level})
    while(back>1&&(!g.nav.clear(eye(back))||!g.nav.sight(p,eye(back))))back-=.18
    g.first=back<1.15
    const d=g.first?0:back,q=eye(d)
-   Object.assign(cam,{x:q.x,z:q.z,y:p.y+(g.crouch?1:1.58)+d*.18,yaw:p.yaw-.012*d,pitch:p.pitch-.031*d})
+   Object.assign(cam,{x:q.x,z:q.z,y:p.y+(g.crouch?1:1.58)+d*.06,yaw:p.yaw-.012*d,pitch:p.pitch-.031*d})
   }
   if(g.shake)cam.pitch+=.067*g.shake*Math.sin(g.elapsed*95)
   world.actors.draw(g,cam,refresh,dt);ui.update(first)

@@ -66,6 +66,13 @@ vec3 sky(vec3 ray,bool disk){
   air=storm*(1.-.58*cloud)+vec3(.13,.17,.21)*pow(align,14.);
   if(disk)air+=vec3(.72,.86,1.)*(1.-smoothstep(.00018,.00032,1.-align))*(1.-.64*cloud);
   air+=flash*vec3(.63,.78,.96)*(.46+cloud);
+  if(light==1){
+   float fire=pow(align,5.),veil=smoothstep(.06,.8,cloud);
+   air=mix(vec3(1.18,.56,.29),vec3(.23,.067,.078),smoothstep(.01,.69,h));
+   air+=fire*vec3(.66,.125,.018);
+   air=mix(air,vec3(.13,.085,.102)+vec3(.56,.125,.038)*lit*fire,veil*.84);
+   if(disk)air=mix(air,vec3(1.55,1.03,.59),smoothstep(.9805,.9817,align)*(1.-.35*veil));
+  }
  }
  return air;
 }`
@@ -393,7 +400,7 @@ void main(){
  if(decay&&(glass||inset))radiance=mix(radiance,albedo*albedo*.42,ivy)+crack*vec3(.31,.42,.5);
  if(signboard)radiance=albedo*albedo*(.81+.14*lit);
  if(decay){
-  radiance*=vec3(.223,.335,.455)+vec3(.42,.51,.63)*flash;
+  radiance*=light==1?vec3(.62,.32,.205):vec3(.223,.335,.455)+vec3(.42,.51,.63)*flash;
   if(wet>.01){
    vec3 reflectedClouds=sky(reflect(-V,n),false);
    radiance=mix(radiance,reflectedClouds*reflectedClouds,wet*(.09+.56*pow5(1.-sat(dot(n,V))))*(.52+.48*lit));
@@ -510,6 +517,12 @@ void main(){
   float haze=.0048+low*(.002+.013*smoke);
   fog=1.-exp(-distanceToEye*haze/(1.+abs(eye.y)*.008));
   air=vec3(.345,.434,.49)+.09*low*smoke+flash*vec3(.27,.31,.42);
+  if(light==1){
+   float back=pow(sat(dot(-V,sun)),5.);
+   float dust=exp(-max(0.,pos.y-.5)*.53)*(.34+.66*smoke);
+   fog=1.-exp(-distanceToEye*(.006+.019*dust));
+   air=mix(vec3(.41,.23,.216),vec3(1.04,.514,.231),back*.71+dust*.22);
+  }
  }
  vec3 result=mix(sqrt(max(radiance,vec3(0.))),air,fog);
  if(k==46&&!mirror&&abs(mirrorY-.3)>.01&&abs(pos.y-mirrorY)<.025){
@@ -678,6 +691,11 @@ void main(){
  c=min(c,vec3(.79))+.228*(1.-exp(-over*4.55));
  vec2 v=uv-.5;
  c*=1.-.51*pow(dot(v,v),2.);
+ if(decay&&light==1){
+  c=mix(vec3(.023,.033,.054),c,smoothstep(-.24,.33,luma(c)));
+  c*=1.-.42*dot(v,v);
+  c+=(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5)*.032;
+ }
  pixel=vec4(c,1.);
 }`
 const motesVS=head+`
@@ -695,7 +713,7 @@ void main(){
  gl_Position=vec4(dot(p,rightDir)/slope.x,dot(p,upDir)/slope.y,projectedDepth(z),z);
  gl_PointSize=clamp((petal?48.:16.)/max(1.,z),1.42,13.);
  fade=smoothstep(1.5,3.,z)*(1.-smoothstep(10.,19.,length(p)))*(.55+.4*sin(id+t*1.3));
- tint=decay?vec3(.72,.8,.87):petal?(a>.5?vec3(1.,.48,.51):vec3(.99,.57,.14)):vec3(1.,.968,.685);
+ tint=decay&&light==1?vec3(1.25,.54,.11):decay?vec3(.72,.8,.87):petal?(a>.5?vec3(1.,.48,.51):vec3(.99,.57,.14)):vec3(1.,.968,.685);
  angle=petal?id+t*.72:0.;
 }`
 const motesFS=head+`

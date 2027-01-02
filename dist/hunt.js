@@ -5,10 +5,10 @@ export {distance,bearing,offset}
 export const difficulties=['Easy','Normal','Hard','Nightmare']
 export const populations=[200,300,500,1000]
 export const supplies={
- pulse:{name:'Pulse blaster',capacity:16,damage:2,delay:.26,range:50},
- rapid:{name:'Rapid blaster',capacity:36,damage:1,delay:.095,range:40},
- heavy:{name:'Heavy launcher',capacity:6,damage:5,delay:.86,range:62},
- health:{name:'Health kit'},cell:{name:'Energy cells'},shield:{name:'Shield'},
+ pulse:{name:'M9 pistol',capacity:16,damage:2,delay:.26,range:50},
+ rapid:{name:'M4 carbine',capacity:36,damage:2,delay:.105,range:65},
+ heavy:{name:'M500 shotgun',capacity:6,damage:6,delay:.86,range:31},
+ health:{name:'Health kit'},cell:{name:'Ammo box'},shield:{name:'Shield'},
  boost:{name:'Stamina boost'},repair:{name:'Repair kit'}
 }
 const {min,max,hypot,sin,cos,atan2,abs}=Math
@@ -58,7 +58,7 @@ export function createHunt(world,random=Math.random,refresh=()=>{}){
  }
  function restart(difficulty=g.difficulty??1){
   if(!Number.isInteger(difficulty)||!difficulties[difficulty])throw RangeError('Unknown difficulty')
-  const p={...spawn,pitch:-.08,angle:spawn.yaw,level:0,phase:0}
+  const p={...spawn,pitch:-.015,angle:spawn.yaw,level:0,phase:0}
   Object.assign(g,{difficulty,player:p,status:'ready',elapsed:0,hp:100,shield:0,stamina:100,boost:0,exhausted:false,
    moving:false,running:false,crouch:false,aim:false,jump:0,jumpTime:0,first:false,flash:0,damage:0,hit:0,shake:0,
    slots:[null,null,null],slot:0,weapon:null,cells:30,repairs:0,cooldown:0,reload:0,noise:0,loud:0,
@@ -118,7 +118,8 @@ export function createHunt(world,random=Math.random,refresh=()=>{}){
   const w=g.weapon
   if(!w||g.reload||g.riding||w.energy===w.capacity)return
   // A depleted reserve slows charging, but can never make a run unwinnable.
-  g.reload=g.cells>0?1.05:3.2
+  g.reloadLength=g.reload=g.cells>0?(w.kind==='heavy'?1.55:1.05):3.2
+  g.sound(w.kind==='heavy'?'pump':w.kind==='rapid'?'magazine':'recharge')
  }
  function defeat(e,cause){
   if(e.state==='defeated')return
@@ -160,7 +161,7 @@ export function createHunt(world,random=Math.random,refresh=()=>{}){
   if(!e.hp)defeat(e)
  }
  function fire(){
-  const w=g.weapon
+  const w=g.weapon,p=g.player
   if(g.status!=='playing'||!w||g.riding||g.cooldown>0||g.reload)return
   if(!w.energy)return recharge()
   g.flash=.12;g.cooldown=w.delay;w.energy--;g.loud=.48
@@ -171,7 +172,7 @@ export function createHunt(world,random=Math.random,refresh=()=>{}){
   if(w.kind==='heavy'){
    g.shake=.12
    for(const other of g.enemies)
-    if(other.hp&&other!==e&&distance(e,other)<4.5&&nav.sight(e,other))strike(other,3)
+    if(other.hp&&other!==e&&distance(p,other)<w.range&&cos(bearing(p,other)-p.yaw)>.984&&nav.sight(p,other))strike(other,3)
   }
  }
  function leap(){
@@ -216,7 +217,7 @@ export function createHunt(world,random=Math.random,refresh=()=>{}){
   for(const k of ['flash','damage','hit','cooldown','shake','loud','boost','messageTime','heart'])g[k]=max(0,g[k]-dt)
   if(g.reload&&(g.reload=max(0,g.reload-dt))===0){
    const w=g.weapon,amount=min(w.capacity-w.energy,g.cells||Math.ceil(w.capacity/3))
-   w.energy+=amount;g.cells=max(0,g.cells-amount);g.sound('recharge')
+   w.energy+=amount;g.cells=max(0,g.cells-amount)
   }
   if(!g.riding)walk(dt,f,r,run,crouch)
   else{

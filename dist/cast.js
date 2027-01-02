@@ -36,7 +36,7 @@ precision highp float;
 in vec3 N,P,tex;
 uniform sampler2D diffuseMap,surfaceMap;
 uniform vec3 sun,eye,tint;
-uniform bool undead,prop;
+uniform bool undead,prop,sunset;
 uniform int light;
 uniform float hurt,fade,flash;
 out vec4 color;
@@ -63,7 +63,13 @@ void main(){
  vec3 albedo=cloth.rgb*tint;
  vec3 c=albedo*(ambient*sky+direct*facing);
  c+=direct*specular*pow(max(0.,dot(n,normalize(look+sun))),26.)*.48+sky*rim*.075;
- c+=flash*vec3(.14,.43,.52)*max(0.,1.-abs(P.y-eye.y+.32));
+ c+=flash*vec3(.7,.28,.066)*max(0.,1.-abs(P.y-eye.y+.32));
+ if(sunset){
+  float d=length(eye-P);
+  c*=vec3(.66,.49,.405);
+  c+=vec3(1.,.43,.134)*(.46*rim+.29*facing)*(1.-max(0.,dot(n,look)));
+  c=mix(c,vec3(.69,.344,.164),1.-exp(-.013*d));
+ }
  c=mix(c,vec3(.74,.13,.08),hurt*.38);
  color=vec4(c,1.);
 }`
@@ -162,7 +168,7 @@ async function load(gl,name){
  const offset=4+size,tail=data.byteLength-2*m.indices
  m.arms=m.joints.map((name,i)=>/ (UpperArm|Forearm|Hand|Finger)/.test(name)?i:-1).filter(i=>i>=0)
  for(const key of ['idle','crouch'])if(m.clips[key]?.[3])m[key]=Float32Array.from(m.clips[key][3].flat(2))
- const stride=m.ranges?16:68
+ const field=name==='field',stride=field?32:m.ranges?16:68
  m.skin=new Float32Array(data,offset+stride*m.vertices,(tail-offset-stride*m.vertices)/4)
  m.vao=gl.createVertexArray();gl.bindVertexArray(m.vao)
  for(const [target,values] of [[gl.ARRAY_BUFFER,new Uint8Array(data,offset,m.vertices*stride)],
@@ -172,7 +178,8 @@ async function load(gl,name){
  for(const [i,n,start] of [[0,3,0],[1,3,3],[2,3,6],[3,4,9],[4,4,13]]){
   if(m.ranges&&i>2)break
   gl.enableVertexAttribArray(i)
-  if(m.ranges)gl.vertexAttribPointer(i,i===2?2:n,gl.SHORT,true,stride,start*2)
+  if(field)gl.vertexAttribPointer(i,i===2?2:n,gl.FLOAT,false,stride,start*4)
+  else if(m.ranges)gl.vertexAttribPointer(i,i===2?2:n,gl.SHORT,true,stride,start*2)
   else gl.vertexAttribPointer(i,n,gl.FLOAT,false,stride,start*4)
  }
  gl.bindVertexArray(null)
@@ -233,6 +240,82 @@ function animate(m,e,g,isPlayer){
  return a.pose
 }
 
+// Packed field kit uses a rigid transform for each attachment. The camera
+// rig has its own near depth interval to keep the stock clear of walls.
+const fieldVS=`#version 300 es
+precision highp float;
+layout(location=0) in vec3 pos;
+layout(location=1) in vec3 nor;
+layout(location=2) in vec2 uv;
+uniform vec3 eye,forwardDir,rightDir,upDir,origin;
+uniform mat3 basis;
+uniform vec2 slope;
+uniform float nearClip;
+uniform bool reversed;
+out vec3 P,N,tex;
+void main(){
+ P=origin+basis*pos;
+ N=basis*nor;tex=vec3(uv,0.);
+ vec3 d=P-eye;float z=dot(forwardDir,d);
+ gl_Position=vec4(dot(d,rightDir)/slope.x,dot(d,upDir)/slope.y,reversed?nearClip:z*(1.+nearClip/3000.)-2.*nearClip,z);
+}`
+function fieldDraw(gl,shader,cast,params,bind){
+ const {field:m,g}=cast,{p,u}=shader
+ if(!m)return 0
+ const hero=g.player,t=g.elapsed,a=hero.angle
+ let total=0
+ gl.useProgram(p);gl.bindVertexArray(m.vao)
+ bind(13,m.base);bind(14,m.detail)
+ for(const id of ['eye','forwardDir','rightDir','upDir','sun'])gl.uniform3fv(u[id],params[id])
+ gl.uniform1i(u.prop,1);gl.uniform1i(u.reversed,+params.reversed)
+ gl.uniform1i(u.diffuseMap,13);gl.uniform1i(u.surfaceMap,14);gl.uniform1i(u.light,params.light);gl.uniform1i(u.sunset,+(params.decay&&params.light===1))
+ gl.uniform2fv(u.slope,params.slope);gl.uniform1f(u.nearClip,params.nearClip);gl.uniform3f(u.tint,1,1,1)
+ const up=[0,1,0],right=a=>[-sin(a),0,cos(a)],fwd=a=>[cos(a),0,sin(a)]
+ const add=(o,r,f,h,x,y,z)=>o.map((v,i)=>v+x*r[i]+y*f[i]+z*h[i])
+ const draw=(id,o,r,f,h)=>{
+  const [start,n]=m.ranges[id]
+  gl.uniform3fv(u.origin,o);gl.uniformMatrix3fv(u.basis,false,[...r,...f,...h])
+  gl.drawElements(gl.TRIANGLES,n,gl.UNSIGNED_SHORT,start*2);total+=n/3
+ }
+ for(const item of cast.gear){
+  const b=t*1.4
+  draw(item.kind,[item.x,g.floor(item)+.77+.04*sin(3*t),item.z],right(b),fwd(b),up)
+ }
+ if(g.riding)return total
+ const o=[hero.x,hero.y+.024,hero.z]
+ if(!g.first){
+  const {pose,mesh}=poses.get(hero),j=mesh.joints.indexOf('Bip01 Spine2')*12
+  const col=i=>add([0,0,0],right(a),fwd(a),up,-pose[j+i],-pose[j+i+4],pose[j+i+8])
+  const neg=x=>x.map(v=>-v)
+  draw('pack',add(o,right(a),fwd(a),up,-pose[j+3],-pose[j+7],pose[j+11]),neg(col(0)),neg(col(1)),col(2))
+ }
+ if(!g.weapon)return total
+ const kind=g.weapon.kind,bat=kind==='bat',pistol=kind==='pulse',fp=g.first
+ const reload=g.reload?sin(PI*g.reload/g.reloadLength):0
+ const kick=g.flash/.12,arc=bat?sin(PI*min(1,g.cooldown/.62)):0
+ const bob=g.moving?.012*sin(hero.phase*13):.002*sin(t*3)
+ const r=fp?params.rightDir:right(a),f=fp?params.forwardDir:fwd(a),h=fp?params.upDir:up
+ const origin=fp?add(params.eye,r,f,h,(g.aim?.015:.162)+bob,.425-kick*.033,(g.aim?-.117:-.208)+bob-reload*.094):
+  add(o,r,f,h,.175,.41-g.flash*.52,(g.crouch?.69:1.27))
+ const yaw=bat?.22-arc*1.35:fp&&!g.aim?-.18:0
+ const pitch=bat?.96-arc*.85:(fp&&!g.aim?.109:0)+kick*.11-reload*.39
+ const R=add([0,0,0],r,f,h,cos(yaw),-sin(yaw),0)
+ const F=add([0,0,0],r,f,h,sin(yaw)*cos(pitch),cos(yaw)*cos(pitch),sin(pitch))
+ const H=add([0,0,0],r,f,h,-sin(yaw)*sin(pitch),-cos(yaw)*sin(pitch),cos(pitch))
+ if(fp){
+  gl.depthRange(params.reversed?.9:0,params.reversed?1:.1)
+  gl.uniform1f(u.nearClip,.035)
+  const ratio=params.slope[0]/params.slope[1]
+  gl.uniform2f(u.slope,max(.64,ratio*.57),max(.57,.64/ratio))
+  draw('glove',origin,R,F,H)
+  if(!pistol&&!bat)draw('support',add(origin,R,F,H,-.028,.338-reload*.14,.007),R,F,H)
+ }
+ gl.uniform1f(u.flash,bat?0:kick)
+ draw(kind,origin,R,F,H)
+ if(fp)gl.depthRange(0,1)
+ return total
+}
+
 export async function createCast(gl){
  const shader=program(gl,vertex,fragment),ground=program(gl,markVS,markFS)
  const [infected,arjun,mira]=await Promise.all(['infected','arjun','mira'].map(n=>load(gl,n)))
@@ -242,7 +325,9 @@ export async function createCast(gl){
  bind(15,bones)
  gl.texStorage2D(tex,1,gl.RGBA32F,3,Math.max(infected.bones,arjun.bones,mira.bones))
  gl.texParameteri(tex,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(tex,gl.TEXTURE_MAG_FILTER,gl.NEAREST)
- const cast={actors:[],items:[],begin(g){this.g=g;this.actors.length=this.items.length=0},draw}
+ const fieldShader=program(gl,fieldVS,fragment)
+ const cast={actors:[],items:[],gear:[],begin(g){this.g=g;this.actors.length=this.items.length=this.gear.length=0},draw}
+ cast.field=await load(gl,'field')
  load(gl,'supplies').then(model=>cast.supplies=model).catch(()=>console.warn('Using standard supply boxes'))
  function draw(params){
   const {g,actors}=cast
@@ -252,7 +337,7 @@ export async function createCast(gl){
   for(const field of ['eye','forwardDir','rightDir','upDir','sun'])gl.uniform3fv(u[field],params[field])
   gl.uniform2fv(u.slope,params.slope)
   gl.uniform1f(u.nearClip,params.nearClip);gl.uniform1i(u.reversed,+params.reversed)
-  gl.uniform1i(u.light,params.light)
+  gl.uniform1i(u.light,params.light);gl.uniform1i(u.sunset,+(params.decay&&params.light===1))
   gl.uniform1i(u.bones,15);gl.uniform1i(u.diffuseMap,13);gl.uniform1i(u.surfaceMap,14)
   gl.uniform1i(u.prop,0)
   let last=null,total=patches
@@ -267,7 +352,7 @@ export async function createCast(gl){
    gl.uniform2f(u.axis,cos(a),sin(a))
    gl.uniform3f(u.origin,e.x,(player?e.y:g.floor(e))+.024,e.z)
    gl.uniform3f(u.size,e.type==='heavy'?1.21:h,h,h)
-   gl.uniform3fv(u.tint,tint[e.type]||[1,1,1])
+   gl.uniform3fv(u.tint,player?[.63,.57,.48]:tint[e.type])
    gl.uniform1i(u.undead,+!player)
    const pulse=player?g.damage:e.hit
    gl.uniform1f(u.hurt,max(0,(pulse-.22)*3))
@@ -294,6 +379,7 @@ export async function createCast(gl){
     gl.drawElements(gl.TRIANGLES,n,gl.UNSIGNED_SHORT,start*2);total+=n/3
    }
   }
+  total+=fieldDraw(gl,fieldShader,cast,params,bind)
   gl.bindVertexArray(null)
   return total
  }

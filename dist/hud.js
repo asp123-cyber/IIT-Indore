@@ -36,8 +36,8 @@ export function interfaceFor(g){
  <button id="chooseTrack">${icon('M9 18V5l12-2v13M9 9l12-2M9 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0M21 16a3 3 0 1 1-6 0 3 3 0 1 1 6 0')}<span id="trackName"></span></button><input type="file" id="trackFile" hidden accept="audio/*">
  <dialog id="gDialog"><button id="dismiss" aria-label="Close">×</button>
  <div id="bindings"><h2>Controls</h2>
- <p>WASD move · Shift sprint · Space jump · C / Ctrl crouch<br>Drag to look · Left click fire · Right click aim<br>E collect, use lift or repair · F enter / exit car<br>R recharge · 1–3 equip · V camera · M map · Esc pause<br>Drive with WASD · Shift boost · Space brake</p>
- <p>On touch, steer with the stick and swipe to look. Hold Fire to shoot. Tap the weapon to switch, ↻ to recharge and the radar to open the map.</p>
+ <p>WASD move · Shift sprint · Space jump · C / Ctrl crouch<br>Drag to look · Left click fire · Right click aim<br>E collect, use lift or repair · F enter / exit car<br>R reload · 1–3 equip · V camera · M map · Esc pause<br>Drive with WASD · Shift boost · Space brake</p>
+ <p>On touch, steer with the stick and swipe to look. Hold Fire to shoot. Tap the weapon to switch, ↻ to reload and the radar to open the map.</p>
  <p>Collect the gold pickup near VSB. You have 15 seconds of protection. Stay inside the blue circle and defeat the remaining infected.</p></div>
  <div id="gameSettings"><h2>Settings</h2>
  <label>Graphics<select id="preset"><option>Automatic</option><option>Low</option><option>Medium</option><option>High</option><option>Ultra</option></select></label>
@@ -87,15 +87,15 @@ export function interfaceFor(g){
   const angle=target?bearing(p,target)-p.yaw:0
   const arrow=Math.cos(angle)>.94?'↑':Math.sin(angle)>0?'→':'←'
   const direction=target?'  '+arrow+'  '+Math.ceil(distance(p,target)-(unsafe?z.radius:0))+' m':''
-  $('mission').textContent=unsafe?'Return to safety'+direction:g.messageTime?g.message:g.elapsed<15&&w?'Protected · '+Math.ceil(15-g.elapsed)+' s':(!w&&!c?'Find blaster':'Infected')+direction
+  $('mission').textContent=unsafe?'Return to safety'+direction:g.messageTime?g.message:g.elapsed<15&&w?'Protected · '+Math.ceil(15-g.elapsed)+' s':(!w&&!c?'Find pistol':'Infected')+direction
   $('hurt').style.opacity=unsafe?.8:g.damage*2
-  $('blaster').hidden=!g.first||!w||g.riding
+  $('blaster').hidden=!g.first||!w||g.riding||!!g.world.cast?.field
   hud.classList.toggle('shot',!!g.flash)
   $('sight').hidden=g.riding;$('sight').classList.toggle('locked',!!g.target())
   $('hitMark').hidden=!g.hit
   $('camMode').textContent=c?g.vehicleView:first?'3P':'1P'
   $('swap').textContent=c?Math.round(Math.abs(c.speed)*3.6)+' km/h · '+Math.ceil(c.hp)+'% '+(c.stalled?' · '+Math.ceil(c.repairIn)+'s':''):
-   w?(g.slot+1)+' · '+w.name+'   '+(g.reload?'Charging':w.energy+' / '+g.cells):'Unarmed'
+   w?(g.slot+1)+' · '+w.name+'   '+(g.reload?'Reloading':w.energy+' / '+g.cells):'Unarmed'
   $('reload').hidden=!w||g.riding
   $('leap').textContent=c?'Brake':'Jump';$('shoot').disabled=!w;$('shoot').hidden=!!c
   $('sprint').textContent=c?'Boost':'Sprint'
