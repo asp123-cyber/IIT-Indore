@@ -78,6 +78,13 @@ export function contactSolver(nav){
     if(e.hp&&!p.level&&!g.riding&&dx*dx+dz*dz<r*r&&Math.abs(g.floor(p)-g.floor(e))<1.25){
      const d=Math.hypot(dx,dz),push=r-d+.001
      nav.move(e,(d?dx/d:1)*push,(d?dz/d:0)*push)
+     // A hedge or wall may prevent the final outward correction.
+     // Restore the legal pre-step position rather than compressing into the player.
+     if(pass===7&&(e.x-p.x)**2+(e.z-p.z)**2<r*r&&
+       (e.preX-p.x)**2+(e.preZ-p.z)**2>=r*r&&
+       (e.preX-e.x)**2+(e.preZ-e.z)**2<2.25&&nav.clear({x:e.preX,z:e.preZ})){
+      e.x=e.preX;e.z=e.preZ;e.moving=false;e.think=0
+     }
      overlap=true
     }
    }

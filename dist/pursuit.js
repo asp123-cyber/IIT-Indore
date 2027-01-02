@@ -193,7 +193,7 @@ function navigation(world){
   }
   return point(m)
  }
- return {clear,move,sight,reachable,snap,next,begin,syncCars,bytes:cells.byteLength+steps.byteLength+queue.byteLength}
+ return {clear,move,sight,direct,reachable,snap,next,begin,syncCars,bytes:cells.byteLength+steps.byteLength+queue.byteLength}
 }
 
 // Match locations come from the same coordinate transforms as Walk. Keep
@@ -444,7 +444,7 @@ export function createPursuit(world,random=Math.random){
   if(!q)return
   // Steer toward the current position at close range instead of chasing
   // a waypoint that can be several metres behind a sprinting player.
-  const dest=d<5&&!car&&!p.level&&e.state==='chasing'&&nav.sight(e,p)?p:q
+  const dest=d<5&&!car&&!p.level&&e.state==='chasing'&&nav.direct(e,p)?p:q
   const a=bearing(e,dest),gap=distance(e,dest)
   if(gap<.15){e.think=0;return}
   turn(e,a,dt)
@@ -488,6 +488,7 @@ export function createPursuit(world,random=Math.random){
     regroupBudget--
     if(regroup(g,e,final))continue
    }
+   e.preX=e.x;e.preZ=e.z
    step(g,e,d,min(.65,delta))
   }
   separate(g)

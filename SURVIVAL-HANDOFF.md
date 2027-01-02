@@ -93,3 +93,7 @@ Reproduced a ReferenceError on the first WebGL first-person muzzle flash. The we
 ## Checkpoint 13 — simrol19
 
 Hosted pages restrict scripts using CSP. Refresh the SHA-256 hash for each inline script or import map whenever its text changes. The guard test checks both pages and version consistency. Core assets time out and retry once. The local audio picker caps files at 10 MiB and 10 minutes and validates format and browser metadata before replacing the track. No upload endpoint is involved. Walk and Survival now use the planted vegetation positions. Space or Jump clears shrubs, never trunks. Run npm run test:survival.
+
+## Checkpoint 14 — simrol20
+
+Close pursuers use the walkable route before steering directly. If the last separation pass is blocked by a hedge, restore a nearby legal position. Run node tools/check-crowd.mjs for repeatable 300 and 1,000 opponent stress runs.

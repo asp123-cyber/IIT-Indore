@@ -18,7 +18,7 @@ import {places,anchors,firstCafe} from './places.js'
 const $=id=>document.getElementById(id)
 const {sin,cos,hypot,atan2,abs,max,min,PI}=Math
 export async function boot(){
- const buildId=document.querySelector('meta[name=simrol-build]')?.content||'simrol19'
+ const buildId=document.querySelector('meta[name=simrol-build]')?.content||'simrol20'
  const version=window.campusAssets?'':'?v='+buildId
  async function coreAsset(name,parse){
   for(let attempt=0;attempt<2;attempt++){
